@@ -22,6 +22,8 @@
 {{ gdata.comment_entry(item, base_url) }}
 {%- elif entry_kind == 'playlist' %}
 {{ gdata.playlist_entry(item, base_url) }}
+{%- elif entry_kind == 'channel' %}
+{{ gdata.channel_entry(item, base_url) }}
 {%- elif entry_kind == 'event' %}
 {{ gdata.event_entry(item, base_url) }}
 {%- else %}

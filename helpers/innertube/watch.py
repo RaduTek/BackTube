@@ -62,6 +62,7 @@ class WatchPageVideo(TypedDict):
 
     channel_name: str
     channel_id: str
+    channel_handle: str
     channel_url: str
     channel_thumbnail_url: str
     channel_is_verified: bool
@@ -694,12 +695,12 @@ def parse_watch_page_video(
 
     owner_renderer = video_secondary_info.get('owner', {}).get('videoOwnerRenderer', {})
     channel_name, channel_id = get_channel_from_byline(owner_renderer.get('title'))
+    owner_browse_endpoint = (
+        owner_renderer.get('navigationEndpoint', {}).get('browseEndpoint', {})
+    )
     if not channel_id:
-        channel_id = (
-            owner_renderer.get('navigationEndpoint', {})
-            .get('browseEndpoint', {})
-            .get('browseId', '')
-        )
+        channel_id = owner_browse_endpoint.get('browseId', '')
+    channel_handle = _channel_handle_from_browse_endpoint(owner_browse_endpoint)
 
     description = video_secondary_info.get('attributedDescription', {}).get('content', '')
     view_count = _parse_view_count(video_primary_info)
@@ -731,6 +732,7 @@ def parse_watch_page_video(
         description=description,
         channel_name=channel_name,
         channel_id=channel_id,
+        channel_handle=channel_handle,
         channel_url=links.channel_url(channel_id),
         channel_thumbnail_url=get_thumbnail_url(
             owner_renderer.get('thumbnail', {}).get('thumbnails', [])

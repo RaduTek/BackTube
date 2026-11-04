@@ -117,6 +117,7 @@ def from_watch_video(video: Mapping[str, Any]) -> dict[str, Any]:
         'channel_id': video.get('channel_id'),
         'channel_name': video.get('channel_name'),
         'channel_url': video.get('channel_url'),
+        'channel_handle': video.get('channel_handle'),
         'channel_thumbnail_url': video.get('channel_thumbnail_url'),
         'channel_is_verified': video.get('channel_is_verified'),
         'channel_is_creator': video.get('channel_is_creator'),
@@ -144,6 +145,7 @@ def to_watch_video(rec: 'VideoRecord') -> dict[str, Any]:
         'description': rec.description or '',
         'channel_name': rec.channel_name or '',
         'channel_id': rec.channel_id or '',
+        'channel_handle': rec.channel_handle or '',
         'channel_url': rec.channel_url or '',
         'channel_thumbnail_url': rec.channel_thumbnail_url or '',
         'channel_is_verified': bool(rec.channel_is_verified),
@@ -174,6 +176,7 @@ def from_playlist_video(video: Mapping[str, Any]) -> dict[str, Any]:
         'channel_name': video.get('channel_name'),
         'channel_id': video.get('channel_id'),
         'channel_url': video.get('channel_url'),
+        'channel_handle': video.get('channel_handle'),
     }
 
 

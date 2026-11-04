@@ -237,26 +237,33 @@ def download_video(video_id, format, out_file):
     ytdl.download(f"https://youtube.com/watch?v={video_id}")
 
 
+def available_qualities_from_formats(formats: list[dict]) -> list[str]:
+    """Quality tags fully servable from an already-fetched format list.
+
+    Pure/offline: reuses the cached format metadata (including the original-
+    language variant resolution in ``_resolve_format_id``) without touching the
+    network, so feed responses can report availability cheaply.
+    """
+
+    return [
+        quality
+        for quality, itags in QUALITY_FORMAT_MAP.items()
+        if all(_resolve_format_id(itag, formats) for itag in itags)
+    ]
+
+
 def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
     formats = get_media_formats(video_id)
 
-    stream_formats = []
-
-    for quality, itags in QUALITY_FORMAT_MAP.items():
-        if not all(
-            _resolve_format_id(itag, formats)
-            for itag in itags
-        ):
-            continue
-
-        stream_formats.append({
+    return [
+        {
             'url': f"/get_video?v={video_id}&q={quality}",
             'type': 'video/mp4',
             'quality': quality,
-            'itag': itags,
-        })
-    
-    return stream_formats
+            'itag': QUALITY_FORMAT_MAP[quality],
+        }
+        for quality in available_qualities_from_formats(formats)
+    ]
 
 
 def get_video():

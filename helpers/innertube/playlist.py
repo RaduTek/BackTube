@@ -7,7 +7,10 @@ from helpers.store import video as video_store, feed as feed_store, feed_resolve
 from helpers.parsers import parse_count
 
 from . import client
-from .search import parse_innertube_search_item
+from .search import (
+    _channel_handle_from_browse_endpoint,
+    parse_innertube_search_item,
+)
 from .utils import get_first_run, get_text, get_thumbnail_url
 
 
@@ -38,6 +41,7 @@ class PlaylistVideo(TypedDict):
     viewcount_text: str
     channel_name: str
     channel_id: str
+    channel_handle: str
     channel_url: str
     index: int
 
@@ -355,6 +359,7 @@ def _parse_playlist_video_lockup(
         viewcount_text=parsed.get('viewcount_text', ''),
         channel_name=parsed.get('channel_name', ''),
         channel_id=parsed.get('channel_id', ''),
+        channel_handle=parsed.get('channel_handle', ''),
         channel_url=parsed.get('channel_url', ''),
         index=index,
     )
@@ -385,6 +390,9 @@ def _parse_legacy_playlist_video(
         channel_name=owner_run.get('text', ''),
         channel_id=(
             owner_endpoint.get('browseEndpoint', {}).get('browseId', '')
+        ),
+        channel_handle=_channel_handle_from_browse_endpoint(
+            owner_endpoint.get('browseEndpoint', {})
         ),
         channel_url=_channel_url_from_endpoint(owner_endpoint),
         index=index,

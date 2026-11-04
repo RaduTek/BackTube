@@ -76,14 +76,13 @@
 {%- endmacro %}
 
 {% macro video_author(video, base_url) -%}
-{%- set handle = video.channel_handle or video.channel_id or video.channel_name -%}
     <author>
-      <name>{{ handle }}</name>
+      <name>{{ video.username }}</name>
       {%- if video.channel_name %}
       <displayName>{{ video.channel_name }}</displayName>
       {%- endif %}
-      {%- if handle %}
-      <uri>{{ base_url }}/feeds/api/users/{{ handle }}</uri>
+      {%- if video.user_ref %}
+      <uri>{{ base_url }}/feeds/api/users/{{ video.user_ref }}</uri>
       {%- endif %}
       {%- if video.channel_id %}
       <yt:userId>{{ video.channel_id }}</yt:userId>
@@ -107,7 +106,7 @@
       {%- endif %}
       <media:player url="{{ base_url }}/watch?v={{ video.id }}"/>
       {%- for content in contents %}
-      <media:content url="{{ content.url or (base_url ~ '/get_video?v=' ~ video.id ~ '&q=' ~ content.quality) }}"
+      <media:content url="{{ (base_url ~ content.url) if content.url and content.url.startswith('/') else (content.url or (base_url ~ '/get_video?v=' ~ video.id ~ '&q=' ~ content.quality)) }}"
                      type="{{ content.type|default('video/mp4') }}"
                      medium="video"
                      expression="full"
@@ -141,7 +140,7 @@
       {%- if video.channel_name %}
       <media:credit role="uploader"
                     scheme="urn:youtube"
-                    yt:display="{{ video.channel_name }}">{{ video.channel_handle or video.channel_id or video.channel_name }}</media:credit>
+                    yt:display="{{ video.channel_name }}">{{ video.username or video.channel_name }}</media:credit>
       {%- endif %}
     </media:group>
 {%- endmacro %}
@@ -153,7 +152,6 @@
 {%- set rating = ryd.rating if ryd.rating is defined else 0 -%}
 {%- set comment_count = video.comment_count|default(0, true) -%}
     <id>{{ base_url }}/feeds/api/videos/{{ video.id }}</id>
-    <youTubeId id="{{ video.id }}">{{ video.id }}</youTubeId>
     {%- if video.published %}
     <published>{{ video.published }}</published>
     {%- endif %}
@@ -243,8 +241,7 @@
 {%- endmacro %}
 
 {% macro user_entry_body(user, base_url) -%}
-{%- set handle = user.channel_handle or user.channel_id -%}
-  <id>{{ base_url }}/feeds/api/users/{{ handle }}</id>
+  <id>{{ base_url }}/feeds/api/users/{{ user.user_ref }}</id>
   {%- if user.published %}
   <published>{{ user.published }}</published>
   {%- endif %}
@@ -255,23 +252,23 @@
   <title type="text">{{ user.channel_name }} Channel</title>
   <content type="text">{{ user.description }}</content>
   <link rel="self" type="application/atom+xml"
-        href="{{ base_url }}/feeds/api/users/{{ handle }}"/>
+        href="{{ base_url }}/feeds/api/users/{{ user.user_ref }}"/>
   <link rel="alternate" type="text/html"
         href="{{ base_url }}{{ user.channel_url }}"/>
   <author>
-    <name>{{ handle }}</name>
+    <name>{{ user.username }}</name>
     <displayName>{{ user.channel_name }}</displayName>
-    <uri>{{ base_url }}/feeds/api/users/{{ handle }}</uri>
+    <uri>{{ base_url }}/feeds/api/users/{{ user.user_ref }}</uri>
     <yt:userId>{{ user.channel_id }}</yt:userId>
   </author>
   <yt:description>{{ user.description }}</yt:description>
   <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#user.uploads"
-               href="{{ base_url }}/feeds/api/users/{{ handle }}/uploads"
+               href="{{ base_url }}/feeds/api/users/{{ user.user_ref }}/uploads"
                countHint="{{ user.video_count }}"/>
   <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#user.playlists"
-               href="{{ base_url }}/feeds/api/users/{{ handle }}/playlists"/>
+               href="{{ base_url }}/feeds/api/users/{{ user.user_ref }}/playlists"/>
   <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#user.favorites"
-               href="{{ base_url }}/feeds/api/users/{{ handle }}/favorites"/>
+               href="{{ base_url }}/feeds/api/users/{{ user.user_ref }}/favorites"/>
   <yt:statistics subscriberCount="{{ user.subscriber_count }}"
                  videoWatchCount="0"
                  viewCount="{{ user.view_count }}"
@@ -279,7 +276,7 @@
   {%- if user.thumbnail_url %}
   <media:thumbnail url="{{ http_url(user.thumbnail_url) }}"/>
   {%- endif %}
-  <yt:username>{{ handle }}</yt:username>
+  <yt:username>{{ user.username }}</yt:username>
   <yt:channelId>{{ user.channel_id }}</yt:channelId>
   {%- if user.country %}
   <yt:location>{{ user.country }}</yt:location>
@@ -287,30 +284,29 @@
 {%- endmacro %}
 
 {% macro playlist_entry(playlist, base_url) -%}
-{%- set handle = playlist.channel_handle or playlist.channel_id -%}
   <entry>
-    <id>{{ base_url }}/feeds/api/users/{{ handle }}/playlists/{{ playlist.id }}</id>
+    <id>{{ base_url }}/feeds/api/users/{{ playlist.user_ref }}/playlists/{{ playlist.id }}</id>
     <playlistId>{{ playlist.id }}</playlistId>
     <yt:playlistId>{{ playlist.id }}</yt:playlistId>
     <updated>{{ playlist.updated }}</updated>
     {{ kind_category('playlistLink') }}
     <title type="text">{{ playlist.title }}</title>
     <content type="text"
-             src="{{ base_url }}/feeds/api/users/{{ handle }}/playlists/{{ playlist.id }}">{{ playlist.description }}</content>
+             src="{{ base_url }}/feeds/api/users/{{ playlist.user_ref }}/playlists/{{ playlist.id }}">{{ playlist.description }}</content>
     <link rel="related" type="application/atom+xml"
-          href="{{ base_url }}/feeds/api/users/{{ handle }}"/>
+          href="{{ base_url }}/feeds/api/users/{{ playlist.user_ref }}"/>
     <link rel="alternate" type="text/html"
           href="{{ base_url }}/playlist?list={{ playlist.id }}"/>
     <link rel="self" type="application/atom+xml"
-          href="{{ base_url }}/feeds/api/users/{{ handle }}/playlists/{{ playlist.id }}"/>
+          href="{{ base_url }}/feeds/api/users/{{ playlist.user_ref }}/playlists/{{ playlist.id }}"/>
     <author>
-      <name>{{ handle }}</name>
+      <name>{{ playlist.username }}</name>
       <displayName>{{ playlist.channel_name }}</displayName>
-      <uri>{{ base_url }}/feeds/api/users/{{ handle }}</uri>
+      <uri>{{ base_url }}/feeds/api/users/{{ playlist.user_ref }}</uri>
       <yt:userId>{{ playlist.channel_id }}</yt:userId>
     </author>
     <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#playlist"
-                 href="{{ base_url }}/feeds/api/users/{{ handle }}/playlists/{{ playlist.id }}"
+                 href="{{ base_url }}/feeds/api/users/{{ playlist.user_ref }}/playlists/{{ playlist.id }}"
                  countHint="{{ playlist.video_count }}"/>
     <yt:description>{{ playlist.description }}</yt:description>
     <yt:countHint>{{ playlist.video_count }}</yt:countHint>
@@ -326,7 +322,7 @@
 {% macro playlist_feed_meta(playlist, base_url) -%}
   <summary>{{ playlist.description }}</summary>
   <content type="application/atom+xml;type=feed"
-           src="{{ playlist.feed_url or (base_url ~ '/feeds/api/users/' ~ (playlist.channel_handle or playlist.channel_id) ~ '/playlists/' ~ playlist.id) }}"/>
+           src="{{ playlist.feed_url or (base_url ~ '/feeds/api/users/' ~ playlist.user_ref ~ '/playlists/' ~ playlist.id) }}"/>
   <yt:countHint>{{ playlist.video_count }}</yt:countHint>
   <yt:playlistId>{{ playlist.id }}</yt:playlistId>
   <playlistId>{{ playlist.id }}</playlistId>
@@ -339,6 +335,47 @@
   </media:group>
 {%- endmacro %}
 
+{% macro channel_entry(channel, base_url) -%}
+  <entry>
+    <id>{{ base_url }}/feeds/api/users/{{ channel.user_ref }}</id>
+    {%- if channel.updated %}
+    <updated>{{ channel.updated }}</updated>
+    {%- endif %}
+    {{ kind_category('channel') }}
+    <title type="text">{{ channel.channel_name }}</title>
+    <summary type="text">{{ channel.description }}</summary>
+    <content type="text">{{ channel.description }}</content>
+    <link rel="alternate" type="text/html"
+          href="{{ base_url }}{{ channel.channel_url }}"/>
+    <link rel="self" type="application/atom+xml"
+          href="{{ base_url }}/feeds/api/users/{{ channel.user_ref }}"/>
+    <author>
+      <name>{{ channel.username }}</name>
+      {%- if channel.channel_name %}
+      <displayName>{{ channel.channel_name }}</displayName>
+      {%- endif %}
+      <uri>{{ base_url }}/feeds/api/users/{{ channel.user_ref }}</uri>
+      {%- if channel.channel_id %}
+      <yt:userId>{{ channel.channel_id }}</yt:userId>
+      {%- endif %}
+    </author>
+    {%- if channel.thumbnail_url %}
+    <media:thumbnail url="{{ http_url(channel.thumbnail_url) }}"/>
+    {%- endif %}
+    {%- if channel.channel_id %}
+    <yt:channelId>{{ channel.channel_id }}</yt:channelId>
+    {%- endif %}
+    <yt:username>{{ channel.username }}</yt:username>
+    <yt:description>{{ channel.description }}</yt:description>
+    <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#user.uploads"
+                 href="{{ base_url }}/feeds/api/users/{{ channel.user_ref }}/uploads"
+                 countHint="{{ channel.video_count }}"/>
+    <yt:statistics subscriberCount="{{ channel.subscriber_count|default(0, true) }}"
+                   videoWatchCount="0"
+                   viewCount="{{ channel.view_count|default(0, true) }}"/>
+  </entry>
+{%- endmacro %}
+
 {% macro event_entry(event, base_url) -%}
   <entry>
     <id>{{ base_url }}/feeds/api/events/{{ event.type }}/{{ event.video.id }}</id>
@@ -348,13 +385,19 @@
               term="{{ event.type }}"/>
     <title type="text">{{ event.title }}</title>
     <yt:videoid>{{ event.video.id }}</yt:videoid>
-    <yt:username>{{ event.author_handle }}</yt:username>
+    <yt:username>{{ event.author_username }}</yt:username>
     <yt:groupId>0</yt:groupId>
     <author>
-      <name>{{ event.author_handle }}</name>
+      <name>{{ event.author_username }}</name>
+      {%- if event.author_name %}
       <displayName>{{ event.author_name }}</displayName>
-      <uri>{{ base_url }}/feeds/api/users/{{ event.author_handle }}</uri>
+      {%- endif %}
+      {%- if event.author_user_ref %}
+      <uri>{{ base_url }}/feeds/api/users/{{ event.author_user_ref }}</uri>
+      {%- endif %}
+      {%- if event.author_channel_id %}
       <yt:userId>{{ event.author_channel_id }}</yt:userId>
+      {%- endif %}
     </author>
     <link rel="http://gdata.youtube.com/schemas/2007#video"
           type="application/atom+xml"
