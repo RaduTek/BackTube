@@ -235,7 +235,7 @@ def videos_feed() -> Response:
 
     return feeds.atom_response(
         'api/feed.xml.j2',
-        feed_id=f'{base_url}/feeds/api/videos',
+        feed_id='tag:youtube.com,2008:videos',
         title=f'YouTube Videos matching: {search_query}',
         kind='video',
         entry_kind='video',
@@ -287,7 +287,7 @@ def video_related_feed(video_id: str) -> Response:
 
     return feeds.atom_response(
         'api/feed.xml.j2',
-        feed_id=f'{base_url}/feeds/api/videos/{video_id}/related',
+        feed_id=f'tag:youtube.com,2008:video:{video_id}:related',
         title=f'YouTube Videos related to: {source_video.get("title") or video_id}',
         kind='video',
         entry_kind='video',
@@ -336,7 +336,7 @@ def video_comments_feed(video_id: str) -> Response:
 
     return feeds.atom_response(
         'api/feed.xml.j2',
-        feed_id=f'{base_url}/feeds/api/videos/{video_id}/comments',
+        feed_id=f'tag:youtube.com,2008:video:{video_id}:comments',
         title=f'Comments on: {video.get("title") or video_id}',
         kind='comment',
         entry_kind='comment',
@@ -390,7 +390,7 @@ def standard_feed(feed_name: str, region: str | None = None) -> Response:
     total_results = len(raw_entries)
     base_url = feeds.base_url()
     return feeds.video_feed_response(
-        feed_id=request.base_url,
+        feed_id=f'tag:youtube.com,2008:standardfeed:{region or "US"}:{feed_name}',
         title=data['title'],
         entries=entries,
         total_results=total_results,
@@ -417,8 +417,8 @@ def playlist_feed(playlist_id: str) -> Response:
         abort(404)
 
     base_url = feeds.base_url()
-    feed_id = f'{base_url}/feeds/api/playlists/{playlist_id}'
-    playlist = builders.build_playlist_metadata(playlist_page, feed_url=feed_id)
+    feed_url = f'{base_url}/feeds/api/playlists/{playlist_id}'
+    playlist = builders.build_playlist_metadata(playlist_page, feed_url=feed_url)
     total_results = feeds.estimate_total(
         start_index,
         len(videos),
@@ -427,7 +427,7 @@ def playlist_feed(playlist_id: str) -> Response:
     )
 
     return feeds.video_feed_response(
-        feed_id=feed_id,
+        feed_id=f'tag:youtube.com,2008:playlist:{playlist_id}',
         title=playlist['title'],
         entries=videos,
         total_results=total_results,
@@ -443,12 +443,12 @@ def playlist_feed(playlist_id: str) -> Response:
             {
                 'rel': 'http://schemas.google.com/g/2005#feed',
                 'type': 'application/atom+xml',
-                'href': feed_id,
+                'href': feed_url,
             },
             {
                 'rel': 'http://schemas.google.com/g/2005#batch',
                 'type': 'application/atom+xml',
-                'href': f'{feed_id}/batch',
+                'href': f'{feed_url}/batch',
             },
         ],
     )
@@ -485,7 +485,7 @@ def playlist_snippets_feed() -> Response:
 
     return feeds.atom_response(
         'api/feed.xml.j2',
-        feed_id=f'{base_url}/feeds/api/playlists/snippets',
+        feed_id='tag:youtube.com,2008:playlists',
         title=f'YouTube Playlists matching query: {search_query}',
         kind='playlistLink',
         entry_kind='playlist',
@@ -532,7 +532,7 @@ def channels_feed() -> Response:
 
     return feeds.atom_response(
         'api/feed.xml.j2',
-        feed_id=f'{base_url}/feeds/api/channels',
+        feed_id='tag:youtube.com,2008:channels',
         title=f'YouTube Channels matching: {search_query}',
         kind='channel',
         entry_kind='channel',
@@ -603,7 +603,7 @@ def user_uploads_feed(user: str) -> Response:
 
     base_url = feeds.base_url()
     return feeds.video_feed_response(
-        feed_id=f'{base_url}/feeds/api/users/{_user_ref(data)}/uploads',
+        feed_id=f'tag:youtube.com,2008:user:{data["channel_id"]}:uploads',
         title=f'Uploads by {channel["channel_name"]}',
         entries=entries,
         total_results=total_results,
@@ -630,7 +630,7 @@ def user_playlists_feed(user: str) -> Response:
     base_url = feeds.base_url()
     return feeds.atom_response(
         'api/feed.xml.j2',
-        feed_id=f'{base_url}/feeds/api/users/{_user_ref(data)}/playlists',
+        feed_id=f'tag:youtube.com,2008:user:{data["channel_id"]}:playlists',
         title=f'Playlists by {channel["channel_name"]}',
         kind='playlistLink',
         entry_kind='playlist',
@@ -655,10 +655,7 @@ def user_playlist_feed(user: str, playlist_id: str) -> Response:
     return _playlist_feed_response(
         channel_data=data,
         playlist_id=playlist_id,
-        feed_id=(
-            f'{feeds.base_url()}/feeds/api/users/'
-            f'{_user_ref(data)}/playlists/{playlist_id}'
-        ),
+        feed_id=f'tag:youtube.com,2008:user:{data["channel_id"]}:playlist:{playlist_id}',
         start_index=start_index,
         max_results=max_results,
         requested_itags=params.requested_formats(),
@@ -679,7 +676,7 @@ def user_favorites_feed(user: str) -> Response:
         None,
     )
     base_url = feeds.base_url()
-    feed_id = f'{base_url}/feeds/api/users/{_user_ref(data)}/favorites'
+    feed_id = f'tag:youtube.com,2008:user:{data["channel_id"]}:favorites'
     if favorites:
         return _playlist_feed_response(
             channel_data=data,
@@ -771,7 +768,7 @@ def user_events_feed() -> Response:
     base_url = feeds.base_url()
     return feeds.atom_response(
         'api/feed.xml.j2',
-        feed_id=f'{base_url}/feeds/api/events',
+        feed_id='tag:youtube.com,2008:events',
         title=f'Activity for {channel["channel_name"]}',
         kind='userEvent',
         entry_kind='event',

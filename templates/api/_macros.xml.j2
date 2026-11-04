@@ -151,7 +151,7 @@
 {%- set dislikes = ryd.dislikes if ryd.dislikes is defined else video.dislike_count|default(0, true) -%}
 {%- set rating = ryd.rating if ryd.rating is defined else 0 -%}
 {%- set comment_count = video.comment_count|default(0, true) -%}
-    <id>{{ base_url }}/feeds/api/videos/{{ video.id }}</id>
+    <id>tag:youtube.com,2008:video:{{ video.id }}</id>
     {%- if video.published %}
     <published>{{ video.published }}</published>
     {%- endif %}
@@ -205,7 +205,7 @@
 {%- set author_handle = comment.author_handle or comment.author_name -%}
 {%- set author_ref = author_handle or comment.author_channel_id -%}
   <entry>
-    <id>{{ base_url }}/feeds/api/videos/{{ video_id }}/comments/{{ comment_id }}</id>
+    <id>tag:youtube.com,2008:video:{{ video_id }}:comment:{{ comment_id }}</id>
     {%- if comment.published %}
     <published>{{ comment.published }}</published>
     {%- endif %}
@@ -241,7 +241,7 @@
 {%- endmacro %}
 
 {% macro user_entry_body(user, base_url) -%}
-  <id>{{ base_url }}/feeds/api/users/{{ user.user_ref }}</id>
+  <id>tag:youtube.com,2008:user:{{ user.channel_id or user.user_ref }}</id>
   {%- if user.published %}
   <published>{{ user.published }}</published>
   {%- endif %}
@@ -285,7 +285,7 @@
 
 {% macro playlist_entry(playlist, base_url) -%}
   <entry>
-    <id>{{ base_url }}/feeds/api/users/{{ playlist.user_ref }}/playlists/{{ playlist.id }}</id>
+    <id>tag:youtube.com,2008:playlist:{{ playlist.id }}</id>
     <playlistId>{{ playlist.id }}</playlistId>
     <yt:playlistId>{{ playlist.id }}</yt:playlistId>
     <updated>{{ playlist.updated }}</updated>
@@ -337,7 +337,7 @@
 
 {% macro channel_entry(channel, base_url) -%}
   <entry>
-    <id>{{ base_url }}/feeds/api/users/{{ channel.user_ref }}</id>
+    <id>tag:youtube.com,2008:channel:{{ channel.channel_id or channel.user_ref }}</id>
     {%- if channel.updated %}
     <updated>{{ channel.updated }}</updated>
     {%- endif %}
@@ -378,7 +378,7 @@
 
 {% macro event_entry(event, base_url) -%}
   <entry>
-    <id>{{ base_url }}/feeds/api/events/{{ event.type }}/{{ event.video.id }}</id>
+    <id>tag:youtube.com,2008:event:{{ event.type }}:{{ event.video.id }}</id>
     <updated>{{ event.updated }}</updated>
     {{ kind_category('userEvent') }}
     <category scheme="http://gdata.youtube.com/schemas/2007/userevents.cat"
