@@ -1,7 +1,9 @@
 import gzip
 import hashlib
+import json
 import mimetypes
 import zlib
+from pathlib import Path
 from urllib import parse
 
 import requests
@@ -9,12 +11,43 @@ from flask import Response, request
 from werkzeug.exceptions import BadRequest, InternalServerError, NotFound
 
 from config import config
-from helpers.cache import CacheBlob, CacheData, CacheManager
 from logger import logger
 
-cache_mgr = CacheManager(collection='proxy_data')
-body_cache = CacheBlob(cache_mgr, name='body', ext='', raw=True, ttl=None)
-meta_cache = CacheData[dict](cache_mgr, 'headers', ttl=None)
+
+# Proxied HTTP responses are cached on the filesystem (large binary bodies stay off
+# the database): body bytes + a small headers JSON, under proxy_data/<url_hash>/.
+def _proxy_dir(url_hash: str) -> Path:
+    return Path(config.cache_dir) / 'proxy_data' / url_hash
+
+
+def _body_cache_get(url_hash: str) -> bytes | None:
+    path = _proxy_dir(url_hash) / 'body'
+    try:
+        return path.read_bytes() if path.exists() else None
+    except OSError:
+        logger.exception('proxy body cache read failed for %s', url_hash)
+        return None
+
+
+def _meta_cache_get(url_hash: str) -> dict | None:
+    path = _proxy_dir(url_hash) / 'headers.json'
+    try:
+        return json.loads(path.read_text('utf-8')) if path.exists() else None
+    except (OSError, ValueError):
+        logger.exception('proxy meta cache read failed for %s', url_hash)
+        return None
+
+
+def _proxy_cache_set(url_hash: str, body: bytes, meta: dict) -> None:
+    directory = _proxy_dir(url_hash)
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        (directory / 'body').write_bytes(body)
+        (directory / 'headers.json').write_text(
+            json.dumps(meta, ensure_ascii=False), encoding='utf-8'
+        )
+    except OSError:
+        logger.exception('proxy cache write failed for %s', url_hash)
 
 WAYBACK_DATETIME_LENGTH = 14  # YYYYMMDDHHMMSS
 REQUEST_TIMEOUT = 30
@@ -167,11 +200,11 @@ def _filter_response_headers(source: dict) -> dict[str, str]:
 
 
 def _cached_response(url_hash: str, url: str) -> Response | None:
-    body = body_cache.get(url_hash)
+    body = _body_cache_get(url_hash)
     if body is None:
         return None
 
-    meta = meta_cache.get(url_hash) or {}
+    meta = _meta_cache_get(url_hash) or {}
     content_type = meta.get('content_type') or _guess_content_type(url)
     body = _decompress_body(body, (meta.get('headers') or {}).get('content-encoding'))
     if 'html' in content_type.lower() and not _looks_like_html(body):
@@ -186,8 +219,7 @@ def _cached_response(url_hash: str, url: str) -> Response | None:
 
 
 def _store_response(url_hash: str, url: str, body: bytes, status: int, content_type: str, headers: dict) -> None:
-    body_cache.set(url_hash, body)
-    meta_cache.set(url_hash, {
+    _proxy_cache_set(url_hash, body, {
         'url': url,
         'status': status,
         'content_type': content_type,

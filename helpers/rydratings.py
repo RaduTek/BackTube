@@ -1,12 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import timedelta
 from typing import Iterable, TypedDict
 
 import requests
 
+from config import config
 from logger import logger
 
-from .cache import CacheData, CacheManager
+from .store import video as video_store, base as store_base
 
 
 class RydRatings(TypedDict):
@@ -71,27 +71,28 @@ def _fetch_ratings(video_id: str) -> RydRatings:
         return _empty_ratings(video_id)
 
 
-cache = CacheManager('watch', ttl=timedelta(minutes=30))
-ratings_cache = CacheData[RydRatings](
-    cache,
-    'ryd_ratings',
-    ttl=timedelta(minutes=30),
-    default_gen=_fetch_ratings,
-)
+def _fetch_and_store_ratings(video_id: str) -> RydRatings:
+    ratings = _fetch_ratings(video_id)
+    video_store.merge(video_id, video_store.from_ryd(ratings), source='ryd')
+    return ratings
 
 
 def get_ratings(video_id: str, nocache: bool = False) -> RydRatings:
-    """Fetch rating data from Return YouTube Dislikes."""
+    """Return RYD ratings, cached on the video record in the MongoDB store."""
 
     if not video_id:
         return _empty_ratings(video_id)
 
-    if nocache:
-        ratings = _fetch_ratings(video_id)
-        ratings_cache.set(video_id, ratings)
-        return ratings
+    if not nocache:
+        rec = video_store.get(video_id)
+        if (
+            rec is not None
+            and rec.rydratings
+            and store_base.is_fresh((rec.sources or {}).get('ryd'), config.store_ttl_minutes)
+        ):
+            return rec.rydratings  # type: ignore[return-value]
 
-    return ratings_cache.get_default(video_id)
+    return _fetch_and_store_ratings(video_id)
 
 
 def get_ratings_for_videos(video_ids: Iterable[str]) -> dict[str, RydRatings]:

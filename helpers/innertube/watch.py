@@ -3,10 +3,11 @@ from typing import cast, TypedDict
 from typing_extensions import NotRequired
 from urllib.parse import parse_qs, unquote, urlparse
 
+from config import config
 from . import client, FeedItem
 from .. import links
 from ..debug import debug_dump
-from ..cache import CacheManager, CacheData, CacheDataList
+from ..store import video as video_store, feed as feed_store, feed_resolve
 from ..formats import format_duration
 from ..parsers import (
     looks_like_view_count,
@@ -94,19 +95,52 @@ class WatchPageRelated(TypedDict):
     related_token: str
 
 
-cache = CacheManager('watch', ttl=timedelta(minutes=30))
-watch_cache = CacheData[WatchPageData](cache, 'watch_data')
+RELATED_PAGE_SIZE = 20
+COMMENTS_PAGE_SIZE = 20
 
-comments_cache = CacheDataList[WatchPageComments](
-    cache, name='comments_data', 
-    item_gen=lambda key, previous: get_watch_comments_innertube(key, previous['comments_token'] if previous else ''),
-    depends_on_previous=True
-)
-related_cache = CacheDataList[WatchPageRelated](
-    cache, name='related_data', 
-    item_gen=lambda key, previous: get_watch_related_innertube(key, previous['related_token'] if previous else ''),
-    depends_on_previous=True
-)
+
+def _related_feed_id(video_id: str) -> str:
+    return f'{video_id}:related'
+
+
+def _comments_feed_id(video_id: str) -> str:
+    return f'{video_id}:comments'
+
+
+def _comment_entry(comment: dict) -> dict:
+    """A comment is self-contained (not a metadata object): store all its fields."""
+
+    entry = {'id': comment.get('id', ''), 'type': 'comment'}
+    for key in (
+        'text', 'author_name', 'author_handle', 'author_channel_id',
+        'author_channel_url', 'author_avatar_url', 'published_text',
+        'like_count', 'reply_count', 'is_pinned', 'is_verified', 'is_creator',
+        'pinned_text',
+    ):
+        if key in comment:
+            entry[key] = comment[key]
+    return entry
+
+
+def _related_fetch_batch(video_id: str):
+    def fetch(continuation_token):
+        page = get_watch_related_innertube(video_id, continuation_token or '')
+        video_store.merge_many(page['related'], source='related')
+        return feed_store.Batch(
+            entries=[{'id': e.get('id', ''), 'type': e.get('type', 'video')} for e in page['related']],
+            continuation_token=page.get('related_token') or None,
+        )
+    return fetch
+
+
+def _comments_fetch_batch(video_id: str):
+    def fetch(continuation_token):
+        page = get_watch_comments_innertube(video_id, continuation_token or '')
+        return feed_store.Batch(
+            entries=[_comment_entry(c) for c in page['comments']],
+            continuation_token=page.get('comments_token') or None,
+        )
+    return fetch
 
 
 COMMENTS_PANEL_TARGET_ID = 'engagement-panel-comments-section'
@@ -797,25 +831,44 @@ def get_watch_comments_innertube(
 
 
 def get_watch_data(video_id: str, nocache: bool = False) -> WatchPageData:
-    """Fetch watch page data from the innertube next API, with caching."""
+    """Fetch the watched video's metadata, backed by the MongoDB video store."""
 
-    cached = watch_cache.get(video_id)
-
+    rec = video_store.get(video_id)
     if (
-        cached
+        rec is not None
         and not nocache
-        and cached.get('video', {}).get('channel_thumbnail_url')
+        and video_store.is_fresh(rec)
+        and rec.channel_thumbnail_url  # only a full watch fetch sets this
     ):
-        cached['rydratings'] = get_ratings(video_id)
-        return cached
+        return WatchPageData(
+            video_id=video_id,
+            video=video_store.to_watch_video(rec),
+            rydratings=get_ratings(video_id),
+        )
 
     watch_data, related_data, comment_data = get_watch_data_innertube(video_id)
 
-    watch_cache.set(video_id, watch_data)
-    related_cache.clear(video_id)
-    comments_cache.clear(video_id)
-    related_cache.append(video_id, related_data)
-    comments_cache.append(video_id, comment_data)
+    video_store.merge(
+        video_id,
+        video_store.from_watch_video(watch_data['video']),
+        source='watch',
+    )
+    video_store.merge_many(related_data['related'], source='related')
+
+    # Seed the related & comments feeds with the page-1 data that came back inside
+    # the same `next` call, so the first paged read doesn't re-fetch.
+    feed_store.seed(
+        _related_feed_id(video_id),
+        'related',
+        [{'id': e.get('id', ''), 'type': e.get('type', 'video')} for e in related_data['related']],
+        continuation_token=related_data.get('related_token') or None,
+    )
+    feed_store.seed(
+        _comments_feed_id(video_id),
+        'comments',
+        [_comment_entry(c) for c in comment_data['comments']],
+        continuation_token=comment_data.get('comments_token') or None,
+    )
 
     watch_data['rydratings'] = get_ratings(video_id, nocache=nocache)
     return watch_data
@@ -825,23 +878,39 @@ def get_watch_related(
     video_id: str,
     page: int = 1,
 ) -> WatchPageRelated:
-    """Fetch watch page related continuation from the innertube next API, with caching."""
+    """Return a page of related videos from the MongoDB feed store."""
 
-    data = related_cache.get_item_default(video_id, page - 1)
-    for entry in data['related']:
-        published_at = entry.get('published_at')
-        if isinstance(published_at, str):
-            try:
-                entry['published_at'] = datetime.fromisoformat(published_at)
-            except ValueError:
-                entry.pop('published_at', None)
-    return data
+    result = feed_store.get_page(
+        _related_feed_id(video_id),
+        'related',
+        page,
+        RELATED_PAGE_SIZE,
+        _related_fetch_batch(video_id),
+        ttl_minutes=config.store_ttl_minutes,
+    )
+    return WatchPageRelated(
+        video_id=video_id,
+        related=feed_resolve.resolve_feeditems(result.entries),
+        related_token=result.continuation_token or '',
+    )
 
 
 def get_watch_comments(
     video_id: str,
     page: int = 1,
 ) -> WatchPageComments:
-    """Fetch watch page comments continuation from the innertube next API, with caching."""
+    """Return a page of comments from the MongoDB feed store."""
 
-    return comments_cache.get_item_default(video_id, page - 1)
+    result = feed_store.get_page(
+        _comments_feed_id(video_id),
+        'comments',
+        page,
+        COMMENTS_PAGE_SIZE,
+        _comments_fetch_batch(video_id),
+        ttl_minutes=config.store_ttl_minutes,
+    )
+    return WatchPageComments(
+        video_id=video_id,
+        comments=feed_resolve.resolve_comments(result.entries),
+        comments_token=result.continuation_token or '',
+    )

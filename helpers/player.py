@@ -1,15 +1,29 @@
 import os
 from datetime import datetime
+from pathlib import Path
 from flask import request, redirect
 from typing import TypedDict
 from urllib.parse import urlencode, quote
 from yt_dlp import YoutubeDL
 
+from config import config
 from .innertube import FeedItem
 from .innertube.watch import WatchPageData
-from .cache import CacheData, CacheManager
+from .store import media as media_store
 from .parsers import parse_duration_seconds, truthy
 from logger import logger
+
+
+def _media_rel_path(video_id: str, file_name: str) -> str:
+    """Path of a downloaded media file relative to the cache dir (for the URL)."""
+
+    return (Path('media') / video_id / file_name).as_posix()
+
+
+def _media_abs_path(video_id: str, file_name: str) -> str:
+    """Absolute on-disk path of a downloaded media file."""
+
+    return str(Path(config.cache_dir) / 'media' / video_id / file_name)
 
 
 QUALITY_TAGS = ['hd1080', 'hd720', 'highres', 'large', 'medium', 'small', 'light']
@@ -39,7 +53,10 @@ class PlayerConfig(TypedDict):
     assets: dict
 
 
-cache = CacheManager('media')
+# Per-format fields we keep in the media store -- enough to resolve an itag to its
+# original-language variant without persisting the (large, URL-bearing) raw dict.
+_FORMAT_FIELDS = ('format_id', 'format_note', 'language_preference', 'language')
+
 
 def ytdlinfo_generator(video_id: str) -> dict:
     ytdl = YoutubeDL()
@@ -48,32 +65,40 @@ def ytdlinfo_generator(video_id: str) -> dict:
     info = ytdl.extract_info(f"https://youtube.com/watch?v={video_id}", download=False)
     return dict(info)
 
-ytdlinfo_cache = CacheData[dict](cache, 'ytdl_info', default_gen=ytdlinfo_generator)
 
-def format_generator(video_id: str) -> list[str]:
-    info = ytdlinfo_cache.get_default(video_id)
+def _formats_from_info(info: dict) -> list[dict]:
+    """Reduce a raw yt-dlp info dict to the enriched per-format metadata we store."""
 
-    formats = []
-
-    for format in info.get('formats', []) or []:
-        try:
-            formats.append(str(format['format_id']))
-        except (ValueError, TypeError):
+    formats: list[dict] = []
+    for fmt in info.get('formats', []) or []:
+        format_id = fmt.get('format_id')
+        if format_id is None:
             continue
-
+        formats.append({
+            key: fmt.get(key)
+            for key in _FORMAT_FIELDS
+            if fmt.get(key) is not None
+        } | {'format_id': str(format_id)})
     return formats
 
-format_cache = CacheData[list[str]](cache, 'formats', default_gen=format_generator)
 
-saved_cache = CacheData[dict](cache, 'saved', default_gen=lambda key: {})
+def get_media_formats(video_id: str) -> list[dict]:
+    """Return the enriched format list for a video, fetching+persisting on a miss."""
+
+    formats = media_store.get_formats(video_id)
+    if formats is None:
+        formats = _formats_from_info(ytdlinfo_generator(video_id))
+        media_store.set_formats(video_id, formats)
+    return formats
 
 
 def _resolve_format_id(
         requested_id: str,
-        available_ids: list[str],
-        info: dict,
+        formats: list[dict],
     ) -> str | None:
     """Resolve an itag to its original-audio variant, when necessary."""
+
+    available_ids = [str(fmt.get('format_id')) for fmt in formats]
 
     if requested_id in available_ids:
         return requested_id
@@ -89,7 +114,7 @@ def _resolve_format_id(
         return None
 
     original_variants = []
-    for format_info in info.get('formats', []) or []:
+    for format_info in formats:
         format_id = str(format_info.get('format_id', ''))
         if format_id not in variant_ids:
             continue
@@ -134,16 +159,14 @@ def _qualities_to_try(quality: str, fallback: bool) -> list[str]:
 
 def _select_formats_for_quality(
     quality: str,
-    available_formats: list[str],
-    info: dict,
+    formats: list[dict],
 ) -> tuple[list[str], list[str]]:
     selected_formats: list[str] = []
     missing_formats: list[str] = []
     for requested_format in QUALITY_FORMAT_MAP[quality]:
         selected_format = _resolve_format_id(
             requested_format,
-            available_formats,
-            info,
+            formats,
         )
         if selected_format:
             selected_formats.append(selected_format)
@@ -215,14 +238,13 @@ def download_video(video_id, format, out_file):
 
 
 def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
-    available_formats = format_cache.get_default(video_id)
-    info = ytdlinfo_cache.get_default(video_id)
+    formats = get_media_formats(video_id)
 
     stream_formats = []
 
     for quality, itags in QUALITY_FORMAT_MAP.items():
         if not all(
-            _resolve_format_id(itag, available_formats, info)
+            _resolve_format_id(itag, formats)
             for itag in itags
         ):
             continue
@@ -254,9 +276,8 @@ def get_video():
         logger.warning(f"Unknown quality: {quality}, accepted values: {QUALITY_TAGS}")
         return f'Unknown quality: "{quality}", accepted values: {QUALITY_TAGS}', 400
 
-    saved = saved_cache.get_default(video_id)
-    available_formats = None
-    info = None
+    saved = media_store.get_saved(video_id)
+    formats = None
     last_missing: list[str] = []
 
     for candidate in qualities:
@@ -270,22 +291,20 @@ def get_video():
                 logger.info(
                     f"Video {video_id} in quality {quality} available in cache ({file_name})"
                 )
-            file = cache.rel_path(video_id, file_name).as_posix()
+            file = _media_rel_path(video_id, file_name)
             return redirect(f"/{file}", code=302)
 
-        if available_formats is None:
-            available_formats = format_cache.get_default(video_id)
-            info = ytdlinfo_cache.get_default(video_id)
+        if formats is None:
+            formats = get_media_formats(video_id)
 
         requested_formats = QUALITY_FORMAT_MAP[candidate]
         logger.debug(f"Quality tag {candidate} mapped to formats {requested_formats}")
         selected_formats, missing_formats = _select_formats_for_quality(
             candidate,
-            available_formats,
-            info or {},
+            formats,
         )
         logger.debug(
-            f"Available formats for video {video_id}: {available_formats}, "
+            f"Available formats for video {video_id}: {[f.get('format_id') for f in formats]}, "
             f"Missing formats: {missing_formats}"
         )
         last_missing = missing_formats
@@ -297,7 +316,7 @@ def get_video():
             continue
 
         out_file_name = f"video_{candidate}.mp4"
-        out_file_full = cache.abs_path(video_id, f"video_{candidate}", ".mp4")
+        out_file_full = _media_abs_path(video_id, out_file_name)
         format_string = '+'.join(selected_formats)
 
         if candidate != quality:
@@ -316,12 +335,12 @@ def get_video():
             'itags': selected_formats,
             'saved_at': int(datetime.now().timestamp()),
         }
-        saved_cache.set(video_id, saved)
+        media_store.update_saved(video_id, candidate, saved[candidate])
 
         logger.info(
             f"Downloaded video {video_id} in quality {candidate} ({out_file_name})"
         )
-        file = cache.rel_path(video_id, out_file_name).as_posix()
+        file = _media_rel_path(video_id, out_file_name)
         return redirect(f"/{file}", code=302)
 
     logger.warning(f"Missing formats for quality {quality}: {last_missing}")

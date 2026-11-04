@@ -1,0 +1,99 @@
+"""MongoDB connection management.
+
+A single module-level client is created per process with ``connect=False`` so no
+socket is opened at import time. gunicorn's entrypoint does not use ``--preload``,
+so each worker imports this module fresh after forking and gets its own client,
+which is the fork-safe pattern recommended by pymongo.
+"""
+
+from __future__ import annotations
+
+from threading import Lock
+
+from pymongo import ASCENDING, MongoClient
+from pymongo.collection import Collection
+from pymongo.database import Database
+
+from config import config
+from logger import logger
+
+# Collection names
+VIDEOS_COLLECTION = 'videos'
+CHANNELS_COLLECTION = 'channels'
+CHANNEL_HANDLES_COLLECTION = 'channel_handles'
+CHANNEL_PAGES_COLLECTION = 'channel_pages'
+MEDIA_COLLECTION = 'media'
+FEEDS_COLLECTION = 'feeds'
+FEED_ENTRIES_COLLECTION = 'feed_entries'
+
+# Index specifications applied once per collection on first access. Each entry is
+# (args, kwargs) passed straight to ``Collection.create_index``. A TTL index on
+# ``expires_at`` (expireAfterSeconds=0) garbage-collects abandoned docs once the
+# per-document ``expires_at`` timestamp passes; it is a storage cap, not the
+# per-read freshness check.
+_TTL_INDEX = (('expires_at',), {'expireAfterSeconds': 0})
+
+_INDEX_SPECS: dict[str, list[tuple[tuple, dict]]] = {
+    VIDEOS_COLLECTION: [_TTL_INDEX],
+    CHANNELS_COLLECTION: [_TTL_INDEX],
+    CHANNEL_PAGES_COLLECTION: [_TTL_INDEX],
+    MEDIA_COLLECTION: [],  # durable: saved downloads never auto-expire
+    CHANNEL_HANDLES_COLLECTION: [],  # durable lookup
+    FEEDS_COLLECTION: [_TTL_INDEX],
+    FEED_ENTRIES_COLLECTION: [
+        (([('feed_id', ASCENDING), ('position', ASCENDING)],), {'unique': True}),
+        _TTL_INDEX,
+    ],
+}
+
+_client: MongoClient | None = None
+_lock = Lock()
+_indexed: set[str] = set()
+
+
+def get_client() -> MongoClient:
+    """Return the process-wide Mongo client, creating it lazily."""
+
+    global _client
+    if _client is None:
+        with _lock:
+            if _client is None:
+                _client = MongoClient(
+                    config.mongo_uri,
+                    connect=False,
+                    serverSelectionTimeoutMS=3000,
+                    appname='backtube',
+                )
+    return _client
+
+
+def get_db() -> Database:
+    """Return the configured application database."""
+
+    return get_client()[config.mongo_db]
+
+
+def get_collection(name: str) -> Collection:
+    """Return a collection, ensuring its indexes have been created once."""
+
+    collection = get_db()[name]
+
+    if name not in _indexed:
+        with _lock:
+            if name not in _indexed:
+                try:
+                    for args, kwargs in _INDEX_SPECS.get(name, []):
+                        collection.create_index(*args, **kwargs)
+                except Exception:  # pragma: no cover - index setup is best-effort
+                    logger.exception('Failed to ensure indexes on %s collection', name)
+                # Mark done even on failure so a persistently unreachable Mongo
+                # doesn't retry index creation on every request.
+                _indexed.add(name)
+
+    return collection
+
+
+def get_videos_collection() -> Collection:
+    """Return the ``videos`` collection (compat shim for existing callers)."""
+
+    return get_collection(VIDEOS_COLLECTION)

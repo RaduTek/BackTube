@@ -1,13 +1,14 @@
 import re
-from datetime import datetime, timedelta
-from typing import cast, Literal, TypedDict
+from datetime import datetime
+from typing import Literal, TypedDict
 from urllib.parse import urljoin, urlparse
 from typing_extensions import NotRequired
 from innertube.errors import RequestError
 
+from config import config
 from . import client, FeedItem, FeedCollection
 from helpers import links
-from helpers.cache import CacheData, CacheDataList, CacheManager
+from helpers.store import video as video_store, channel as channel_store, feed as feed_store, feed_resolve
 from .search import parse_innertube_search_item
 from .utils import get_text, get_thumbnail_url
 from .watch import _parse_channel_badges, _clean_tracked_url, _extract_tracked_url
@@ -80,59 +81,60 @@ class ChannelPlaylistsPage(TypedDict):
     entries: list[ChannelPlaylist]
 
 
-_channel_handle_map: dict[str, str] | None = None
-
-cache = CacheManager(collection='channel', ttl=timedelta(minutes=30))
-data_cache = CacheData[ChannelPageData](cache, 'page_data')
-handle_map_cache = CacheData[dict[str, str]](cache, 'handle_map')
 
 
-def _channel_videos_cache_item_gen(
-    sort: ChannelVideosSort,
-    channel_id: str,
-    previous_item: ChannelVideosPage | None,
-) -> ChannelVideosPage:
-    if previous_item and not previous_item['continuation_token']:
-        return ChannelVideosPage(
-            channel_id=channel_id,
-            fetched_at=int(datetime.now().timestamp()),
-            sort=sort,
-            continuation_token='',
-            entries=[],
+VIDEO_SORTS: tuple[ChannelVideosSort, ...] = ('p', 'dd', 'da')
+PLAYLIST_SORTS: tuple[ChannelPlaylistsSort, ...] = ('pn', 'lad')
+
+
+def _channel_videos_feed_id(channel_id: str, sort: ChannelVideosSort) -> str:
+    return f'{channel_id}:videos:{sort}'
+
+
+def _channel_playlists_feed_id(channel_id: str, sort: ChannelPlaylistsSort) -> str:
+    return f'{channel_id}:playlists:{sort}'
+
+
+def _channel_videos_fetch_batch(channel_id: str, sort: ChannelVideosSort):
+    def fetch(continuation_token):
+        page = get_channel_videos_innertube(
+            channel_id, sort=sort, continuation_token=continuation_token or None,
         )
-
-    return get_channel_videos_innertube(
-        channel_id,
-        sort=sort,
-        continuation_token=(
-            previous_item['continuation_token'] if previous_item else None
-        ),
-    )
+        return feed_store.Batch(
+            entries=[{'id': e.get('id', ''), 'type': 'video'} for e in page['entries']],
+            continuation_token=page.get('continuation_token') or None,
+        )
+    return fetch
 
 
-videos_caches: dict[ChannelVideosSort, CacheDataList[ChannelVideosPage]] = {
-    sort: CacheDataList[ChannelVideosPage](
-        cache,
-        f'videos_{sort}',
-        ttl=None,
-        item_gen=lambda key, previous, sort=sort: _channel_videos_cache_item_gen(
-            sort, key, previous
-        ),
-        depends_on_previous=True,
-    )
-    for sort in ('p', 'dd', 'da')
-}
-playlists_caches: dict[
-    ChannelPlaylistsSort,
-    CacheDataList[ChannelPlaylistsPage],
-] = {
-    sort: CacheDataList[ChannelPlaylistsPage](
-        cache,
-        f'playlists_{sort}',
-        depends_on_previous=False,
-    )
-    for sort in ('pn', 'lad')
-}
+def _channel_playlist_meta(playlist: 'ChannelPlaylist') -> dict:
+    return {
+        'title': playlist.get('title'),
+        'description': playlist.get('description'),
+        'play_all_url': playlist.get('play_all_url'),
+        'thumbnail_urls': playlist.get('thumbnail_urls'),
+        'video_count_text': playlist.get('video_count'),
+    }
+
+
+def _channel_playlists_fetch_batch(channel_id: str, sort: ChannelPlaylistsSort):
+    def fetch(continuation_token):
+        # Channel playlists come back fully materialized in one call.
+        playlists = get_channel_playlists_innertube(channel_id, sort)
+        entries = []
+        for pl in playlists:
+            feed_store.upsert_meta(pl['id'], 'playlist', _channel_playlist_meta(pl))
+            entries.append({
+                'id': pl['id'],
+                'type': 'playlist',
+                'video_count': pl.get('video_count', ''),
+            })
+        return feed_store.Batch(
+            entries=entries,
+            continuation_token=None,
+            total_entries=len(entries),
+        )
+    return fetch
 
 
 def _feed_id(title: str, index: int) -> str:
@@ -501,22 +503,6 @@ def _normalize_handle_cache_key(handle: str) -> str:
     return handle.lstrip('@').strip('/').lower()
 
 
-def _get_channel_handle_map() -> dict[str, str]:
-    global _channel_handle_map
-
-    if _channel_handle_map is None:
-        _channel_handle_map = handle_map_cache.get_default('_default', {})
-
-    return _channel_handle_map
-
-
-def _save_channel_handle_map(handles: dict[str, str]) -> None:
-    global _channel_handle_map
-
-    _channel_handle_map = handles
-    handle_map_cache.set('_default', handles)
-
-
 def _channel_handle_to_url(handle: str) -> str:
     handle = handle.strip()
     if not handle:
@@ -581,8 +567,7 @@ def resolve_channel_handle(handle: str) -> str:
         return handle
 
     cache_key = _normalize_handle_cache_key(handle)
-    handle_map = _get_channel_handle_map()
-    if cached_channel_id := handle_map.get(cache_key):
+    if cached_channel_id := channel_store.get_handle(cache_key):
         return cached_channel_id
 
     primary_url = _channel_handle_to_url(handle)
@@ -617,8 +602,7 @@ def resolve_channel_handle(handle: str) -> str:
             f'Could not resolve channel handle: {handle}'
         ) from last_error
 
-    handle_map[cache_key] = channel_id
-    _save_channel_handle_map(handle_map)
+    channel_store.set_handle(cache_key, channel_id)
 
     return channel_id
 
@@ -962,14 +946,24 @@ def get_channel_data_innertube(channel_id: str) -> ChannelPageData:
 def get_channel_data(channel_id: str, nocache: bool = False) -> ChannelPageData:
     """Fetch channel page data from the innertube browse API, with caching."""
 
-    cached = data_cache.get(channel_id)
+    cached = channel_store.get_page(channel_id, config.store_ttl_minutes)
 
     if cached and not nocache:
         return cached
 
     data = get_channel_data_innertube(channel_id)
 
-    data_cache.set(channel_id, data)
+    channel_store.set_page(channel_id, data)
+    channel_store.merge(
+        channel_id,
+        channel_store.from_channel_page(data['channel']),
+        source='channel_page',
+    )
+    # Centralize the featured-page shelf items into the metadata stores.
+    for feed in data.get('feeds', []):
+        items = feed.get('items', [])
+        video_store.merge_many(items, source='channel')
+        channel_store.merge_many(items, source='channel')
 
     return data
 
@@ -981,7 +975,7 @@ def get_channel_videos_innertube(
 ) -> ChannelVideosPage:
     """Fetch one sorted page of channel videos from the innertube browse API."""
 
-    if sort not in videos_caches:
+    if sort not in VIDEO_SORTS:
         raise ValueError(f'Unsupported channel video sort: {sort}')
 
     if continuation_token:
@@ -1016,12 +1010,14 @@ def get_channel_videos_innertube(
                 )
 
     items = _get_channel_video_items(videos_response)
+    entries = _parse_channel_video_items(items)
+    video_store.merge_many(entries, source='channel')
     return ChannelVideosPage(
         channel_id=channel_id,
         fetched_at=int(datetime.now().timestamp()),
         sort=sort,
         continuation_token=_get_continuation_token(items),
-        entries=_parse_channel_video_items(items),
+        entries=entries,
     )
 
 
@@ -1030,14 +1026,28 @@ def get_channel_videos_page(
     sort: ChannelVideosSort = 'dd',
     page_number: int = 1,
 ) -> ChannelVideosPage:
-    """Get a sorted channel video page, persisting each API page in the cache."""
+    """Get a sorted channel video page from the MongoDB feed store."""
 
-    if sort not in videos_caches:
+    if sort not in VIDEO_SORTS:
         raise ValueError(f'Unsupported channel video sort: {sort}')
     if page_number < 1:
         raise ValueError('Page number must be at least 1.')
 
-    return videos_caches[sort].get_item_default(channel_id, page_number - 1)
+    result = feed_store.get_page(
+        _channel_videos_feed_id(channel_id, sort),
+        'channel_videos',
+        page_number,
+        CHANNEL_VIDEOS_PAGE_SIZE,
+        _channel_videos_fetch_batch(channel_id, sort),
+        ttl_minutes=None,
+    )
+    return ChannelVideosPage(
+        channel_id=channel_id,
+        fetched_at=int(datetime.now().timestamp()),
+        sort=sort,
+        continuation_token=result.continuation_token or '',
+        entries=feed_resolve.resolve_feeditems(result.entries),
+    )
 
 
 def get_channel_playlists_innertube(
@@ -1046,7 +1056,7 @@ def get_channel_playlists_innertube(
 ) -> list[ChannelPlaylist]:
     """Fetch all channel playlists in the requested order from innertube."""
 
-    if sort not in playlists_caches:
+    if sort not in PLAYLIST_SORTS:
         raise ValueError(f'Unsupported channel playlist sort: {sort}')
 
     channel_response = client.browse(browse_id=channel_id)
@@ -1087,57 +1097,43 @@ def get_channel_playlists_innertube(
     return entries
 
 
-def _populate_channel_playlists_cache(
-    channel_id: str,
-    sort: ChannelPlaylistsSort,
-) -> None:
-    entries = get_channel_playlists_innertube(channel_id, sort)
-    total_entries = len(entries)
-    total_pages = max(
-        1,
-        (
-            total_entries + CHANNEL_PLAYLISTS_PAGE_SIZE - 1
-        ) // CHANNEL_PLAYLISTS_PAGE_SIZE,
-    )
-
-    playlists_cache = playlists_caches[sort]
-    playlists_cache.clear(channel_id)
-    for page_index in range(total_pages):
-        start = page_index * CHANNEL_PLAYLISTS_PAGE_SIZE
-        end = start + CHANNEL_PLAYLISTS_PAGE_SIZE
-        playlists_cache.append(
-            channel_id,
-            ChannelPlaylistsPage(
-                channel_id=channel_id,
-                fetched_at=int(datetime.now().timestamp()),
-                sort=sort,
-                page_number=page_index + 1,
-                total_pages=total_pages,
-                total_entries=total_entries,
-                entries=entries[start:end],
-            ),
-        )
-
-
 def get_channel_playlists_page(
     channel_id: str,
     sort: ChannelPlaylistsSort = 'pn',
     page_number: int = 1,
 ) -> ChannelPlaylistsPage:
-    """Get a cached page of channel playlists in the requested order."""
+    """Get a page of channel playlists from the MongoDB feed store."""
 
-    if sort not in playlists_caches:
+    if sort not in PLAYLIST_SORTS:
         raise ValueError(f'Unsupported channel playlist sort: {sort}')
     if page_number < 1:
         raise ValueError('Page number must be at least 1.')
 
-    playlists_cache = playlists_caches[sort]
-    if playlists_cache.is_empty(channel_id):
-        _populate_channel_playlists_cache(channel_id, sort)
+    result = feed_store.get_page(
+        _channel_playlists_feed_id(channel_id, sort),
+        'channel_playlists',
+        page_number,
+        CHANNEL_PLAYLISTS_PAGE_SIZE,
+        _channel_playlists_fetch_batch(channel_id, sort),
+        ttl_minutes=config.store_ttl_minutes,
+    )
 
-    page = playlists_cache.get_item(channel_id, page_number - 1)
-    if page is None:
+    total_entries = result.total_entries
+    total_pages = max(
+        1,
+        (total_entries + CHANNEL_PLAYLISTS_PAGE_SIZE - 1) // CHANNEL_PLAYLISTS_PAGE_SIZE,
+    )
+    if page_number > total_pages and total_entries:
         raise IndexError(
             f'Playlist page {page_number} does not exist for channel {channel_id}.'
         )
-    return page
+
+    return ChannelPlaylistsPage(
+        channel_id=channel_id,
+        fetched_at=int(datetime.now().timestamp()),
+        sort=sort,
+        page_number=page_number,
+        total_pages=total_pages,
+        total_entries=total_entries,
+        entries=feed_resolve.resolve_channel_playlists(result.entries),
+    )

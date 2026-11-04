@@ -3,10 +3,11 @@ import hashlib
 from datetime import datetime, timedelta
 from typing import TypedDict
 
+from config import config
 from . import client, FeedItem
 from .. import links
 from .utils import get_text, get_first_run, get_channel_from_byline, get_thumbnail_url
-from ..cache import CacheDataList, CacheManager
+from ..store import video as video_store, channel as channel_store, feed as feed_store, feed_resolve
 from ..rydratings import get_ratings_for_videos
 from ..debug import debug_dump
 
@@ -160,19 +161,62 @@ def apply_category_query(query: str, category: str | None = None) -> str:
     return query
 
 
-cache = CacheManager('search_results', ttl=timedelta(minutes=30))
+SEARCH_PAGE_SIZE = 20
 
-def results_cache_item_gen(key: str, previous_item: SearchResultsPage | None) -> SearchResultsPage:
-    if not previous_item:
-        raise ValueError("Previous item is required for generating the next page of search results.")
-    
-    return get_search_results_innertube(
-        previous_item.get('search_query'),
-        previous_item.get('continuation_token'),
-        search_params=previous_item.get('search_params'),
-    )
 
-results_cache = CacheDataList[SearchResultsPage](cache, 'results_pages', item_gen=results_cache_item_gen, depends_on_previous=True)
+def _playlist_meta_from_feeditem(item: dict) -> dict:
+    """Display metadata to record on a playlist feed doc seen as a search entry."""
+
+    return {
+        'title': item.get('title'),
+        'thumbnail_url': item.get('thumbnail_url'),
+        'owner_name': item.get('channel_name'),
+        'owner_url': item.get('channel_url'),
+        'owner_channel_id': item.get('channel_id'),
+        'video_count_text': item.get('video_count'),
+    }
+
+
+def _search_entry(item: dict) -> dict:
+    """Map a parsed search ``FeedItem`` to a thin feed entry (+ metadata upserts)."""
+
+    entry = {'id': item.get('id', ''), 'type': item.get('type', 'unknown')}
+    if item.get('description_formatted'):
+        entry['description_formatted'] = item['description_formatted']
+    if item.get('type') == 'playlist':
+        entry['video_count'] = item.get('video_count', '')
+        entry['preview_video_ids'] = [
+            p.get('id') for p in item.get('playlist_items', []) if p.get('id')
+        ]
+        feed_store.upsert_meta(item.get('id', ''), 'playlist', _playlist_meta_from_feeditem(item))
+    return entry
+
+
+def _search_fetch_batch(search_query: str, search_params: str | None):
+    def fetch(continuation_token):
+        page = get_search_results_innertube(
+            search_query,
+            continuation_token=continuation_token,
+            search_params=search_params,
+        )
+        if not continuation_token and len(page['entries']) == 0:
+            # YouTube occasionally returns 0 results spuriously; retry once.
+            page = get_search_results_innertube(search_query, search_params=search_params)
+
+        entries = page['entries']
+        video_store.merge_many(entries, source='search')
+        channel_store.merge_many(entries, source='search')
+        return feed_store.Batch(
+            entries=[_search_entry(e) for e in entries],
+            continuation_token=page.get('continuation_token') or None,
+            total_entries=page.get('estimated_results'),
+            meta={
+                'search_query': search_query,
+                'search_params': search_params or '',
+                'fetched_at': page.get('fetched_at'),
+            },
+        )
+    return fetch
 
 
 def _channel_handle_from_browse_endpoint(browse_endpoint: dict) -> str:
@@ -701,38 +745,26 @@ def get_search_results_page(
     page_number: int = 1,
     search_params: str | None = None,
 ) -> SearchResultsPage | None:
-    """Get a specific page of search results from YouTube using the innertube API."""
+    """Get a specific page of search results, backed by the MongoDB feed store."""
 
     query_hash = search_query_hash(search_query, search_params)
-
     logger.debug(f"Retrieving search results page {page_number} for query {search_query} hash {query_hash}")
 
-    if results_cache.is_empty(query_hash):
-        logger.debug(f"Getting first page of results for query {search_query}...")
-        first_page = get_search_results_innertube(
-            search_query,
-            search_params=search_params,
-        )
-
-        if len(first_page['entries']) == 0:
-            # Sometimes request returns 0 results for some reason, retry
-            logger.debug("Search first page returned 0 results, trying again...")
-            first_page = get_search_results_innertube(
-                search_query,
-                search_params=search_params,
-            )
-
-        if len(first_page['entries']) == 0:
-            # If still no results, return empty search page, but don't cache it
-            logger.debug("Search first page retry still returned 0 results, continuing with it")
-            return first_page
-        
-        len_entries = len(first_page['entries'])
-        logger.debug(f"Got {len_entries} results")
-
-        results_cache.append(query_hash, first_page)
-        return _attach_ryd_ratings(first_page)
-
-    return _attach_ryd_ratings(
-        results_cache.get_item_default(query_hash, page_number - 1)
+    result = feed_store.get_page(
+        query_hash,
+        'search',
+        page_number,
+        SEARCH_PAGE_SIZE,
+        _search_fetch_batch(search_query, search_params),
+        ttl_minutes=config.store_ttl_minutes,
     )
+
+    page: SearchResultsPage = {
+        'search_query': result.meta('search_query', search_query),
+        'search_params': result.meta('search_params', search_params or ''),
+        'fetched_at': result.meta('fetched_at', 0),
+        'estimated_results': result.total_entries,
+        'continuation_token': result.continuation_token or '',
+        'entries': feed_resolve.resolve_feeditems(result.entries),
+    }
+    return _attach_ryd_ratings(page)

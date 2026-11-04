@@ -1,9 +1,9 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import TypedDict
 
 from helpers import links
 from helpers.debug import debug_dump
-from helpers.cache import CacheData, CacheDataList, CacheManager
+from helpers.store import video as video_store, feed as feed_store, feed_resolve
 from helpers.parsers import parse_count
 
 from . import client
@@ -67,38 +67,64 @@ class PlaylistHudData(TypedDict):
     entries: list[PlaylistVideo]
 
 
-cache = CacheManager(collection='playlist')
-video_data_cache = CacheData[dict[str, PlaylistVideo]](
-    cache,
-    'video_data',
-    ttl=timedelta(minutes=30),
-)
+_PLAYLIST_META_DEFAULTS: PlaylistMetadata = {
+    'playlist_id': '',
+    'title': '',
+    'description': '',
+    'video_count': 0,
+    'video_count_text': '',
+    'view_count_text': '',
+    'first_video_id': '',
+    'play_all_url': '',
+    'owner_name': '',
+    'owner_channel_id': '',
+    'owner_url': '',
+    'owner_thumbnail_url': '',
+}
 
 
-def _playlist_cache_item_gen(
-    playlist_id: str,
-    previous_page: PlaylistPageData | None,
-) -> PlaylistPageData:
-    if previous_page and not previous_page['continuation_token']:
-        raise IndexError(f'Playlist {playlist_id} has no next page.')
+def _meta_to_playlist(playlist_id: str, meta: dict | None) -> PlaylistMetadata:
+    """Coerce a stored feed-meta dict into a complete ``PlaylistMetadata``."""
 
-    return get_playlist_page_innertube(
-        playlist_id,
-        continuation_token=(
-            previous_page['continuation_token'] if previous_page else None
-        ),
-        playlist=previous_page['playlist'] if previous_page else None,
-        page_number=previous_page['page_number'] + 1 if previous_page else 1,
-    )
+    result: PlaylistMetadata = {**_PLAYLIST_META_DEFAULTS, **(meta or {})}  # type: ignore
+    result['playlist_id'] = playlist_id
+    return result
 
 
-pages_cache = CacheDataList[PlaylistPageData](
-    cache,
-    'pages',
-    ttl=None,
-    item_gen=_playlist_cache_item_gen,
-    depends_on_previous=True,
-)
+def _playlist_fetch_batch(playlist_id: str):
+    doc = feed_store.get_feed_doc(playlist_id)
+    loaded = (doc or {}).get('loaded_count', 0) or 0
+    stored_meta = (doc or {}).get('meta') if doc else None
+    state = {
+        'page_number': loaded // PLAYLIST_PAGE_SIZE,
+        'playlist': stored_meta,
+    }
+
+    def fetch(continuation_token):
+        state['page_number'] += 1
+        page = get_playlist_page_innertube(
+            playlist_id,
+            continuation_token=continuation_token or None,
+            # Fresh header parse on page 1; threaded metadata on continuations.
+            playlist=state['playlist'] if continuation_token else None,
+            page_number=state['page_number'],
+        )
+        state['playlist'] = page['playlist']
+        entries = page['entries']
+        video_store.merge_many(entries, source='playlist', adapter=video_store.from_playlist_video)
+        thin = [
+            {'id': e['video_id'], 'type': 'video', 'playlist_index': e.get('index')}
+            for e in entries
+            if e.get('video_id')
+        ]
+        return feed_store.Batch(
+            entries=thin,
+            continuation_token=page.get('continuation_token') or None,
+            total_entries=page['playlist'].get('video_count'),
+            meta=dict(page['playlist']),
+        )
+
+    return fetch
 
 
 def _channel_url_from_endpoint(endpoint: dict) -> str:
@@ -404,13 +430,14 @@ def get_playlist_page_innertube(
             raise ValueError(f'Playlist not found: {playlist_id}')
 
     items = _get_playlist_items(response)
+    entries = _parse_playlist_videos(items, playlist_id, page_number)
     return PlaylistPageData(
         playlist_id=playlist_id,
         fetched_at=int(datetime.now().timestamp()),
         page_number=page_number,
         continuation_token=_get_continuation_token(items),
         playlist=playlist,
-        entries=_parse_playlist_videos(items, playlist_id, page_number),
+        entries=entries,
     )
 
 
@@ -418,14 +445,29 @@ def get_playlist_page(
     playlist_id: str,
     page_number: int = 1,
 ) -> PlaylistPageData:
-    """Get a playlist page, persisting API continuations in the cache."""
+    """Get a playlist page, backed by the MongoDB feed store."""
 
     if not playlist_id:
         raise ValueError('Playlist ID is required.')
     if page_number < 1:
         raise ValueError('Page number must be at least 1.')
 
-    return pages_cache.get_item_default(playlist_id, page_number - 1)
+    result = feed_store.get_page(
+        playlist_id,
+        'playlist',
+        page_number,
+        PLAYLIST_PAGE_SIZE,
+        _playlist_fetch_batch(playlist_id),
+        ttl_minutes=None,
+    )
+    return PlaylistPageData(
+        playlist_id=playlist_id,
+        fetched_at=int(datetime.now().timestamp()),
+        page_number=page_number,
+        continuation_token=result.continuation_token or '',
+        playlist=_meta_to_playlist(playlist_id, result.doc.get('meta')),
+        entries=feed_resolve.resolve_playlist_videos(result.entries, playlist_id),
+    )
 
 
 def get_playlist_hud_data(
@@ -532,12 +574,6 @@ def get_playlist_hud_data(
     index_offset = entries[0]['index'] - 1 if entries else 0
     list_type = playlist_id[:2] if len(playlist_id) >= 2 else 'PL'
     list_id = playlist_id[2:] if len(playlist_id) >= 2 else playlist_id
-    cached_video_data = video_data_cache.get_default('_hud', {})
-    cached_video_data.update({
-        entry['video_id']: entry
-        for entry in entries
-    })
-    video_data_cache.set('_hud', cached_video_data)
 
     return PlaylistHudData(
         playlist_id=playlist_id,
@@ -557,16 +593,20 @@ def get_playlist_hud_data(
 
 
 def get_playlist_video_info(video_ids: list[str]) -> dict[str, dict[str, str]]:
-    """Return the legacy playlist HUD metadata for cached playlist videos."""
+    """Return the legacy playlist HUD metadata for known videos.
 
-    cached_video_data = video_data_cache.get_default('_hud', {})
+    Reads from the centralized video store (one query, atomic, shared across
+    workers) instead of the old race-prone shared ``_hud`` JSON file.
+    """
+
+    records = video_store.get_many(video_ids)
     return {
         video_id: {
             'id': video_id,
-            'title': cached_video_data[video_id]['title'],
-            'display_name': cached_video_data[video_id]['channel_name'],
-            'thumb_url': cached_video_data[video_id]['thumbnail_url'],
+            'title': record.title or '',
+            'display_name': record.channel_name or '',
+            'thumb_url': record.thumbnail_url or '',
         }
         for video_id in video_ids
-        if video_id in cached_video_data
+        if (record := records.get(video_id)) is not None
     }
