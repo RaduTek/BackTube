@@ -33,6 +33,7 @@ GDATA_TIME = {
     'this_week': 'w',
     'this_month': 'm',
     'this_hour': 'h',
+    'this_year': 'y',
 }
 
 
@@ -81,6 +82,8 @@ def requested_formats() -> list[int] | None:
     """
 
     raw = request.args.get('format')
+    if raw is None:
+        raw = request.args.get('formats')
     if raw is None:
         return None
     itags: list[int] = []

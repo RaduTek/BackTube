@@ -454,6 +454,7 @@ def playlist_feed(playlist_id: str) -> Response:
     )
 
 
+@bp.get("/feeds/api/playlists", strict_slashes=False)
 @bp.get("/feeds/api/playlists/snippets", strict_slashes=False)
 def playlist_snippets_feed() -> Response:
     search_query = (
