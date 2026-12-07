@@ -657,6 +657,10 @@ def parse_innertube_playlist_lockup_renderer(lockup_renderer: dict) -> FeedItem:
 
 
 def parse_innertube_search_item(item: dict) -> FeedItem | None:
+    if backgroundPromoRenderer := item.get('backgroundPromoRenderer'):
+        if get_text(backgroundPromoRenderer.get('title', {})) == 'Confirm your age':
+            raise Exception("Search query is blocked by age restrictions")
+    
     if video := item.get('videoRenderer'):
         return parse_innertube_video_renderer(video)
     if compact_video := item.get('compactVideoRenderer'):

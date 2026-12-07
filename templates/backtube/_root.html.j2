@@ -26,6 +26,12 @@
         .yt-alert .close {
             float: right;
         }
+        .yt-uix-form-input-checkbox-container .yt-uix-form-input-label,
+        .yt-uix-form-input-radio-container .yt-uix-form-input-label {
+            display: inline-block;
+            vertical-align: top;
+            margin: 2px;
+        }
     </style>
     {%- endblock %}
 </head>
@@ -38,11 +44,12 @@
         {% block masthead_container -%}
 
         <div id="masthead" class="" dir="ltr">
-            <a id="logo-container" href="/" title="YouTube home">
+            <a id="logo-container" href="/backtube" title="BackTube home">
                 <img
                     id="logo"
-                    src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif"
-                    alt="YouTube home"
+                    src="/static/site_assets/backtube/logo.png"
+                    style="background-image: none;"
+                    alt="BackTube home"
                 />
             </a>
 
@@ -101,10 +108,11 @@
             </div>
 
             <div id="footer-logo">
-                <a href="/" title="YouTube home">
+                <a href="/backtube" title="BackTube home">
                     <img
-                        src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif"
-                        alt="YouTube home"
+                        src="/static/site_assets/backtube/logo_gray.png"
+                        style="background-image: none;"
+                        alt="BackTube home"
                     />
                 </a>
                 <span class="copyright" dir="ltr">&copy; 2012 YouTube, LLC</span>
