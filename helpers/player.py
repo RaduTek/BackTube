@@ -41,6 +41,14 @@ QUALITY_FALLBACK_ORDER = [
     tag for tag in QUALITY_TAGS if tag in QUALITY_FORMAT_MAP
 ]
 
+# Audio-only qualities (YouTube Music): a single AAC/M4A itag each, served
+# without muxing. ``fallback`` walks down this order like the video tags do.
+AUDIO_QUALITY_FORMAT_MAP: dict[str, str] = {
+    'audio_high': '140',  # AAC ~128 kbps
+    'audio_low': '139',   # AAC ~48 kbps
+}
+AUDIO_QUALITY_ORDER = list(AUDIO_QUALITY_FORMAT_MAP)
+
 
 class StreamFormat(TypedDict):
     url: str
@@ -274,6 +282,9 @@ def get_video():
     if not video_id:
         return "Missing video ID", 400
 
+    if quality in AUDIO_QUALITY_FORMAT_MAP:
+        return get_audio(video_id, quality, fallback)
+
     if quality not in QUALITY_TAGS:
         logger.warning(f"Unknown quality: {quality}, accepted values: {QUALITY_TAGS}")
         return f'Unknown quality: "{quality}", accepted values: {QUALITY_TAGS}', 400
@@ -352,6 +363,54 @@ def get_video():
 
     logger.warning(f"Missing formats for quality {quality}: {last_missing}")
     return f"Missing formats for quality {quality}: {last_missing}", 400
+
+
+def available_audio_qualities_from_formats(formats: list[dict]) -> list[str]:
+    """Audio-only quality tags servable from an already-fetched format list."""
+
+    return [
+        quality
+        for quality, itag in AUDIO_QUALITY_FORMAT_MAP.items()
+        if _resolve_format_id(itag, formats)
+    ]
+
+
+def get_audio(video_id: str, quality: str, fallback: bool = False):
+    """Serve an audio-only M4A for ``video_id`` (download + cache on a miss)."""
+
+    start = AUDIO_QUALITY_ORDER.index(quality)
+    qualities = AUDIO_QUALITY_ORDER[start:] if fallback else [quality]
+    saved = media_store.get_saved(video_id)
+    formats = None
+
+    for candidate in qualities:
+        file_name = saved.get(candidate, {}).get('file')
+        if file_name:
+            logger.info(f"Audio {video_id} in quality {candidate} available in cache ({file_name})")
+            return redirect(f"/{_media_rel_path(video_id, file_name)}", code=302)
+
+        if formats is None:
+            formats = get_media_formats(video_id)
+        format_id = _resolve_format_id(AUDIO_QUALITY_FORMAT_MAP[candidate], formats)
+        if not format_id:
+            logger.warning(f"Missing audio format for quality {candidate} of {video_id}")
+            continue
+
+        out_file_name = f"{candidate}.m4a"
+        logger.info(f"Downloading audio {video_id} in quality {candidate} ({format_id})...")
+        download_video(video_id, format_id, _media_abs_path(video_id, out_file_name))
+
+        saved[candidate] = {
+            'file': out_file_name,
+            'type': 'audio/mp4',
+            'quality': candidate,
+            'itags': [format_id],
+            'saved_at': int(datetime.now().timestamp()),
+        }
+        media_store.update_saved(video_id, candidate, saved[candidate])
+        return redirect(f"/{_media_rel_path(video_id, out_file_name)}", code=302)
+
+    return f"No audio format available for quality {quality}", 400
 
 
 def get_player_data(

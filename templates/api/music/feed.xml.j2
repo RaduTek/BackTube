@@ -1,0 +1,23 @@
+{%- import 'api/_macros.xml.j2' as gdata with context -%}
+{%- import 'api/music/_macros.xml.j2' as music with context -%}
+{%- call music.document(root='feed') -%}
+{{ gdata.feed_meta(
+  feed_id=feed_id,
+  title=title,
+  updated=updated,
+  kind=kind,
+  links=links,
+  total_results=total_results,
+  start_index=start_index,
+  items_per_page=max_results,
+  author_name=author_name|default('YouTube Music'),
+  author_uri=author_uri|default('https://music.youtube.com/'),
+  author_user_id=author_user_id|default('')
+) }}
+{%- if collection is defined and collection %}
+{{ music.collection_meta(collection, base_url) }}
+{%- endif %}
+{%- for item in entries %}
+{{ music.entry_for(item, base_url) }}
+{%- endfor %}
+{%- endcall %}

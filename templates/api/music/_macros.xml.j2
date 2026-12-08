@@ -1,0 +1,262 @@
+{%- import 'api/_macros.xml.j2' as gdata with context -%}
+
+{% macro document(root='feed') -%}
+<?xml version="1.0" encoding="UTF-8"?>
+<{{ root }} xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xmlns:openSearch="http://a9.com/-/spec/opensearchrss/1.0/" xmlns:gd="http://schemas.google.com/g/2005" xmlns:yt="http://gdata.youtube.com/schemas/2007" xmlns:ytm="urn:backtube:music">
+{{ caller() }}
+</{{ root }}>
+{%- endmacro %}
+
+{% macro music_link(rel, href) -%}
+    <link rel="urn:backtube:music#{{ rel }}" type="application/atom+xml" href="{{ href }}"/>
+{%- endmacro %}
+
+{% macro thumbnails(items) -%}
+{%- for thumb in items or [] %}
+      <media:thumbnail url="{{ http_url(thumb.url) }}"
+                       {%- if thumb.name %} yt:name="{{ thumb.name }}"{% endif %}
+                       {%- if thumb.width %} width="{{ thumb.width }}" height="{{ thumb.height }}"{% endif %}/>
+{%- endfor %}
+{%- endmacro %}
+
+{% macro artist_refs(artists, base_url) -%}
+{%- for artist in artists or [] %}
+    <ytm:artist{% if artist.id %} id="{{ artist.id }}" href="{{ base_url }}/feeds/api/music/artists/{{ artist.id }}"{% endif %}>{{ artist.name }}</ytm:artist>
+{%- endfor %}
+{%- endmacro %}
+
+{% macro authors(artists, base_url) -%}
+{%- for artist in artists or [] %}
+    <author>
+      <name>{{ artist.name }}</name>
+      {%- if artist.id %}
+      <uri>{{ base_url }}/feeds/api/music/artists/{{ artist.id }}</uri>
+      <yt:userId>{{ artist.id }}</yt:userId>
+      {%- endif %}
+    </author>
+{%- else %}
+    <author><name>YouTube Music</name></author>
+{%- endfor %}
+{%- endmacro %}
+
+{# --- song ------------------------------------------------------------- #}
+
+{% macro song_entry_body(song, base_url) -%}
+{%- set self_url = base_url ~ '/feeds/api/music/songs/' ~ song.id -%}
+    <id>tag:youtube.com,2008:music:song:{{ song.id }}</id>
+    {%- if song.published %}
+    <published>{{ song.published }}</published>
+    {%- endif %}
+    <updated>{{ song.updated }}</updated>
+    {{ gdata.kind_category('music.song') }}
+    <title type="text">{{ song.title }}</title>
+    <content type="text">{{ song.description|default('') }}</content>
+    <link rel="alternate" type="text/html" href="{{ base_url }}/watch?v={{ song.id }}"/>
+    <link rel="self" type="application/atom+xml" href="{{ self_url }}"/>
+    {{ music_link('song.related', self_url ~ '/related') }}
+    {{ music_link('song.lyrics', self_url ~ '/lyrics') }}
+    {%- if song.album %}
+    {{ music_link('album', base_url ~ '/feeds/api/music/albums/' ~ song.album.id) }}
+    {%- endif %}
+    <link rel="http://gdata.youtube.com/schemas/2007#video" type="application/atom+xml"
+          href="{{ base_url }}/feeds/api/videos/{{ song.id }}"/>
+    {{ authors(song.artists, base_url) }}
+    <ytm:videoType>{{ song.video_type_name }}</ytm:videoType>
+    {{ artist_refs(song.artists, base_url) }}
+    {%- if song.album %}
+    <ytm:album id="{{ song.album.id }}" href="{{ base_url }}/feeds/api/music/albums/{{ song.album.id }}">{{ song.album.name }}</ytm:album>
+    {%- endif %}
+    {%- if song.year %}
+    <ytm:year>{{ song.year }}</ytm:year>
+    {%- endif %}
+    {%- if song.track_number %}
+    <ytm:trackNumber>{{ song.track_number }}</ytm:trackNumber>
+    {%- endif %}
+    {%- if song.explicit %}
+    <ytm:explicit/>
+    {%- endif %}
+    <media:group>
+      <media:title type="plain">{{ song.title }}</media:title>
+      <media:description type="plain">{{ song.description|default('') }}</media:description>
+      {%- if song.keywords %}
+      <media:keywords>{{ song.keywords|join(', ') }}</media:keywords>
+      {%- endif %}
+      <media:player url="{{ base_url }}/watch?v={{ song.id }}"/>
+      {%- for content in song.media_contents %}
+      <media:content url="{{ base_url ~ content.url }}"
+                     type="{{ content.type }}"
+                     medium="{{ content.medium }}"
+                     expression="full"
+                     duration="{{ song.duration_seconds|default(0, true) }}"
+                     yt:format="{{ content.yt_format }}"
+                     {%- if content.is_default %} isDefault="true"{% endif %}/>
+      {%- endfor %}
+      {{- thumbnails(song.thumbnails) }}
+      {%- for artist in song.artists %}
+      <media:credit role="artist" scheme="urn:youtube"
+                    {%- if artist.id %} yt:userId="{{ artist.id }}"{% endif %}>{{ artist.name }}</media:credit>
+      {%- endfor %}
+      <yt:duration seconds="{{ song.duration_seconds|default(0, true) }}"/>
+      <yt:videoid>{{ song.id }}</yt:videoid>
+      {%- if song.position %}
+      <yt:position>{{ song.position }}</yt:position>
+      {%- endif %}
+    </media:group>
+    <yt:statistics favoriteCount="0" viewCount="{{ song.play_count|default(0, true) }}"/>
+{%- endmacro %}
+
+{% macro song_entry(song, base_url) -%}
+  <entry>
+{{ song_entry_body(song, base_url) }}
+  </entry>
+{%- endmacro %}
+
+{# --- artist ----------------------------------------------------------- #}
+
+{% macro artist_entry_body(artist, base_url) -%}
+{%- set self_url = base_url ~ '/feeds/api/music/artists/' ~ artist.id -%}
+    <id>tag:youtube.com,2008:music:artist:{{ artist.id }}</id>
+    <updated>{{ artist.updated }}</updated>
+    {{ gdata.kind_category('music.artist') }}
+    <title type="text">{{ artist.name }}</title>
+    <content type="text">{{ artist.description|default('') }}</content>
+    <link rel="alternate" type="text/html" href="{{ base_url }}/channel/{{ artist.id }}"/>
+    <link rel="self" type="application/atom+xml" href="{{ self_url }}"/>
+    <author>
+      <name>{{ artist.name }}</name>
+      <uri>{{ self_url }}</uri>
+      <yt:userId>{{ artist.id }}</yt:userId>
+    </author>
+    <yt:channelId>{{ artist.id }}</yt:channelId>
+    {%- for sub in ['songs', 'albums', 'singles', 'videos', 'playlists', 'related'] %}
+    <gd:feedLink rel="urn:backtube:music#artist.{{ sub }}" href="{{ self_url }}/{{ sub }}"/>
+    {%- endfor %}
+    <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#user.uploads"
+                 href="{{ base_url }}/feeds/api/users/{{ artist.id }}/uploads"/>
+    {%- if artist.thumbnails %}
+    <media:group>
+      {{- thumbnails(artist.thumbnails) }}
+    </media:group>
+    {%- endif %}
+    {%- if artist.audience_count_text %}
+    <ytm:audience count="{{ artist.audience_count|default(0, true) }}">{{ artist.audience_count_text }}</ytm:audience>
+    {%- endif %}
+    <yt:statistics subscriberCount="{{ artist.subscriber_count|default(0, true) }}" viewCount="0"/>
+{%- endmacro %}
+
+{% macro artist_entry(artist, base_url) -%}
+  <entry>
+{{ artist_entry_body(artist, base_url) }}
+  </entry>
+{%- endmacro %}
+
+{# --- album ------------------------------------------------------------ #}
+
+{% macro album_fields(album, base_url) -%}
+    <ytm:albumType>{{ album.album_type }}</ytm:albumType>
+    {{ artist_refs(album.artists, base_url) }}
+    {%- if album.year %}
+    <ytm:year>{{ album.year }}</ytm:year>
+    {%- endif %}
+    {%- if album.playlist_id %}
+    <yt:playlistId>{{ album.playlist_id }}</yt:playlistId>
+    {%- endif %}
+    {%- if album.track_count %}
+    <yt:countHint>{{ album.track_count }}</yt:countHint>
+    {%- endif %}
+    {%- if album.total_duration_text %}
+    <ytm:totalDuration>{{ album.total_duration_text }}</ytm:totalDuration>
+    {%- endif %}
+    {%- if album.explicit %}
+    <ytm:explicit/>
+    {%- endif %}
+{%- endmacro %}
+
+{% macro album_entry(album, base_url) -%}
+{%- set feed_url = base_url ~ '/feeds/api/music/albums/' ~ album.id -%}
+  <entry>
+    <id>tag:youtube.com,2008:music:album:{{ album.id }}</id>
+    {%- if album.published %}
+    <published>{{ album.published }}</published>
+    {%- endif %}
+    <updated>{{ album.updated }}</updated>
+    {{ gdata.kind_category('music.album') }}
+    <title type="text">{{ album.title }}</title>
+    <content type="application/atom+xml;type=feed" src="{{ feed_url }}"/>
+    <link rel="self" type="application/atom+xml" href="{{ feed_url }}"/>
+    {{ authors(album.artists, base_url) }}
+    <gd:feedLink rel="urn:backtube:music#album.tracks" href="{{ feed_url }}"
+                 {%- if album.track_count %} countHint="{{ album.track_count }}"{% endif %}/>
+    {{ album_fields(album, base_url) }}
+    <media:group>
+      <media:title type="plain">{{ album.title }}</media:title>
+      {{- thumbnails(album.thumbnails) }}
+    </media:group>
+  </entry>
+{%- endmacro %}
+
+{# --- playlist --------------------------------------------------------- #}
+
+{% macro playlist_author(author, base_url) -%}
+    <author>
+      <name>{{ author.name }}</name>
+      {%- if author.id %}
+      <uri>{{ base_url }}/feeds/api/music/artists/{{ author.id }}</uri>
+      <yt:userId>{{ author.id }}</yt:userId>
+      {%- endif %}
+    </author>
+{%- endmacro %}
+
+{% macro playlist_entry(playlist, base_url) -%}
+{%- set feed_url = base_url ~ '/feeds/api/music/playlists/' ~ playlist.id -%}
+  <entry>
+    <id>tag:youtube.com,2008:music:playlist:{{ playlist.id }}</id>
+    <updated>{{ playlist.updated }}</updated>
+    {{ gdata.kind_category('music.playlist') }}
+    <title type="text">{{ playlist.title }}</title>
+    <content type="application/atom+xml;type=feed" src="{{ feed_url }}"/>
+    <link rel="alternate" type="text/html" href="{{ base_url }}/playlist?list={{ playlist.id }}"/>
+    <link rel="self" type="application/atom+xml" href="{{ feed_url }}"/>
+    {{ playlist_author(playlist.author, base_url) }}
+    <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#playlist" href="{{ feed_url }}"
+                 {%- if playlist.track_count %} countHint="{{ playlist.track_count }}"{% endif %}/>
+    <yt:playlistId>{{ playlist.id }}</yt:playlistId>
+    {%- if playlist.track_count %}
+    <yt:countHint>{{ playlist.track_count }}</yt:countHint>
+    {%- endif %}
+    <media:group>
+      <media:title type="plain">{{ playlist.title }}</media:title>
+      {{- thumbnails(playlist.thumbnails) }}
+    </media:group>
+    <yt:statistics viewCount="{{ playlist.view_count|default(0, true) }}"/>
+  </entry>
+{%- endmacro %}
+
+{# --- feed-level subject (album / playlist / artist feeds) --------------- #}
+
+{% macro collection_meta(collection, base_url) -%}
+  <summary>{{ collection.description|default('') }}</summary>
+  {%- if collection.type == 'album' %}
+  {{ album_fields(collection, base_url) }}
+  {%- elif collection.type == 'playlist' %}
+  <yt:playlistId>{{ collection.id }}</yt:playlistId>
+  {%- if collection.track_count %}
+  <yt:countHint>{{ collection.track_count }}</yt:countHint>
+  {%- endif %}
+  {%- elif collection.type == 'artist' %}
+  <yt:channelId>{{ collection.id }}</yt:channelId>
+  {%- endif %}
+  <media:group>
+    <media:title type="plain">{{ collection.title or collection.name }}</media:title>
+    <media:description type="plain">{{ collection.description|default('') }}</media:description>
+    {{- thumbnails(collection.thumbnails) }}
+  </media:group>
+{%- endmacro %}
+
+{% macro entry_for(item, base_url) -%}
+{%- if item.type == 'song' %}{{ song_entry(item, base_url) }}
+{%- elif item.type == 'artist' %}{{ artist_entry(item, base_url) }}
+{%- elif item.type == 'album' %}{{ album_entry(item, base_url) }}
+{%- else %}{{ playlist_entry(item, base_url) }}
+{%- endif %}
+{%- endmacro %}

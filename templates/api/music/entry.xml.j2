@@ -1,0 +1,23 @@
+{%- import 'api/_macros.xml.j2' as gdata with context -%}
+{%- import 'api/music/_macros.xml.j2' as music with context -%}
+{%- call music.document(root='entry') -%}
+{%- if entry_kind == 'song' %}
+{{ music.song_entry_body(item, base_url) }}
+{%- elif entry_kind == 'artist' %}
+{{ music.artist_entry_body(item, base_url) }}
+{%- elif entry_kind == 'lyrics' %}
+  <id>tag:youtube.com,2008:music:song:{{ item.song.id }}:lyrics</id>
+  <updated>{{ item.updated }}</updated>
+  {{ gdata.kind_category('music.lyrics') }}
+  <title type="text">{{ item.song.title }}</title>
+  <content type="text">{{ item.text }}</content>
+  <link rel="self" type="application/atom+xml"
+        href="{{ base_url }}/feeds/api/music/songs/{{ item.song.id }}/lyrics"/>
+  <link rel="related" type="application/atom+xml"
+        href="{{ base_url }}/feeds/api/music/songs/{{ item.song.id }}"/>
+  {{ music.authors(item.song.artists, base_url) }}
+  {%- if item.source %}
+  <ytm:source>{{ item.source }}</ytm:source>
+  {%- endif %}
+{%- endif %}
+{%- endcall %}

@@ -25,6 +25,7 @@ CHANNEL_PAGES_COLLECTION = 'channel_pages'
 MEDIA_COLLECTION = 'media'
 FEEDS_COLLECTION = 'feeds'
 FEED_ENTRIES_COLLECTION = 'feed_entries'
+MUSIC_PAGES_COLLECTION = 'music_pages'
 
 # Index specifications applied once per collection on first access. Each entry is
 # (args, kwargs) passed straight to ``Collection.create_index``. A TTL index on
@@ -40,6 +41,7 @@ _INDEX_SPECS: dict[str, list[tuple[tuple, dict]]] = {
     MEDIA_COLLECTION: [],  # durable: saved downloads never auto-expire
     CHANNEL_HANDLES_COLLECTION: [],  # durable lookup
     FEEDS_COLLECTION: [_TTL_INDEX],
+    MUSIC_PAGES_COLLECTION: [_TTL_INDEX],
     FEED_ENTRIES_COLLECTION: [
         (([('feed_id', ASCENDING), ('position', ASCENDING)],), {'unique': True}),
         _TTL_INDEX,

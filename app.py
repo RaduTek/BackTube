@@ -4,7 +4,7 @@ from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from pages import accounts, api, home, search, watch, channel, playlist, get_preferred_template
+from pages import accounts, api, home, search, watch, channel, playlist, music_api, get_preferred_template
 from pages.backtube import backtube_pages
 from helpers import player
 from helpers.formats import get_all_formatters
@@ -25,6 +25,7 @@ app.jinja_env.autoescape = select_autoescape(
 
 app.register_blueprint(backtube_pages)
 app.register_blueprint(api.bp)
+app.register_blueprint(music_api.bp)
 app.register_blueprint(accounts.bp)
 app.register_blueprint(channel.bp)
 
@@ -113,7 +114,9 @@ def get_video_route():
 @app.get("/media/<path:filename>")
 def media(filename):
     media_dir = os.path.join(config.cache_dir, 'media')
-    return send_from_directory(media_dir, filename)
+    # Platform MIME tables disagree on .m4a (audio/x-m4a, audio/m4a); use the standard type.
+    mimetype = 'audio/mp4' if filename.endswith('.m4a') else None
+    return send_from_directory(media_dir, filename, mimetype=mimetype)
 
 
 @app.get("/schemas/<path:filename>")
