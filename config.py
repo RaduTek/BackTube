@@ -20,6 +20,10 @@ class Config:
     # (saved downloads), channel handle lookups, and the grow-only playlist /
     # channel-video feeds -- opts out explicitly and ignores this value.
     store_ttl_minutes: int = int(os.getenv('BACKTUBE_STORE_TTL', '30'))
+    # InnerTube client versions sent to www.youtube.com (WEB) and
+    # music.youtube.com (WEB_REMIX). Override when YouTube starts rejecting them.
+    innertube_web_version: str = os.getenv('BACKTUBE_INNERTUBE_WEB_VERSION', '2.20260911.01.00')
+    innertube_music_version: str = os.getenv('BACKTUBE_INNERTUBE_MUSIC_VERSION', '1.20261206.14.00')
 
 
 config = Config()

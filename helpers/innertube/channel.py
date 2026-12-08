@@ -3,10 +3,10 @@ from datetime import datetime
 from typing import Literal, TypedDict
 from urllib.parse import urljoin, urlparse
 from typing_extensions import NotRequired
-from innertube.errors import RequestError
 
 from config import config
 from . import client, FeedItem, FeedCollection
+from .api import InnerTubeError
 from helpers import links
 from helpers.store import video as video_store, channel as channel_store, feed as feed_store, feed_resolve
 from .search import parse_innertube_search_item
@@ -552,7 +552,7 @@ def _resolve_channel_url(url: str) -> str:
     visited: set[str] = set()
     while url and url not in visited and len(visited) < 4:
         visited.add(url)
-        response = client('navigation/resolve_url', body={'url': url})
+        response = client.resolve_url(url)
         if channel_id := _get_resolved_channel_id(response):
             return channel_id
         url = _get_resolve_redirect_url(response)
@@ -587,11 +587,11 @@ def resolve_channel_handle(handle: str) -> str:
         ])
 
     channel_id = ''
-    last_error: RequestError | None = None
+    last_error: InnerTubeError | None = None
     for url in dict.fromkeys(urls):
         try:
             channel_id = _resolve_channel_url(url)
-        except RequestError as exc:
+        except InnerTubeError as exc:
             last_error = exc
             continue
         if channel_id:

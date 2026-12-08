@@ -2,11 +2,11 @@ from datetime import datetime
 from typing import TypedDict, Literal
 from typing_extensions import NotRequired
 
-from innertube.clients import InnerTube
-
 from ..rydratings import RydRatings
+from .api import InnerTubeClient, MusicClient, WEB_PROFILE, MUSIC_PROFILE
 
-client = InnerTube("WEB", "2.20260911.01.00")
+client = InnerTubeClient(WEB_PROFILE)
+music_client = MusicClient(MUSIC_PROFILE)
 
 
 class FeedItem(TypedDict):
