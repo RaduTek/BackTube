@@ -270,6 +270,9 @@ def _collection_from_endpoint(
         author = info['author'] or (info['artists'][0] if info['artists'] else None)
         if not author and info['others']:
             author = {'id': '', 'name': info['others'][0]}
+        if author and not author['id'].startswith('UC'):
+            # e.g. "YouTube Charts" links to FEmusic_charts, not a channel.
+            author = {'id': '', 'name': author['name']}
         item = {
             'type': 'playlist',
             'id': browse_id.removeprefix('VL'),
@@ -311,6 +314,13 @@ def parse_list_item(item: dict, defaults: dict | None = None) -> dict | None:
     info = classify_runs([run for col in columns[1:] + fixed for run in _runs(col)])
     thumbnail_url = _renderer_thumbnail(renderer)
     explicit = _is_explicit(renderer)
+    rank = get_text(
+        renderer.get('customIndexColumn', {})
+        .get('musicCustomIndexColumnRenderer', {})
+        .get('text')
+    )
+    if rank.isdigit():
+        defaults = {**(defaults or {}), 'rank': int(rank)}
 
     title_watch = _watch_endpoint(title_runs[0]) if title_runs else {}
     video_id = (
@@ -1068,3 +1078,150 @@ def get_lyrics(video_id: str) -> dict | None:
         lyrics = {}
     music_store.set_page(key, lyrics)
     return lyrics or None
+
+
+# --- standard feeds: home & charts --------------------------------------------
+
+GLOBAL_REGION = 'ZZ'
+
+# Chart feed name -> title prefix of the chart playlist on FEmusic_charts.
+CHART_PLAYLISTS: dict[str, str] = {
+    'trending': 'Trending',
+    'top_videos': 'Daily Top Music Videos',
+    'top_100_videos': 'Top 100 Music Videos',
+    'top_live': 'Top 100 Live Performances',
+}
+
+
+def _single_column_sections(data: dict) -> dict:
+    """The ``sectionListRenderer`` (or its continuation) of a browse page."""
+
+    if cont := data.get('continuationContents', {}).get('sectionListContinuation'):
+        return cont
+    return (
+        data.get('contents', {})
+        .get('singleColumnBrowseResultsRenderer', {})
+        .get('tabs', [{}])[0]
+        .get('tabRenderer', {})
+        .get('content', {})
+        .get('sectionListRenderer', {})
+    )
+
+
+def _shelf(section: dict) -> tuple[str, list[dict]]:
+    """``(title, raw_items)`` of a carousel or list shelf section."""
+
+    if carousel := section.get('musicCarouselShelfRenderer'):
+        header = carousel.get('header', {}).get('musicCarouselShelfBasicHeaderRenderer', {})
+        title = ''.join(run.get('text', '') for run in _runs(header.get('title')))
+        return title.strip(), carousel.get('contents', [])
+    if shelf := section.get('musicShelfRenderer'):
+        title = ''.join(run.get('text', '') for run in _runs(shelf.get('title')))
+        return title.strip(), shelf.get('contents', [])
+    return '', []
+
+
+def get_home(start: int, count: int) -> tuple[list[dict], bool, int]:
+    """A window of the YT Music home page, flattened across its shelves.
+
+    Every item carries the ``shelf`` title it was listed under. Returns
+    ``(items, has_more, fetched_at)``.
+    """
+
+    def fetch(token: str | None) -> feed_store.Batch:
+        data = (
+            music_client.browse(continuation=token)
+            if token
+            else music_client.browse('FEmusic_home')
+        )
+        section_list = _single_column_sections(data)
+        entries: list[dict] = []
+        for section in section_list.get('contents', []):
+            title, raw_items = _shelf(section)
+            items, _ = _parse_items(raw_items, {'shelf': title} if title else None)
+            entries.extend(items)
+        return feed_store.Batch(
+            entries=entries,
+            continuation_token=_next_continuation(section_list) or None,
+            meta={'fetched_at': _now()},
+        )
+
+    items, has_more, meta = _window('music:home', 'music_home', start, count, fetch)
+    return items, has_more, meta.get('fetched_at') or _now()
+
+
+def normalize_region(region: str | None) -> str:
+    """``us`` -> ``US``; ``global``/empty -> ``ZZ``; ``''`` when malformed."""
+
+    value = (region or '').strip()
+    if not value or value.lower() == 'global':
+        return GLOBAL_REGION
+    return value.upper() if re.fullmatch(r'[A-Za-z]{2}', value) else ''
+
+
+def _chart_country(section_list: dict) -> str:
+    for section in section_list.get('contents', []):
+        for subheader in section.get('musicShelfRenderer', {}).get('subheaders', []) or []:
+            for item in (
+                subheader.get('musicSideAlignedItemRenderer', {}).get('startItems', []) or []
+            ):
+                if button := item.get('musicSortFilterButtonRenderer'):
+                    return get_text(button.get('title'))
+    return ''
+
+
+def _fetch_charts(region: str) -> dict:
+    data = music_client.browse('FEmusic_charts', form_data={'selectedValues': [region]})
+    section_list = _single_column_sections(data)
+    country = _chart_country(section_list)
+    if region != GLOBAL_REGION and country.lower() == 'global':
+        # Unknown country codes silently fall back to the global charts.
+        raise MusicNotFound(region)
+
+    playlists: list[dict] = []
+    artists: list[dict] = []
+    for section in section_list.get('contents', []):
+        title, raw_items = _shelf(section)
+        items, _ = _parse_items(raw_items, {'shelf': title} if title else None)
+        for item in items:
+            if item['type'] == 'playlist':
+                playlists.append(item)
+            elif item['type'] == 'artist':
+                artists.append(item)
+    if not playlists and not artists:
+        raise MusicNotFound(region)
+    return {
+        'region': region,
+        'country': country,
+        'playlists': playlists,
+        'artists': artists,
+        'fetched_at': _now(),
+    }
+
+
+def get_charts(region: str) -> dict:
+    """``{'region', 'country', 'playlists', 'artists', 'fetched_at'}``."""
+
+    key = f'charts:{region}'
+    if cached := music_store.get_page(key, config.store_ttl_minutes):
+        return cached
+    charts = _fetch_charts(region)
+    music_store.set_page(key, charts)
+    return charts
+
+
+def get_chart_playlist(
+    region: str, name: str, start: int, count: int,
+) -> tuple[dict, dict, list[dict], bool]:
+    """``(charts, playlist, tracks, has_more)`` for a named chart playlist."""
+
+    prefix = CHART_PLAYLISTS[name].lower()
+    charts = get_charts(region)
+    chart = next(
+        (p for p in charts['playlists'] if p['title'].lower().startswith(prefix)),
+        None,
+    )
+    if not chart:
+        raise MusicNotFound(f'{region}:{name}')
+    playlist, tracks, has_more = get_playlist(chart['id'], start, count)
+    return charts, playlist, tracks, has_more

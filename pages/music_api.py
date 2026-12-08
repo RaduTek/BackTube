@@ -16,6 +16,10 @@ for music entities:
     /feeds/api/music/albums/<id>              album feed (tracks)
     /feeds/api/music/playlists?q=&type=       playlist search (community|featured)
     /feeds/api/music/playlists/<id>           playlist feed (tracks)
+    /feeds/api/music/standardfeeds/home       home page shelves (mixed, ytm:shelf)
+    /feeds/api/music/standardfeeds[/<region>]/<feed>
+        charts | top_artists | trending | top_videos | top_100_videos | top_live
+        (region: ISO country code or "global"; default global)
 """
 
 import re
@@ -119,6 +123,7 @@ def _feed(
     alternate_url: str = '',
     collection: dict | None = None,
     author: dict | None = None,
+    region: dict | None = None,
 ) -> Response:
     total_results = feeds.estimate_total(start_index, len(entries), has_more, known_total)
     if has_more and not known_total:
@@ -147,6 +152,7 @@ def _feed(
             next_url=params.next_url(start_index, max_results, total_results),
         ),
         collection=collection,
+        region=region,
         **context,
     )
 
@@ -361,4 +367,89 @@ def playlist_feed(playlist_id: str) -> Response:
         alternate_url=f'{feeds.base_url()}/playlist?list={playlist_id}',
         collection=collection,
         author=collection['author'],
+    )
+
+
+# --- standard feeds -----------------------------------------------------
+
+_CHART_FEED_TITLES = {
+    'charts': 'Charts',
+    'top_artists': 'Top artists',
+}
+
+
+def _home_feed() -> Response:
+    start_index, max_results = _pagination()
+    items, has_more, fetched_at = music.get_home(start_index - 1, max_results)
+    updated = _updated(fetched_at)
+    requested_itags = params.requested_formats()
+    return _feed(
+        feed_id='tag:youtube.com,2008:music:standardfeed:home',
+        title='YouTube Music Home',
+        kind='music.item',
+        entries=[
+            builders.build_item(item, requested_itags=requested_itags, updated=updated)
+            for item in items
+        ],
+        start_index=start_index,
+        max_results=max_results,
+        has_more=has_more,
+        updated=updated,
+        alternate_url='https://music.youtube.com/',
+    )
+
+
+@bp.get('/feeds/api/music/standardfeeds/<feed_name>', strict_slashes=False)
+@bp.get('/feeds/api/music/standardfeeds/<region>/<feed_name>', strict_slashes=False)
+def standard_feed(feed_name: str, region: str | None = None) -> Response:
+    feed_name = feed_name.strip().lower().replace('-', '_')
+    if feed_name == 'home':
+        return _home_feed()
+    if feed_name not in _CHART_FEED_TITLES and feed_name not in music.CHART_PLAYLISTS:
+        abort(404)
+
+    region_code = music.normalize_region(region)
+    if not region_code:
+        abort(404)
+
+    start_index, max_results = _pagination()
+    feed_id = f'tag:youtube.com,2008:music:standardfeed:{region_code}:{feed_name}'
+
+    if feed_name in music.CHART_PLAYLISTS:
+        charts, playlist, tracks, has_more = music.get_chart_playlist(
+            region_code, feed_name, start_index - 1, max_results,
+        )
+        updated = _updated(playlist.get('fetched_at'))
+        return _feed(
+            feed_id=feed_id,
+            title=playlist['title'],
+            kind='music.song',
+            entries=_track_entries(tracks, start_index, updated),
+            start_index=start_index,
+            max_results=max_results,
+            has_more=has_more,
+            updated=updated,
+            known_total=playlist.get('track_count') or 0,
+            alternate_url=f'{feeds.base_url()}/playlist?list={playlist["id"]}',
+            collection=builders.build_playlist(playlist, updated=updated),
+            region={'code': region_code, 'name': charts['country']},
+        )
+
+    charts = music.get_charts(region_code)
+    updated = _updated(charts.get('fetched_at'))
+    items = charts['playlists'] if feed_name == 'charts' else charts['artists']
+    window = items[start_index - 1:start_index - 1 + max_results]
+    country = charts['country'] or region_code
+    return _feed(
+        feed_id=feed_id,
+        title=f'{_CHART_FEED_TITLES[feed_name]}: {country}',
+        kind='music.playlist' if feed_name == 'charts' else 'music.artist',
+        entries=[builders.build_item(item, updated=updated) for item in window],
+        start_index=start_index,
+        max_results=max_results,
+        has_more=False,
+        known_total=len(items),
+        updated=updated,
+        alternate_url='https://music.youtube.com/charts',
+        region={'code': region_code, 'name': charts['country']},
     )

@@ -216,11 +216,13 @@ class InnerTubeClient:
         *,
         params: str | None = None,
         continuation: str | None = None,
+        form_data: dict[str, Any] | None = None,
     ) -> dict:
         return self.call('browse', _filter_none({
             'browseId': browse_id,
             'params': params,
             'continuation': continuation,
+            'formData': form_data,
         }))
 
     def search(

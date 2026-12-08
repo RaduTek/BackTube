@@ -225,3 +225,130 @@ def test_not_found_and_bad_ids():
         assert _get('/feeds/api/music/songs/abc123').status_code == 404
     assert _get('/feeds/api/music/songs/bad$id').status_code == 400
     assert _get('/feeds/api/music/artists/UCdaft/bogus').status_code == 404
+
+
+# --- standard feeds (home & charts) ------------------------------------------
+
+def _charts_page(country, *shelves):
+    return {'contents': {'singleColumnBrowseResultsRenderer': {'tabs': [{'tabRenderer': {
+        'content': {'sectionListRenderer': {'contents': [
+            {'musicShelfRenderer': {'subheaders': [{'musicSideAlignedItemRenderer': {
+                'startItems': [{'musicSortFilterButtonRenderer': {
+                    'title': {'runs': [{'text': country}]},
+                }}],
+            }}]}},
+            *({'musicCarouselShelfRenderer': {
+                'header': {'musicCarouselShelfBasicHeaderRenderer': {
+                    'title': {'runs': [{'text': title}]},
+                }},
+                'contents': items,
+            }} for title, items in shelves),
+        ]}},
+    }}]}}}
+
+
+def _chart_playlist(title, playlist_id):
+    return {'musicTwoRowItemRenderer': {
+        'title': {'runs': [{'text': title}]},
+        'subtitle': {'runs': [
+            {'text': 'Chart'}, SEP,
+            _browse_run('YouTube Charts', 'FEmusic_charts', 'MUSIC_PAGE_TYPE_USER_CHANNEL'),
+        ]},
+        'navigationEndpoint': _browse_run(
+            '', f'VL{playlist_id}', 'MUSIC_PAGE_TYPE_PLAYLIST',
+        )['navigationEndpoint'],
+    }}
+
+
+def _ranked_artist(rank, name, channel_id):
+    return {'musicResponsiveListItemRenderer': {
+        'flexColumns': [_flex({'text': name}), _flex({'text': '1.2M subscribers'})],
+        'customIndexColumn': {'musicCustomIndexColumnRenderer': {
+            'text': {'runs': [{'text': str(rank)}]},
+        }},
+        'navigationEndpoint': _browse_run(
+            '', channel_id, 'MUSIC_PAGE_TYPE_ARTIST',
+        )['navigationEndpoint'],
+    }}
+
+
+def test_fetch_charts_parses_playlists_and_ranked_artists():
+    page = _charts_page(
+        'United States',
+        ('Video charts', [_chart_playlist('Trending 20 United States', 'OLAK5uy_t')]),
+        ('Top artists', [_ranked_artist(1, 'Drake', 'UCdrake')]),
+    )
+    with mock.patch.object(music.music_client, 'browse', return_value=page) as browse:
+        charts = music._fetch_charts('US')
+
+    browse.assert_called_once_with('FEmusic_charts', form_data={'selectedValues': ['US']})
+    assert charts['country'] == 'United States'
+    playlist, = charts['playlists']
+    assert playlist['id'] == 'OLAK5uy_t'
+    assert playlist['shelf'] == 'Video charts'
+    assert playlist['author'] == {'id': '', 'name': 'YouTube Charts'}   # not a channel
+    artist, = charts['artists']
+    assert (artist['name'], artist['rank'], artist['shelf']) == ('Drake', 1, 'Top artists')
+
+
+def test_unknown_chart_region_is_not_found():
+    page = _charts_page('Global', ('Top artists', [_ranked_artist(1, 'X', 'UCx')]))
+    with mock.patch.object(music.music_client, 'browse', return_value=page):
+        try:
+            music._fetch_charts('QQ')
+        except music.MusicNotFound:
+            pass
+        else:
+            raise AssertionError('expected MusicNotFound')
+    assert music.normalize_region('us') == 'US'
+    assert music.normalize_region('global') == music.normalize_region(None) == 'ZZ'
+    assert music.normalize_region('USA') == ''
+
+
+def test_home_feed_carries_shelves():
+    song = {**music.parse_list_item(_song_item()), 'shelf': 'Quick picks'}
+    with mock.patch.object(music, 'get_home', return_value=([song], True, 1)) as home, \
+         mock.patch('helpers.gdata.music.media_store.get_formats', return_value=None):
+        resp = _get('/feeds/api/music/standardfeeds/home?max-results=10')
+
+    home.assert_called_once_with(0, 10)
+    root = ET.fromstring(resp.data)
+    assert root.findtext('a:entry/ytm:shelf', namespaces=NS) == 'Quick picks'
+    assert any(link.get('rel') == 'next' for link in root.findall('a:link', NS))
+
+
+def test_chart_feeds():
+    charts = {
+        'region': 'US', 'country': 'United States', 'fetched_at': 1,
+        'playlists': [{
+            'type': 'playlist', 'id': 'OLAK5uy_t', 'title': 'Trending 20 United States',
+            'author': {'id': '', 'name': 'YouTube Charts'}, 'shelf': 'Video charts',
+        }],
+        'artists': [
+            {'type': 'artist', 'id': f'UC{i}', 'name': f'A{i}', 'rank': i, 'shelf': 'Top artists'}
+            for i in range(1, 4)
+        ],
+    }
+    with mock.patch.object(music, 'get_charts', return_value=charts) as get_charts:
+        resp = _get('/feeds/api/music/standardfeeds/us/top_artists?start-index=2&max-results=1')
+    get_charts.assert_called_once_with('US')
+    root = ET.fromstring(resp.data)
+    assert root.find('ytm:region', NS).get('code') == 'US'
+    assert root.findtext('os:totalResults', namespaces=NS) == '3'
+    assert root.findtext('a:entry/ytm:rank', namespaces=NS) == '2'
+    assert any(link.get('rel') == 'next' for link in root.findall('a:link', NS))
+
+    playlist = {'type': 'playlist', 'id': 'OLAK5uy_t', 'title': 'Trending 20 United States',
+                'track_count': 20, 'fetched_at': 1}
+    tracks = [{**music.parse_list_item(_song_item()), 'rank': 1}]
+    with mock.patch.object(music, 'get_chart_playlist',
+                           return_value=(charts, playlist, tracks, True)) as chart, \
+         mock.patch('helpers.gdata.music.media_store.get_formats', return_value=None):
+        resp = _get('/feeds/api/music/standardfeeds/trending')
+    chart.assert_called_once_with('ZZ', 'trending', 0, 20)
+    root = ET.fromstring(resp.data)
+    assert root.findtext('a:title', namespaces=NS) == 'Trending 20 United States'
+    assert root.findtext('a:entry/ytm:rank', namespaces=NS) == '1'
+
+    assert _get('/feeds/api/music/standardfeeds/bogus').status_code == 404
+    assert _get('/feeds/api/music/standardfeeds/USA/charts').status_code == 404

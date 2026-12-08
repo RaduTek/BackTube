@@ -39,6 +39,15 @@
 {%- endfor %}
 {%- endmacro %}
 
+{% macro item_extras(item) -%}
+{%- if item.shelf %}
+    <ytm:shelf>{{ item.shelf }}</ytm:shelf>
+{%- endif %}
+{%- if item.rank %}
+    <ytm:rank>{{ item.rank }}</ytm:rank>
+{%- endif %}
+{%- endmacro %}
+
 {# --- song ------------------------------------------------------------- #}
 
 {% macro song_entry_body(song, base_url) -%}
@@ -62,6 +71,7 @@
           href="{{ base_url }}/feeds/api/videos/{{ song.id }}"/>
     {{ authors(song.artists, base_url) }}
     <ytm:videoType>{{ song.video_type_name }}</ytm:videoType>
+    {{- item_extras(song) }}
     {{ artist_refs(song.artists, base_url) }}
     {%- if song.album %}
     <ytm:album id="{{ song.album.id }}" href="{{ base_url }}/feeds/api/music/albums/{{ song.album.id }}">{{ song.album.name }}</ytm:album>
@@ -128,6 +138,7 @@
       <yt:userId>{{ artist.id }}</yt:userId>
     </author>
     <yt:channelId>{{ artist.id }}</yt:channelId>
+    {{- item_extras(artist) }}
     {%- for sub in ['songs', 'albums', 'singles', 'videos', 'playlists', 'related'] %}
     <gd:feedLink rel="urn:backtube:music#artist.{{ sub }}" href="{{ self_url }}/{{ sub }}"/>
     {%- endfor %}
@@ -188,6 +199,7 @@
     <gd:feedLink rel="urn:backtube:music#album.tracks" href="{{ feed_url }}"
                  {%- if album.track_count %} countHint="{{ album.track_count }}"{% endif %}/>
     {{ album_fields(album, base_url) }}
+    {{- item_extras(album) }}
     <media:group>
       <media:title type="plain">{{ album.title }}</media:title>
       {{- thumbnails(album.thumbnails) }}
@@ -221,6 +233,7 @@
     <gd:feedLink rel="http://gdata.youtube.com/schemas/2007#playlist" href="{{ feed_url }}"
                  {%- if playlist.track_count %} countHint="{{ playlist.track_count }}"{% endif %}/>
     <yt:playlistId>{{ playlist.id }}</yt:playlistId>
+    {{- item_extras(playlist) }}
     {%- if playlist.track_count %}
     <yt:countHint>{{ playlist.track_count }}</yt:countHint>
     {%- endif %}

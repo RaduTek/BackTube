@@ -14,6 +14,9 @@
   author_uri=author_uri|default('https://music.youtube.com/'),
   author_user_id=author_user_id|default('')
 ) }}
+{%- if region is defined and region %}
+  <ytm:region code="{{ region.code }}">{{ region.name }}</ytm:region>
+{%- endif %}
 {%- if collection is defined and collection %}
 {{ music.collection_meta(collection, base_url) }}
 {%- endif %}
