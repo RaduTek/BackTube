@@ -3,6 +3,8 @@ from typing import cast, TypedDict
 from typing_extensions import NotRequired
 from urllib.parse import parse_qs, unquote, urlparse
 
+from werkzeug.exceptions import HTTPException
+
 from config import config
 from . import client, FeedItem
 from .. import links
@@ -17,6 +19,40 @@ from ..parsers import (
 from .search import _channel_handle_from_browse_endpoint, parse_innertube_search_item
 from .utils import get_text, get_channel_from_byline, get_thumbnail_url
 from ..rydratings import get_ratings, RydRatings
+
+
+class VideoUnavailableError(HTTPException):
+    """The video exists on YouTube's side but can't be watched (private,
+    removed, ...). An ``HTTPException`` so Flask's error page shows the message.
+    """
+
+    def __init__(self, video_id: str, status: str, reason: str, message: str, code: int):
+        self.video_id = video_id
+        self.status = status
+        self.reason = reason
+        self.code = code
+        super().__init__(description=message)
+
+
+def check_playability(video_id: str, player_response: dict) -> None:
+    """Raise ``VideoUnavailableError`` for private and removed videos.
+
+    Other non-OK states (age gate, region block, upcoming live) are left to
+    the existing code paths.
+    """
+
+    playability = player_response.get('playabilityStatus') or {}
+    status = str(playability.get('status') or '')
+    reason = str(playability.get('reason') or '')
+    messages = ' '.join(str(m) for m in playability.get('messages') or [])
+
+    if status == 'LOGIN_REQUIRED' and 'private' in f'{reason} {messages}'.lower():
+        raise VideoUnavailableError(video_id, status, reason, 'This video is private.', 403)
+    if status == 'ERROR':
+        message = reason or 'This video is unavailable.'
+        if not message.endswith('.'):
+            message += '.'
+        raise VideoUnavailableError(video_id, status, reason, message, 404)
 
 
 class FeaturedMusic(TypedDict):
@@ -779,11 +815,12 @@ def get_watch_data_innertube(
     video_id: str,
 ) -> tuple[WatchPageData, WatchPageRelated, WatchPageComments]:
     """Fetch watch page data from the innertube next API."""
-    response = client.next(video_id)
-    debug_dump("watch", response, f"innertube_next_{video_id}")
-
     player_response = client.player(video_id)
     debug_dump("watch", player_response, f"innertube_player_{video_id}")
+    check_playability(video_id, player_response)
+
+    response = client.next(video_id)
+    debug_dump("watch", response, f"innertube_next_{video_id}")
 
     related, related_token = parse_watch_related(response)
     comments_enabled, _ = _parse_comments_info(response)
