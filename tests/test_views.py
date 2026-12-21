@@ -1,4 +1,4 @@
-"""Local view counting (/media) and the /backtube statistics + cached-video pages.
+"""Local view counting (/media) and the /backtube statistics, popular and cached-video pages.
 
 No database: the Mongo collections are mocks and the media dir is a tmp dir.
 """
@@ -157,10 +157,10 @@ ROW = {
 }
 
 
-def test_stats_page_renders():
+def test_popular_page_renders():
     with mock.patch.object(views_store, 'top_videos', return_value=[ROW]) as top, \
          mock.patch.object(views_store, 'views_since', return_value=7):
-        response = app.test_client().get('/backtube/stats?period=day')
+        response = app.test_client().get('/backtube/popular?period=day')
     assert response.status_code == 200
     top.assert_called_once_with('day', limit=25)
     body = response.get_data(as_text=True)
@@ -178,14 +178,23 @@ def test_videos_page_renders_with_search_and_pager(media_file):
     listing.assert_called_once_with('cats', 'views', 2, 30)
     body = response.get_data(as_text=True)
     assert 'metadata expired' in body
-    assert 'medium &middot; 2.0 KB' in body
+    assert '<a href="/get_video?v=abc123&amp;q=medium">medium</a> &middot; 2.0 KB' in body
     assert '/backtube/videos?q=cats&amp;sort=views&amp;page=3' in body
 
 
-def test_home_page_renders(media_file):
+def test_settings_page_renders():
+    response = app.test_client().get('/backtube')
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert 'Backtube Settings to be added' in body
+    assert '<ul id="footer-links-primary">' in body
+    assert '<li><a href="/backtube/popular">Popular videos</a></li>' in body
+
+
+def test_stats_page_renders(media_file):
     with mock.patch.object(views_store, 'count_cached', return_value=1), \
          mock.patch.object(views_store, 'views_since', return_value=3), \
          mock.patch.object(views_store, 'top_videos', return_value=[ROW]):
-        response = app.test_client().get('/backtube')
+        response = app.test_client().get('/backtube/stats')
     assert response.status_code == 200
     assert '2.0 KB' in response.get_data(as_text=True)

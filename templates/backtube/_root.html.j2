@@ -38,6 +38,7 @@
     </style>
     <style>
         .bt-tabs { margin: 10px 0; }
+        .bt-subtitle { font-size: 13px; font-weight: normal; margin: 4px 0 10px; }
         .bt-muted { color: #666; font-size: 11px; }
         .bt-title { font-weight: bold; font-size: 13px; }
         .bt-thumb { position: relative; display: block; overflow: hidden; background: #000; }
@@ -53,7 +54,7 @@
         .bt-summary strong { display: block; font-size: 22px; }
         .bt-search { margin: 10px 0; }
         .bt-search input[type=text] { width: 300px; vertical-align: middle; }
-        .bt-quality { display: inline-block; background: #eee; border-radius: 2px; padding: 1px 4px; margin: 0 2px 2px 0; font-size: 11px; }
+        .bt-quality { display: block; font-size: 11px; white-space: nowrap; }
         .bt-empty { padding: 20px 0; color: #666; }
     </style>
     {%- endblock %}
@@ -79,11 +80,12 @@
             <div id="masthead-search-bar-container">
                 <div id="masthead-search-bar">
                     <div id="masthead-nav">
-                        <a href="/backtube">Overview</a>
+                        {%- for href, label in nav_links %}
+                        {%- if not loop.first %}
                         <span class="masthead-link-separator">|</span>
-                        <a href="/backtube/stats">Statistics</a>
-                        <span class="masthead-link-separator">|</span>
-                        <a href="/backtube/videos">Cached videos</a>
+                        {%- endif %}
+                        <a href="{{ href }}">{{ label }}</a>
+                        {%- endfor %}
                     </div>
                 </div>
             </div>
@@ -123,6 +125,15 @@
                     />
                 </a>
                 <span class="copyright" dir="ltr">Created by <a href="https://github.com/RaduTek/BackTube">RaduTek</a></span>
+
+                <span id="footer-divider"></span>
+            </div>
+            <div id="footer-main">
+                <ul id="footer-links-primary">
+                    {%- for href, label in nav_links %}
+                    <li><a href="{{ href }}">{{ label }}</a></li>
+                    {%- endfor %}
+                </ul>
             </div>
         </div>
 

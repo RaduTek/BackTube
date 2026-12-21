@@ -27,6 +27,14 @@ SORT_LABELS = {
     'title': 'Title',
 }
 
+# Shown in the masthead and mirrored on the footer's first row.
+NAV_LINKS = [
+    ('/backtube', 'Settings'),
+    ('/backtube/stats', 'Statistics'),
+    ('/backtube/popular', 'Popular videos'),
+    ('/backtube/videos', 'Cached videos'),
+]
+
 _QUALITY_ORDER = QUALITY_TAGS + AUDIO_QUALITY_ORDER
 
 
@@ -95,10 +103,20 @@ def _date_filter(value):
     return format_date(value)
 
 
+@backtube_pages.context_processor
+def _nav_context():
+    return {'nav_links': NAV_LINKS}
+
+
 @backtube_pages.get("/", strict_slashes=False)
-def home_page():
+def settings_page():
+    return render_template('backtube/settings.html.j2')
+
+
+@backtube_pages.get("/stats")
+def stats_page():
     return render_template(
-        'backtube/home.html.j2',
+        'backtube/stats.html.j2',
         summary={
             'cached': views_store.count_cached(),
             'views_day': views_store.views_since('day'),
@@ -110,13 +128,13 @@ def home_page():
     )
 
 
-@backtube_pages.get("/stats")
-def stats_page():
+@backtube_pages.get("/popular")
+def popular_page():
     period = request.args.get('period', 'week')
     if period not in views_store.PERIODS:
         period = 'week'
     return render_template(
-        'backtube/stats.html.j2',
+        'backtube/popular.html.j2',
         period=period,
         period_labels=PERIOD_LABELS,
         videos=views_store.top_videos(period, limit=TOP_LIMIT),
