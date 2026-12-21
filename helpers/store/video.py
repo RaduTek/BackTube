@@ -70,6 +70,12 @@ class VideoRecord(BaseModel):
     comments_enabled: bool | None = None
     comments_count_text: str | None = None
 
+    # From the player's playabilityStatus on the last full watch fetch
+    # ("OK" when watchable); private / age-restricted / removed keep YouTube's
+    # status and reason so cached reads show the same error page.
+    playability_status: str | None = None
+    playability_reason: str | None = None
+
     # Bookkeeping
     sources: dict[str, datetime] | None = None
     created_at: datetime | None = None

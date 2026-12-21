@@ -35,10 +35,11 @@ class VideoUnavailableError(HTTPException):
 
 
 def check_playability(video_id: str, player_response: dict) -> None:
-    """Raise ``VideoUnavailableError`` for private and removed videos.
+    """Raise ``VideoUnavailableError`` for private, age-restricted and removed
+    videos.
 
-    Other non-OK states (age gate, region block, upcoming live) are left to
-    the existing code paths.
+    Other non-OK states (region block, upcoming live) are left to the
+    existing code paths.
     """
 
     playability = player_response.get('playabilityStatus') or {}
@@ -48,6 +49,12 @@ def check_playability(video_id: str, player_response: dict) -> None:
 
     if status == 'LOGIN_REQUIRED' and 'private' in f'{reason} {messages}'.lower():
         raise VideoUnavailableError(video_id, status, reason, 'This video is private.', 403)
+    if status == 'LOGIN_REQUIRED' and 'confirm your age' in f'{reason} {messages}'.lower():
+        raise VideoUnavailableError(
+            video_id, status, reason,
+            'This video is age-restricted and may be inappropriate for some users.',
+            403,
+        )
     if status == 'ERROR':
         message = reason or 'This video is unavailable.'
         if not message.endswith('.'):
@@ -877,19 +884,35 @@ def get_watch_data(video_id: str, nocache: bool = False) -> WatchPageData:
         rec is not None
         and not nocache
         and video_store.is_fresh(rec)
-        and rec.channel_thumbnail_url  # only a full watch fetch sets this
+        and rec.playability_status  # records cached before the check refetch once
     ):
-        return WatchPageData(
-            video_id=video_id,
-            video=video_store.to_watch_video(rec),
-            rydratings=get_ratings(video_id),
-        )
+        check_playability(video_id, {'playabilityStatus': {
+            'status': rec.playability_status,
+            'reason': rec.playability_reason or '',
+        }})
+        if rec.channel_thumbnail_url:  # only a full watch fetch sets this
+            return WatchPageData(
+                video_id=video_id,
+                video=video_store.to_watch_video(rec),
+                rydratings=get_ratings(video_id),
+            )
 
-    watch_data, related_data, comment_data = get_watch_data_innertube(video_id)
+    try:
+        watch_data, related_data, comment_data = get_watch_data_innertube(video_id)
+    except VideoUnavailableError as e:
+        video_store.merge(
+            video_id,
+            {'playability_status': e.status, 'playability_reason': e.reason},
+            source='player',
+        )
+        raise
 
     video_store.merge(
         video_id,
-        video_store.from_watch_video(watch_data['video']),
+        {
+            **video_store.from_watch_video(watch_data['video']),
+            'playability_status': 'OK',
+        },
         source='watch',
     )
     video_store.merge_many(related_data['related'], source='related')
