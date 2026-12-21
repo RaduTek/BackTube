@@ -171,19 +171,6 @@ def fallback_videos(sid: str, limit: int = FALLBACK_SIZE) -> list[dict[str, Any]
 
 # --- serving ----------------------------------------------------------------
 
-def _with_archive_thumbs(videos: list[dict], capture_ts: str) -> list[dict]:
-    """Add a Wayback thumbnail to swap in when the video is gone from YouTube."""
-
-    out = []
-    for video in videos:
-        video = dict(video)
-        video['archive_thumbnail_url'] = (
-            f'/proxy_wa/{capture_ts}/http://i.ytimg.com/vi/{video["id"]}/hqdefault.jpg'
-        )
-        out.append(video)
-    return out
-
-
 def _fill_from_store(videos: list[dict]) -> list[dict]:
     """Fill a missing duration or channel from the video metadata store."""
 
@@ -231,7 +218,7 @@ def get_frontpage(
         capture_ts = doc.get('capture_ts') or ''
 
         def prepare(videos: list[dict]) -> list[dict]:
-            return _with_archive_thumbs(_fill_from_store(list(videos or [])), capture_ts)
+            return _fill_from_store(list(videos or []))
 
         spotlight = doc.get('spotlight')
         if spotlight:

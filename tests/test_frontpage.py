@@ -245,7 +245,7 @@ PLAYLIST = [
 ]
 
 
-def test_get_frontpage_serves_snapshot_with_archive_thumbs():
+def test_get_frontpage_serves_snapshot():
     with mock.patch.object(frontpage, '_ensure_snapshot', return_value=OK_DOC), \
          mock.patch.object(frontpage, '_fill_from_store', side_effect=lambda v: v):
         page = frontpage.get_frontpage(2012, NOW)
@@ -253,10 +253,6 @@ def test_get_frontpage_serves_snapshot_with_archive_thumbs():
     assert page['source'] == 'wayback'
     assert page['slot_id'] == '2012-06-15T12'
     assert page['captured_at'] == CAPTURE
-    assert page['videos'][0]['archive_thumbnail_url'] == (
-        '/proxy_wa/20120615120000/http://i.ytimg.com/vi/zUnVLELDzzI/hqdefault.jpg'
-    )
-    assert page['spotlight']['items'][0]['archive_thumbnail_url']
     assert page['featured'][0]['id'] == 'aXTh4uJObpg'
 
 
@@ -311,7 +307,6 @@ def test_home_page_renders_feed_and_sidebar():
     assert 'Tokyo Cat Cafes' in html
     assert 'title="Electric Alice visits a Cat Cafe in Shinjuku!"' in html
     assert 'Roger Federer Highlights' in html
-    assert 'data-archive-thumb="/proxy_wa/20120615120000/' in html
 
 
 def test_home_page_hides_sidebar_for_fallback():
