@@ -5,4 +5,4 @@ workers=$BACKTUBE_WORKERS
 
 cd /app
 
-gunicorn --bind ${bind} --workers ${workers} app:app
+exec gunicorn --bind ${bind} --workers ${workers} app:app
