@@ -1,8 +1,156 @@
-from flask import Blueprint, render_template
+import os
+from datetime import datetime, timezone
+from urllib.parse import urlencode
+
+from flask import Blueprint, render_template, request
+
+from config import config
+from helpers.pager import create_pager_props
+from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
+from helpers.store import views as views_store
 
 backtube_pages = Blueprint("backtube", __name__, url_prefix="/backtube")
 
+PER_PAGE = 30
+TOP_LIMIT = 25
+
+PERIOD_LABELS = {
+    'day': 'Today',
+    'week': 'This week',
+    'month': 'This month',
+    'all': 'All time',
+}
+
+SORT_LABELS = {
+    'recent': 'Recently downloaded',
+    'views': 'Most viewed',
+    'title': 'Title',
+}
+
+_QUALITY_ORDER = QUALITY_TAGS + AUDIO_QUALITY_ORDER
+
+
+def _file_size(path: str) -> int | None:
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return None
+
+
+def _media_dir_size() -> int:
+    total = 0
+    for root, _dirs, files in os.walk(os.path.join(config.cache_dir, 'media')):
+        for name in files:
+            total += _file_size(os.path.join(root, name)) or 0
+    return total
+
+
+def _saved_qualities(row: dict) -> list[dict]:
+    """The row's saved files, best quality first, each with its size on disk."""
+
+    saved = row.get('saved') or {}
+    entries = []
+    for quality, entry in saved.items():
+        file_name = (entry or {}).get('file')
+        entries.append({
+            'quality': quality,
+            'type': (entry or {}).get('type', ''),
+            'size': _file_size(_media_abs_path(row['video_id'], file_name)) if file_name else None,
+        })
+    entries.sort(key=lambda e: _QUALITY_ORDER.index(e['quality']) if e['quality'] in _QUALITY_ORDER else 99)
+    return entries
+
+
+def _to_datetime(value) -> datetime | None:
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if isinstance(value, (int, float)):
+        return datetime.fromtimestamp(value, tz=timezone.utc)
+    return None
+
+
+def format_bytes(size: int | None) -> str:
+    if size is None:
+        return '-'
+    value = float(size)
+    for unit in ('B', 'KB', 'MB', 'GB'):
+        if value < 1024 or unit == 'GB':
+            return f'{value:.0f} {unit}' if unit == 'B' else f'{value:.1f} {unit}'
+        value /= 1024
+    return f'{value:.1f} TB'
+
+
+def format_date(value) -> str:
+    moment = _to_datetime(value)
+    return moment.strftime('%Y-%m-%d %H:%M') if moment else '-'
+
+
+@backtube_pages.app_template_filter('bt_bytes')
+def _bytes_filter(size):
+    return format_bytes(size)
+
+
+@backtube_pages.app_template_filter('bt_date')
+def _date_filter(value):
+    return format_date(value)
+
+
 @backtube_pages.get("/", strict_slashes=False)
 def home_page():
-    return render_template('backtube/home.html.j2')
+    return render_template(
+        'backtube/home.html.j2',
+        summary={
+            'cached': views_store.count_cached(),
+            'views_day': views_store.views_since('day'),
+            'views_week': views_store.views_since('week'),
+            'views_all': views_store.views_since('all'),
+            'disk_size': _media_dir_size(),
+        },
+        top=views_store.top_videos('week', limit=5),
+    )
 
+
+@backtube_pages.get("/stats")
+def stats_page():
+    period = request.args.get('period', 'week')
+    if period not in views_store.PERIODS:
+        period = 'week'
+    return render_template(
+        'backtube/stats.html.j2',
+        period=period,
+        period_labels=PERIOD_LABELS,
+        videos=views_store.top_videos(period, limit=TOP_LIMIT),
+        total_views=views_store.views_since(period),
+    )
+
+
+@backtube_pages.get("/videos")
+def videos_page():
+    query = request.args.get('q', '').strip()
+    sort = request.args.get('sort', 'recent')
+    if sort not in views_store.SORTS:
+        sort = 'recent'
+    try:
+        page = max(1, int(request.args.get('page', 1)))
+    except ValueError:
+        page = 1
+
+    rows, total = views_store.list_cached(query, sort, page, PER_PAGE)
+    for row in rows:
+        row['qualities'] = _saved_qualities(row)
+
+    def page_url(number: int) -> str:
+        params = {key: value for key, value in (('q', query), ('sort', sort)) if value}
+        params['page'] = number
+        return f'/backtube/videos?{urlencode(params)}'
+
+    total_pages = max(1, -(-total // PER_PAGE))
+    return render_template(
+        'backtube/videos.html.j2',
+        query=query,
+        sort=sort,
+        sort_labels=SORT_LABELS,
+        videos=rows,
+        total=total,
+        pager=create_pager_props(min(page, total_pages), total_pages, page_url),
+    )

@@ -1,0 +1,37 @@
+{%- macro thumb(video, width=120, height=90) -%}
+<a href="/watch?v={{ video.video_id }}" class="bt-thumb" style="width: {{ width }}px; height: {{ height }}px;">
+    <img src="{{ video.thumbnail_url or ('https://i.ytimg.com/vi/' ~ video.video_id ~ '/default.jpg') }}" width="{{ width }}" height="{{ height }}" alt="" />
+    {%- if video.length_text or video.duration %}<span class="video-time">{{ video.length_text or video.duration }}</span>{% endif %}
+</a>
+{%- endmacro -%}
+
+{%- macro video_title(video) -%}
+<a href="/watch?v={{ video.video_id }}" class="bt-title">{{ video.title or video.video_id }}</a>
+{%- if not video.has_meta %} <span class="bt-muted">(metadata expired)</span>{% endif %}
+{%- if video.channel_name %}
+<div class="bt-muted">by {% if video.channel_id %}<a href="/channel/{{ video.channel_id }}">{{ video.channel_name }}</a>{% else %}{{ video.channel_name }}{% endif %}</div>
+{%- endif %}
+{%- endmacro %}
+
+{%- macro styles() -%}
+<style>
+    .bt-tabs { margin: 10px 0; }
+    .bt-muted { color: #666; font-size: 11px; }
+    .bt-title { font-weight: bold; font-size: 13px; }
+    .bt-thumb { position: relative; display: block; overflow: hidden; background: #000; }
+    .bt-thumb img { display: block; object-fit: cover; }
+    .bt-thumb .video-time { position: absolute; right: 2px; bottom: 2px; }
+    .bt-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+    .bt-table th { text-align: left; border-bottom: 1px solid #ccc; padding: 6px 8px; color: #666; font-weight: normal; }
+    .bt-table td { border-bottom: 1px solid #eee; padding: 8px; vertical-align: top; }
+    .bt-table td.bt-num { text-align: right; white-space: nowrap; }
+    .bt-rank { font-size: 18px; color: #999; text-align: center; width: 30px; }
+    .bt-summary { margin: 10px 0 20px; }
+    .bt-summary li { display: inline-block; margin-right: 30px; }
+    .bt-summary strong { display: block; font-size: 22px; }
+    .bt-search { margin: 10px 0; }
+    .bt-search input[type=text] { width: 300px; }
+    .bt-quality { display: inline-block; background: #eee; border-radius: 2px; padding: 1px 4px; margin: 0 2px 2px 0; font-size: 11px; }
+    .bt-empty { padding: 20px 0; color: #666; }
+</style>
+{%- endmacro %}

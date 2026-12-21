@@ -1,8 +1,20 @@
 {% extends "backtube/_root.html.j2" %}
+{% import "backtube/_nav.html.j2" as bt %}
+
+{% block title %}Backtube{% endblock %}
+{% block extra_css %}{{ bt.styles() }}{% endblock %}
 
 {% block content %}
 
 <h1>Welcome to BackTube!</h1>
+
+<ul class="bt-summary">
+    <li><strong>{{ '{:,}'.format(summary.cached) }}</strong> <span class="bt-muted">cached videos</span></li>
+    <li><strong>{{ summary.disk_size | bt_bytes }}</strong> <span class="bt-muted">on disk</span></li>
+    <li><strong>{{ '{:,}'.format(summary.views_day) }}</strong> <span class="bt-muted">views today</span></li>
+    <li><strong>{{ '{:,}'.format(summary.views_week) }}</strong> <span class="bt-muted">views this week</span></li>
+    <li><strong>{{ '{:,}'.format(summary.views_all) }}</strong> <span class="bt-muted">views all time</span></li>
+</ul>
 
 <div class="horizontal-rule yt-horizontal-rule">
     <span class="first"></span>
@@ -10,18 +22,21 @@
     <span class="third"></span>
 </div>
 
-<label class="yt-uix-form-input-checkbox-container">
-<input type="checkbox" class="" checked />
-<span class="yt-uix-form-input-checkbox-element"></span>
-<span class="yt-uix-form-input-label">Checkbox Text</span>
-</label>
-
-<label class="yt-uix-form-input-radio-container">
-<input type="radio" class="" checked />
-<span class="yt-uix-form-input-radio-element"></span>
-<span class="yt-uix-form-input-label">Radio Text</span>
-</label>
-
-
+<h2>Most viewed this week</h2>
+{% if top %}
+<table class="bt-table">
+    {%- for video in top %}
+    <tr>
+        <td class="bt-rank">{{ loop.index }}</td>
+        <td style="width: 120px;">{{ bt.thumb(video) }}</td>
+        <td>{{ bt.video_title(video) }}</td>
+        <td class="bt-num">{{ '{:,}'.format(video.views) }} view{{ '' if video.views == 1 else 's' }}</td>
+    </tr>
+    {%- endfor %}
+</table>
+<p><a href="/backtube/stats">More statistics &raquo;</a></p>
+{% else %}
+<p class="bt-empty">No videos watched this week yet.</p>
+{% endif %}
 
 {% endblock %}

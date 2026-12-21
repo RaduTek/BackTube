@@ -1,0 +1,191 @@
+"""Local view counting (/media) and the /backtube statistics + cached-video pages.
+
+No database: the Mongo collections are mocks and the media dir is a tmp dir.
+"""
+
+import dataclasses
+import sys
+from datetime import datetime, timezone
+from unittest import mock
+
+import pytest
+from pymongo.errors import DuplicateKeyError
+
+from app import app
+from config import config
+from helpers import player, viewcount
+from helpers.store import views as views_store
+from pages import backtube as backtube_pages
+
+NOW = datetime(2026, 12, 21, 15, 0, tzinfo=timezone.utc)
+
+
+# --- counting policy --------------------------------------------------------------
+
+@pytest.mark.parametrize('header, counted', [
+    (None, True),
+    ('', True),
+    ('bytes=0-', True),
+    ('bytes=0-1023', True),
+    ('bytes=0-99,500-600', True),
+    ('bytes=500-', False),
+    ('bytes=-500', False),
+    ('items=0-', False),
+])
+def test_starts_at_zero(header, counted):
+    assert viewcount.starts_at_zero(header) is counted
+
+
+@pytest.mark.parametrize('method, path, header, expected', [
+    ('GET', 'abc123/video_medium.mp4', None, 'abc123'),
+    ('GET', 'abc123/audio_high.m4a', 'bytes=0-', 'abc123'),
+    ('GET', 'abc123/video_medium.mp4', 'bytes=1000-', None),
+    ('HEAD', 'abc123/video_medium.mp4', None, None),
+    ('GET', 'abc123/info.json', None, None),
+    ('GET', 'video_medium.mp4', None, None),
+    ('GET', 'a/b/video_medium.mp4', None, None),
+])
+def test_should_count(method, path, header, expected):
+    assert viewcount.should_count(method, path, header) == expected
+
+
+def test_count_view_skips_deduped_request():
+    with mock.patch.object(views_store, 'claim_view', return_value=False), \
+         mock.patch.object(views_store, 'record_view') as record:
+        assert not viewcount.count_view('GET', 'abc/video_medium.mp4', None, '1.2.3.4')
+    record.assert_not_called()
+
+
+# --- store ------------------------------------------------------------------------
+
+def _collections(**named):
+    return mock.patch.object(views_store, 'get_collection', side_effect=lambda name: named[name])
+
+
+def test_claim_view_first_request_counts_repeat_does_not():
+    dedupe = mock.Mock()
+    with _collections(view_dedupe=dedupe):
+        assert views_store.claim_view('1.2.3.4', 'abc', now=NOW)
+        query, update = dedupe.update_one.call_args.args
+        assert query == {'_id': '1.2.3.4|abc', 'expires_at': {'$lte': NOW}}
+        assert update['$set']['expires_at'] == NOW + views_store.DEDUPE_WINDOW
+        assert dedupe.update_one.call_args.kwargs == {'upsert': True}
+
+        dedupe.update_one.side_effect = DuplicateKeyError('dup')
+        assert not views_store.claim_view('1.2.3.4', 'abc', now=NOW)
+
+
+def test_record_view_bumps_day_bucket_and_total():
+    daily, media = mock.Mock(), mock.Mock()
+    with _collections(video_views=daily, media=media):
+        views_store.record_view('abc', now=NOW)
+    daily.update_one.assert_called_once_with(
+        {'_id': 'abc:2026-12-21'},
+        {'$inc': {'count': 1}, '$setOnInsert': {'video_id': 'abc', 'day': '2026-12-21'}},
+        upsert=True,
+    )
+    media.update_one.assert_called_once_with(
+        {'_id': 'abc'},
+        {'$inc': {'views': 1}, '$set': {'last_viewed_at': NOW}},
+    )
+
+
+def test_since_day_periods():
+    assert views_store.since_day('day', NOW) == '2026-12-21'
+    assert views_store.since_day('week', NOW) == '2026-12-15'
+    assert views_store.since_day('month', NOW) == '2026-11-22'
+    assert views_store.since_day('all', NOW) is None
+
+
+def test_store_failures_are_swallowed():
+    broken = mock.Mock()
+    broken.update_one.side_effect = RuntimeError('mongo down')
+    broken.aggregate.side_effect = RuntimeError('mongo down')
+    with _collections(video_views=broken, media=broken, view_dedupe=broken):
+        views_store.record_view('abc')
+        assert views_store.claim_view('x', 'abc')
+        assert views_store.top_videos('week') == []
+        assert views_store.list_cached('q') == ([], 0)
+
+
+# --- /media hook --------------------------------------------------------------------
+
+@pytest.fixture
+def media_file(tmp_path, monkeypatch):
+    video_dir = tmp_path / 'media' / 'abc123'
+    video_dir.mkdir(parents=True)
+    (video_dir / 'video_medium.mp4').write_bytes(b'x' * 2048)
+    # config is a frozen dataclass: swap in a copy wherever it is read
+    patched = dataclasses.replace(config, cache_dir=str(tmp_path))
+    for module in (sys.modules['app'], backtube_pages, player):
+        monkeypatch.setattr(module, 'config', patched)
+    return '/media/abc123/video_medium.mp4'
+
+
+@pytest.mark.parametrize('headers, counted', [
+    ({}, True),
+    ({'Range': 'bytes=0-'}, True),
+    ({'Range': 'bytes=1024-'}, False),
+])
+def test_media_route_counts_start_of_file(media_file, headers, counted):
+    with mock.patch.object(views_store, 'claim_view', return_value=True), \
+         mock.patch.object(views_store, 'record_view') as record:
+        response = app.test_client().get(media_file, headers=headers)
+    assert response.status_code in (200, 206)
+    assert record.called is counted
+    if counted:
+        record.assert_called_once_with('abc123')
+
+
+def test_media_route_does_not_count_missing_file(media_file):
+    with mock.patch.object(views_store, 'record_view') as record:
+        response = app.test_client().get('/media/abc123/video_hd720.mp4')
+    assert response.status_code == 404
+    record.assert_not_called()
+
+
+# --- pages ----------------------------------------------------------------------------
+
+ROW = {
+    'video_id': 'abc123',
+    'has_meta': True,
+    'title': 'A <cached> video',
+    'channel_name': 'Some Channel',
+    'channel_id': 'UC1',
+    'length_text': '3:21',
+    'views': 7,
+}
+
+
+def test_stats_page_renders():
+    with mock.patch.object(views_store, 'top_videos', return_value=[ROW]) as top, \
+         mock.patch.object(views_store, 'views_since', return_value=7):
+        response = app.test_client().get('/backtube/stats?period=day')
+    assert response.status_code == 200
+    top.assert_called_once_with('day', limit=25)
+    body = response.get_data(as_text=True)
+    assert 'A &lt;cached&gt; video' in body
+    assert '/watch?v=abc123' in body
+
+
+def test_videos_page_renders_with_search_and_pager(media_file):
+    row = dict(ROW, has_meta=False, title=None, saved={
+        'medium': {'file': 'video_medium.mp4', 'type': 'video/mp4', 'saved_at': 1766300000},
+    }, last_saved_at=1766300000)
+    with mock.patch.object(views_store, 'list_cached', return_value=([row], 61)) as listing:
+        response = app.test_client().get('/backtube/videos?q=cats&sort=views&page=2')
+    assert response.status_code == 200
+    listing.assert_called_once_with('cats', 'views', 2, 30)
+    body = response.get_data(as_text=True)
+    assert 'metadata expired' in body
+    assert 'medium &middot; 2.0 KB' in body
+    assert '/backtube/videos?q=cats&amp;sort=views&amp;page=3' in body
+
+
+def test_home_page_renders(media_file):
+    with mock.patch.object(views_store, 'count_cached', return_value=1), \
+         mock.patch.object(views_store, 'views_since', return_value=3), \
+         mock.patch.object(views_store, 'top_videos', return_value=[ROW]):
+        response = app.test_client().get('/backtube')
+    assert response.status_code == 200
+    assert '2.0 KB' in response.get_data(as_text=True)

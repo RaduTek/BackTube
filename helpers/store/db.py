@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from threading import Lock
 
-from pymongo import ASCENDING, MongoClient
+from pymongo import ASCENDING, DESCENDING, MongoClient
 from pymongo.collection import Collection
 from pymongo.database import Database
 
@@ -27,6 +27,8 @@ FEEDS_COLLECTION = 'feeds'
 FEED_ENTRIES_COLLECTION = 'feed_entries'
 MUSIC_PAGES_COLLECTION = 'music_pages'
 FRONTPAGE_COLLECTION = 'frontpage_snapshots'
+VIDEO_VIEWS_COLLECTION = 'video_views'
+VIEW_DEDUPE_COLLECTION = 'view_dedupe'
 
 # Index specifications applied once per collection on first access. Each entry is
 # (args, kwargs) passed straight to ``Collection.create_index``. A TTL index on
@@ -44,6 +46,14 @@ _INDEX_SPECS: dict[str, list[tuple[tuple, dict]]] = {
     FEEDS_COLLECTION: [_TTL_INDEX],
     MUSIC_PAGES_COLLECTION: [_TTL_INDEX],
     FRONTPAGE_COLLECTION: [],  # durable: the historical front page archive only grows
+    # durable: one small doc per video per UTC day (``<video_id>:<YYYY-MM-DD>``)
+    VIDEO_VIEWS_COLLECTION: [
+        (([('day', ASCENDING), ('count', DESCENDING)],), {}),
+        (('video_id',), {}),
+    ],
+    # short-lived per-client markers that suppress repeat views; the TTL only
+    # cleans up, the window itself is enforced on read (helpers/store/views.py)
+    VIEW_DEDUPE_COLLECTION: [_TTL_INDEX],
     FEED_ENTRIES_COLLECTION: [
         (([('feed_id', ASCENDING), ('position', ASCENDING)],), {'unique': True}),
         _TTL_INDEX,

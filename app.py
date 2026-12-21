@@ -6,7 +6,7 @@ from werkzeug.exceptions import HTTPException
 from config import config
 from pages import accounts, api, home, search, watch, channel, playlist, music_api, get_preferred_template
 from pages.backtube import backtube_pages
-from helpers import player
+from helpers import player, viewcount
 from helpers.formats import get_all_formatters
 from helpers.proxy import proxy_handler
 
@@ -116,7 +116,15 @@ def media(filename):
     media_dir = os.path.join(config.cache_dir, 'media')
     # Platform MIME tables disagree on .m4a (audio/x-m4a, audio/m4a); use the standard type.
     mimetype = 'audio/mp4' if filename.endswith('.m4a') else None
-    return send_from_directory(media_dir, filename, mimetype=mimetype)
+    response = send_from_directory(media_dir, filename, mimetype=mimetype)
+    if response.status_code in (200, 206):
+        viewcount.count_view(
+            request.method,
+            filename,
+            request.headers.get('Range'),
+            request.access_route[0] if request.access_route else (request.remote_addr or ''),
+        )
+    return response
 
 
 @app.get("/schemas/<path:filename>")

@@ -1,0 +1,41 @@
+{% extends "backtube/_root.html.j2" %}
+{% import "backtube/_nav.html.j2" as bt %}
+
+{% block title %}Statistics - Backtube{% endblock %}
+{% block extra_css %}{{ bt.styles() }}{% endblock %}
+
+{% block content %}
+
+<h1>Statistics</h1>
+
+<div class="bt-tabs">
+    <span class="yt-uix-button-group">
+        {%- for key, label in period_labels.items() -%}
+        <a href="/backtube/stats?period={{ key }}" class="{{ 'start ' if loop.first }}{{ 'end ' if loop.last }}yt-uix-button yt-uix-button-default{{ ' yt-uix-button-toggled' if key == period }}"><span class="yt-uix-button-content">{{ label }}</span></a>
+        {%- endfor -%}
+    </span>
+</div>
+
+<p class="bt-muted">{{ '{:,}'.format(total_views) }} view{{ '' if total_views == 1 else 's' }} in total ({{ period_labels[period] | lower }}). Days are counted in UTC.</p>
+
+{% if videos %}
+<table class="bt-table">
+    <tr>
+        <th></th>
+        <th colspan="2">Video</th>
+        <th class="bt-num">Views</th>
+    </tr>
+    {%- for video in videos %}
+    <tr>
+        <td class="bt-rank">{{ loop.index }}</td>
+        <td style="width: 120px;">{{ bt.thumb(video) }}</td>
+        <td>{{ bt.video_title(video) }}</td>
+        <td class="bt-num">{{ '{:,}'.format(video.views) }}</td>
+    </tr>
+    {%- endfor %}
+</table>
+{% else %}
+<p class="bt-empty">No views recorded for this period.</p>
+{% endif %}
+
+{% endblock %}
