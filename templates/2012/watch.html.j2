@@ -357,8 +357,16 @@
                         data-expander-action="yt.www.watch.watch5.handleToggleDescription">
                         <div id="watch-description-clip">
                             <p id="watch-uploader-info">
-                                Published on <span id="eow-date" class="watch-video-date">{{ data.video.published_date }}</span> by <a href="{{ data.video.channel_url }}"
-                                    class="yt-user-name author" rel="author" dir="ltr">{{ data.video.channel_name }}</a>
+                                Published on <span id="eow-date" class="watch-video-date">{{ data.video.published_date }}</span> by {% if data.video.collaborators | length > 1 -%}
+                                    {%- for collab in data.video.collaborators -%}
+                                        {%- if not loop.first %}{% if loop.last %} and {% else %}, {% endif %}{% endif -%}
+                                        <a href="{{ collab.channel_url }}"
+                                            class="yt-user-name{% if loop.first %} author{% endif %}"{% if loop.first %} rel="author"{% endif %} dir="ltr">{{ collab.channel_name }}</a>
+                                    {%- endfor -%}
+                                {%- else -%}
+                                    <a href="{{ data.video.channel_url }}"
+                                        class="yt-user-name author" rel="author" dir="ltr">{{ data.video.channel_name }}</a>
+                                {%- endif %}
                             </p>
                             <div id="watch-description-text">
                                 <p id="eow-description">{{ format_string_multiline(data.video.description) | safe }}</p>

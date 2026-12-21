@@ -49,6 +49,7 @@ class VideoRecord(BaseModel):
     channel_is_verified: bool | None = None
     channel_is_creator: bool | None = None
     subscriber_count: str | None = None
+    collaborators: list[dict[str, Any]] | None = None
 
     view_count: int | None = None
     view_count_text: str | None = None
@@ -128,6 +129,7 @@ def from_watch_video(video: Mapping[str, Any]) -> dict[str, Any]:
         'channel_is_verified': video.get('channel_is_verified'),
         'channel_is_creator': video.get('channel_is_creator'),
         'subscriber_count': video.get('subscriber_count'),
+        'collaborators': video.get('collaborators'),
         'view_count_text': video.get('view_count'),
         'like_count': video.get('like_count'),
         'dislike_count': video.get('dislike_count'),
@@ -157,6 +159,7 @@ def to_watch_video(rec: 'VideoRecord') -> dict[str, Any]:
         'channel_is_verified': bool(rec.channel_is_verified),
         'channel_is_creator': bool(rec.channel_is_creator),
         'subscriber_count': rec.subscriber_count or '',
+        'collaborators': rec.collaborators or [],
         'view_count': rec.view_count_text or '',
         'like_count': rec.like_count or '',
         'dislike_count': rec.dislike_count or '',

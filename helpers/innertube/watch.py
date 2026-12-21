@@ -74,6 +74,16 @@ class FeaturedSocial(TypedDict):
     url: str
 
 
+class Collaborator(TypedDict):
+    channel_name: str
+    channel_id: str
+    channel_handle: str
+    channel_url: str
+    channel_thumbnail_url: str
+    channel_is_verified: bool
+    subscriber_count: str
+
+
 class WatchPageComment(TypedDict):
     id: str
     text: str
@@ -111,6 +121,9 @@ class WatchPageVideo(TypedDict):
     channel_is_verified: bool
     channel_is_creator: bool
     subscriber_count: str
+    # Every channel credited on a collab video, the uploader first; empty for
+    # single-channel videos.
+    collaborators: list[Collaborator]
 
     view_count: str
     like_count: str
@@ -321,6 +334,77 @@ def _parse_channel_badges(badges: list[dict]) -> tuple[bool, bool]:
             channel_is_verified = True
 
     return channel_is_verified, channel_is_creator
+
+
+_BIDI_MARKS = str.maketrans('', '', '\u200e\u200f\u2066\u2067\u2068\u2069')
+
+
+def _parse_collaborators(owner_renderer: dict) -> list[Collaborator]:
+    """Collab videos have no owner ``title``; the owner link opens a
+    "Collaborators" dialog listing each credited channel instead.
+    """
+
+    list_items = (
+        owner_renderer.get('navigationEndpoint', {})
+        .get('showDialogCommand', {})
+        .get('panelLoadingStrategy', {})
+        .get('inlineContent', {})
+        .get('dialogViewModel', {})
+        .get('customContent', {})
+        .get('listViewModel', {})
+        .get('listItems', [])
+    )
+
+    collaborators: list[Collaborator] = []
+    for entry in list_items:
+        item = entry.get('listItemViewModel', {})
+        title = item.get('title', {})
+        browse_endpoint: dict = {}
+        for run in title.get('commandRuns', []):
+            browse_endpoint = (
+                run.get('onTap', {}).get('innertubeCommand', {}).get('browseEndpoint', {})
+            )
+            if browse_endpoint:
+                break
+        channel_id = browse_endpoint.get('browseId', '')
+        if not channel_id:
+            continue
+
+        # Subtitle reads "@handle • 369K subscribers", wrapped in bidi marks.
+        subtitle = item.get('subtitle', {}).get('content', '').translate(_BIDI_MARKS)
+        handle = _channel_handle_from_browse_endpoint(browse_endpoint)
+        subscriber_count = ''
+        for part in (p.strip() for p in subtitle.split('•')):
+            if part.startswith('@'):
+                handle = handle or part[1:]
+            elif part:
+                subscriber_count = part
+
+        is_verified = any(
+            source.get('clientResource', {}).get('imageName') == 'CHECK_CIRCLE_FILLED'
+            for run in title.get('attachmentRuns', [])
+            for source in (
+                run.get('element', {}).get('type', {}).get('imageType', {})
+                .get('image', {}).get('sources', [])
+            )
+        )
+
+        avatar_sources = (
+            item.get('leadingAccessory', {}).get('avatarViewModel', {})
+            .get('image', {}).get('sources', [])
+        )
+
+        collaborators.append(Collaborator(
+            channel_name=title.get('content', ''),
+            channel_id=channel_id,
+            channel_handle=handle,
+            channel_url=links.channel_url(channel_id),
+            channel_thumbnail_url=get_thumbnail_url(avatar_sources),
+            channel_is_verified=is_verified,
+            subscriber_count=subscriber_count,
+        ))
+
+    return collaborators
 
 
 def _get_comments_continuation_token(comments_panel: dict) -> str:
@@ -760,8 +844,25 @@ def parse_watch_page_video(
     channel_is_verified, channel_is_creator = _parse_channel_badges(
         owner_renderer.get('badges', [])
     )
+    channel_thumbnail_url = get_thumbnail_url(
+        owner_renderer.get('thumbnail', {}).get('thumbnails', [])
+    )
+    subscriber_count = get_text(owner_renderer.get('subscriberCountText'))
 
     video_details = (player_response or {}).get('videoDetails', {})
+
+    collaborators = _parse_collaborators(owner_renderer)
+    if collaborators:
+        # The uploader leads the list; prefer the player's channelId if it differs.
+        uploader_id = video_details.get('channelId', '')
+        collaborators.sort(key=lambda c: c['channel_id'] != uploader_id)
+        primary = collaborators[0]
+        channel_name = channel_name or primary['channel_name']
+        channel_id = channel_id or primary['channel_id']
+        channel_handle = channel_handle or primary['channel_handle']
+        channel_thumbnail_url = channel_thumbnail_url or primary['channel_thumbnail_url']
+        channel_is_verified = channel_is_verified or primary['channel_is_verified']
+        subscriber_count = subscriber_count or primary['subscriber_count']
     if not description:
         description = video_details.get('shortDescription', '')
     if not view_count:
@@ -780,12 +881,11 @@ def parse_watch_page_video(
         channel_id=channel_id,
         channel_handle=channel_handle,
         channel_url=links.channel_url(channel_id),
-        channel_thumbnail_url=get_thumbnail_url(
-            owner_renderer.get('thumbnail', {}).get('thumbnails', [])
-        ),
+        channel_thumbnail_url=channel_thumbnail_url,
         channel_is_verified=channel_is_verified,
         channel_is_creator=channel_is_creator,
-        subscriber_count=get_text(owner_renderer.get('subscriberCountText')),
+        subscriber_count=subscriber_count,
+        collaborators=collaborators,
         view_count=view_count,
         like_count=like_count,
         dislike_count=dislike_count,
