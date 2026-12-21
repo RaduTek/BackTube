@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import TypedDict
 from xml.etree import ElementTree
 
+from config import config
 from .flags import get_flag
 from .frontpage import get_frontpage, template_year
 from .homepage import (
@@ -117,7 +118,10 @@ def _view_count(entry: FeedItem) -> int:
 def _frontpage_feed() -> StandardFeedData | None:
     """The hourly historical front page as the "recently featured" feed."""
 
-    frontpage = get_frontpage(template_year(get_flag('preferred_version')))
+    frontpage = get_frontpage(
+        template_year(get_flag('preferred_version')),
+        use_archive=not config.frontpage_api_playlist,
+    )
     if not frontpage['videos']:
         return None
     captured_at = frontpage['captured_at']

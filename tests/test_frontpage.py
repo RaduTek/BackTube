@@ -332,12 +332,37 @@ def test_guide_ajax_youtube_feed_uses_frontpage():
     assert 'Youtube Haiku - Compilation #1' in data['feed_html']
 
 
-def test_recently_featured_standard_feed_uses_frontpage():
-    page = _snapshot_page()
-    with mock.patch('helpers.standardfeeds.get_frontpage', return_value=page):
+def test_recently_featured_standard_feed_uses_playlist_by_default():
+    with mock.patch.object(frontpage, '_ensure_snapshot') as ensure, \
+         mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
         resp = app.test_client().get('/feeds/api/standardfeeds/recently_featured')
     body = resp.get_data(as_text=True)
 
+    assert frontpage.config.frontpage_api_playlist is True
+    ensure.assert_not_called()  # no Wayback capture for the API by default
+    assert resp.status_code == 200
+    assert 'Video ' in body
+
+
+def test_recently_featured_standard_feed_can_use_capture():
+    import helpers.standardfeeds as standardfeeds
+
+    page = _snapshot_page()
+    archive = replace(standardfeeds.config, frontpage_api_playlist=False)
+    with mock.patch.object(standardfeeds, 'config', archive), \
+         mock.patch('helpers.standardfeeds.get_frontpage', return_value=page) as get_page:
+        resp = app.test_client().get('/feeds/api/standardfeeds/recently_featured')
+    body = resp.get_data(as_text=True)
+
+    assert get_page.call_args.kwargs == {'use_archive': True}
     assert resp.status_code == 200
     assert 'Youtube Haiku - Compilation #1' in body
     assert '2012-06-15T12:00:00' in body  # feed <updated> is the capture time
+
+
+def test_get_frontpage_use_archive_false_skips_capture():
+    with mock.patch.object(frontpage, '_ensure_snapshot') as ensure, \
+         mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
+        page = frontpage.get_frontpage(2012, NOW, use_archive=False)
+    ensure.assert_not_called()
+    assert page['source'] == 'playlist'

@@ -208,14 +208,23 @@ def _fill_from_store(videos: list[dict]) -> list[dict]:
     return videos
 
 
-def get_frontpage(year: int, now: datetime | None = None) -> Frontpage:
-    """Return the front page for the current hour of ``year``."""
+def get_frontpage(
+    year: int,
+    now: datetime | None = None,
+    *,
+    use_archive: bool = True,
+) -> Frontpage:
+    """Return the front page for the current hour of ``year``.
+
+    ``use_archive=False`` skips Wayback captures and serves the fallback
+    playlist sample only.
+    """
 
     target = slot_target(year, now)
     sid = slot_id(target)
 
     doc = None
-    if config.frontpage_scrape and year in PARSERS:
+    if use_archive and config.frontpage_scrape and year in PARSERS:
         doc = _ensure_snapshot(sid, year, target)
 
     if doc and doc.get('status') == 'ok' and doc.get('feed_videos'):

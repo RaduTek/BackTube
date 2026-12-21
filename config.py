@@ -30,6 +30,9 @@ class Config:
     # Playlist sampled (deterministically per hour) when no capture is usable or
     # scraping is off. Empty disables the fallback.
     frontpage_playlist: str = os.getenv('BACKTUBE_FRONTPAGE_PLAYLIST', 'PLF5K1Hl3ddFE')
+    # API standard feeds (recently_featured) use only the fallback playlist,
+    # not the archived captures shown on the home page.
+    frontpage_api_playlist: bool = is_boolean_string(os.getenv('BACKTUBE_FRONTPAGE_API_PLAYLIST', 'True'))
     # How far either side of the target hour to look for a capture.
     frontpage_window_hours: int = int(os.getenv('BACKTUBE_FRONTPAGE_WINDOW_HOURS', '12'))
     # Seconds a request waits for a first-time fetch before serving the
