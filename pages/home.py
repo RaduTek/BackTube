@@ -2,7 +2,16 @@ from flask import render_template, request
 
 from . import get_preferred_template
 from helpers.flags import get_flag
+from helpers.frontpage import get_frontpage, template_year
 from helpers.homepage import get_homepage_categories, get_homepage_videos
+
+
+def _current_frontpage():
+    frontpage = get_frontpage(template_year(get_flag('preferred_version')))
+    if not frontpage['videos']:
+        # Neither a capture nor the fallback playlist is available.
+        frontpage['videos'] = get_homepage_videos()
+    return frontpage
 
 
 def _home_2012():
@@ -25,13 +34,16 @@ def _home_2012():
         'feed_type': 'system',
     } for category in get_homepage_categories())
 
+    frontpage = _current_frontpage()
     return render_template(
         get_preferred_template('home'), 
         homepage=True,
         feeds=system_feeds,
         feed_name='youtube',
         feed_display_name='From YouTube',
-        videos=get_homepage_videos(),
+        videos=frontpage['videos'],
+        spotlight=frontpage['spotlight'],
+        featured=frontpage['featured'],
     )
 
 
@@ -64,7 +76,11 @@ def guide_ajax():
         get_preferred_template('home_feed'),
         feed_name=feed_name,
         feed_display_name=display_name,
-        videos=get_homepage_videos(feed_name),
+        videos=(
+            _current_frontpage()['videos']
+            if feed_name == 'youtube'
+            else get_homepage_videos(feed_name)
+        ),
     )
     return {
         'paging': None,

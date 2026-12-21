@@ -1,9 +1,13 @@
 import re
+import time
+from datetime import timezone
 from functools import cache
 from pathlib import Path
 from typing import TypedDict
 from xml.etree import ElementTree
 
+from .flags import get_flag
+from .frontpage import get_frontpage, template_year
 from .homepage import (
     CATEGORY_DISPLAY_NAMES,
     HOMEPAGE_CONTENT_PATH,
@@ -110,6 +114,24 @@ def _view_count(entry: FeedItem) -> int:
     return parse_count(entry.get('viewcount_text'), default=0)
 
 
+def _frontpage_feed() -> StandardFeedData | None:
+    """The hourly historical front page as the "recently featured" feed."""
+
+    frontpage = get_frontpage(template_year(get_flag('preferred_version')))
+    if not frontpage['videos']:
+        return None
+    captured_at = frontpage['captured_at']
+    return StandardFeedData(
+        title='Recently Featured',
+        fetched_at=(
+            int(captured_at.replace(tzinfo=timezone.utc).timestamp())
+            if captured_at
+            else int(time.time())
+        ),
+        entries=frontpage['videos'],
+    )
+
+
 def get_standard_feed(
     feed_name: str,
     *,
@@ -119,6 +141,11 @@ def get_standard_feed(
     if resolved is None:
         return None
     feed_type, category = resolved
+
+    if feed_type == 'recently_featured' and category is None:
+        featured = _frontpage_feed()
+        if featured is not None:
+            return featured
 
     entries = load_homepage_content()
     if category:

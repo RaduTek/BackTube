@@ -24,6 +24,17 @@ class Config:
     # music.youtube.com (WEB_REMIX). Override when YouTube starts rejecting them.
     innertube_web_version: str = os.getenv('BACKTUBE_INNERTUBE_WEB_VERSION', '2.20260911.01.00')
     innertube_music_version: str = os.getenv('BACKTUBE_INNERTUBE_MUSIC_VERSION', '1.20261206.14.00')
+    # Historical front page: each hour, show the youtube.com front page archived
+    # by the Wayback Machine at the same date and hour of the template year.
+    frontpage_scrape: bool = is_boolean_string(os.getenv('BACKTUBE_FRONTPAGE_SCRAPE', 'True'))
+    # Playlist sampled (deterministically per hour) when no capture is usable or
+    # scraping is off. Empty disables the fallback.
+    frontpage_playlist: str = os.getenv('BACKTUBE_FRONTPAGE_PLAYLIST', 'PLF5K1Hl3ddFE')
+    # How far either side of the target hour to look for a capture.
+    frontpage_window_hours: int = int(os.getenv('BACKTUBE_FRONTPAGE_WINDOW_HOURS', '12'))
+    # Seconds a request waits for a first-time fetch before serving the
+    # fallback; the fetch keeps going in the background and is stored.
+    frontpage_timeout: float = float(os.getenv('BACKTUBE_FRONTPAGE_TIMEOUT', '8'))
 
 
 config = Config()

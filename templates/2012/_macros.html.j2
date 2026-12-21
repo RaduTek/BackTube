@@ -330,3 +330,10 @@ yt.playerConfig = {{ player.player_config | tojson }};
 })();
 </script>
 {% endmacro %}
+
+{#- Archived front page videos may be gone from YouTube, which then serves a
+    120px "no thumbnail" placeholder (or an error). Swap in the thumbnail the
+    Wayback Machine archived instead. Emits attributes for an <img> tag. -#}
+{% macro archive_thumb_fallback(video) -%}
+{%- if video.archive_thumbnail_url %} data-archive-thumb="{{ video.archive_thumbnail_url }}" onerror="var a=this.getAttribute('data-archive-thumb');if(a){this.removeAttribute('data-archive-thumb');this.src=a;}" onload="var a=this.getAttribute('data-archive-thumb');if(a&amp;&amp;this.naturalWidth==120){this.removeAttribute('data-archive-thumb');this.src=a;}"{% endif -%}
+{%- endmacro %}

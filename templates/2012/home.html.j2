@@ -1,4 +1,35 @@
 {% extends "2012/_root.html.j2" %}
+{% import '2012/_macros.html.j2' as macros with context %}
+
+{% macro sidebar_video_list(videos, feature) %}
+<ul>
+    {% for video in videos %}
+    <li class="video-list-item">
+        <a href="{{ video.url }}&amp;feature={{ feature }}" class="video-list-item-link">
+            <span class="ux-thumb-wrap contains-addto">
+                <span class="video-thumb ux-thumb yt-thumb-default-120">
+                    <span class="yt-thumb-clip">
+                        <span class="yt-thumb-clip-inner">
+                            <img src="{{ video.thumbnail_url }}" alt="{{ video.title }}" width="120"{{ macros.archive_thumb_fallback(video) }}>
+                            <span class="vertical-align"></span>
+                        </span>
+                    </span>
+                </span>
+                {% if video.length_text %}<span class="video-time">{{ video.length_text }}</span>{% endif %}
+                {{ macros.watch_later_button(video) }}
+            </span>
+            <span dir="ltr" class="title" title="{{ video.title }}">{{ video.title | truncate(48, true, '...') }}</span>
+            {% if video.channel_name %}
+            <span class="stat">by <span class="yt-user-name" dir="ltr">{{ video.channel_name }}</span></span>
+            {% endif %}
+            {% if video.view_count %}
+            <span class="stat view-count"><span class="viewcount">{{ format_number(video.view_count) }} views</span></span>
+            {% endif %}
+        </a>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
 
 {% macro guide_item(data) %}
 <li class="guide-item-container ">
@@ -82,7 +113,20 @@
 
     <div class="guide-background"></div>
 
-    <div id="video-sidebar"></div>
+    <div id="video-sidebar">
+        {% if spotlight and spotlight['items'] %}
+        <h3 class="sidebar-module-header">Spotlight</h3>
+        <h2>{{ spotlight.title }}</h2>
+        {% if spotlight.description %}
+        <p class="sidebar-module-description">{{ spotlight.description }}</p>
+        {% endif %}
+        {{ sidebar_video_list(spotlight['items'], 'g-sptl') }}
+        {% endif %}
+        {% if featured %}
+        <h3>Featured</h3>
+        {{ sidebar_video_list(featured, 'g-feat') }}
+        {% endif %}
+    </div>
 
     <div id="feed">
         <div id="feed-system-youtube" class="individual-feed" data-loaded="true" data-feed-name="youtube" data-feed-type="system">
