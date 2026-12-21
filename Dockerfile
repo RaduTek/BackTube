@@ -7,11 +7,9 @@ ENV BACKTUBE_WORKERS=2
 ENV BACKTUBE_DEBUG=False
 ENV BACKTUBE_CACHE_DIR=/cache
 
-# ffmpeg for yt-dlp format merging
-RUN apk add --no-cache ffmpeg
-
-# deno runtime for yt-dlp
-COPY --from=denoland/deno:bin-2.9.3 /deno /usr/local/bin/deno
+# ffmpeg for yt-dlp format merging, deno as yt-dlp's JavaScript runtime
+# (Alpine's musl build: the official deno binaries need glibc)
+RUN apk add --no-cache ffmpeg deno
 
 WORKDIR /app
 
