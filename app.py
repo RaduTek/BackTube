@@ -6,7 +6,7 @@ from werkzeug.exceptions import HTTPException
 from config import config
 from pages import accounts, api, home, search, watch, channel, playlist, music_api, get_preferred_template
 from pages.backtube import backtube_pages
-from helpers import player, viewcount
+from helpers import cleanup, player, viewcount
 from helpers.formats import get_all_formatters
 from helpers.proxy import proxy_handler
 
@@ -22,6 +22,9 @@ app.jinja_env.autoescape = select_autoescape(
         'xml.j2',
     )
 )
+
+# one worker per cycle deletes expired / unknown cache files (helpers/cleanup.py)
+cleanup.start_scheduler()
 
 app.register_blueprint(backtube_pages)
 app.register_blueprint(api.bp)

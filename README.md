@@ -99,10 +99,28 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_FRONTPAGE_TIMEOUT` | `8` | Seconds to wait for a first-time front page fetch before using the fallback |
 | `BACKTUBE_INNERTUBE_WEB_VERSION` | `2.20260911.01.00` | InnerTube client version for www.youtube.com |
 | `BACKTUBE_INNERTUBE_MUSIC_VERSION` | `1.20261206.14.00` | InnerTube client version for music.youtube.com |
+| `BACKTUBE_MEDIA_RETENTION_DAYS` | `30` | Days after its last view (or download) that a cached video is deleted; `0` disables media cleanup |
+| `BACKTUBE_PROXY_RETENTION_DAYS` | `30` | Days after it was fetched that a proxied response is deleted; `0` disables proxy cleanup |
+| `BACKTUBE_CLEANUP_INTERVAL_HOURS` | `6` | Hours between background cache cleanups; `0` disables the background run |
+| `BACKTUBE_CLEANUP_GRACE_HOURS` | `6` | Minimum age of a file the database doesn't know about before cleanup deletes it |
 | `BACKTUBE_DEBUG_DUMP_RESPONSES` | `False` | Save raw API responses as JSON under `<cache>/debug_dump` |
 
 The Docker image also reads `BACKTUBE_BIND`, `BACKTUBE_PORT` and
 `BACKTUBE_WORKERS` for gunicorn.
+
+### Cache cleanup
+
+One worker cleans the cache every `BACKTUBE_CLEANUP_INTERVAL_HOURS`. Downloaded
+media expires `BACKTUBE_MEDIA_RETENTION_DAYS` after the video was last viewed, unless
+its `media` document has `keep: true`; the document itself stays, so view counts
+and format data survive. Files the database doesn't list (leftover partial
+downloads, folders with no document) and proxied responses older than
+`BACKTUBE_PROXY_RETENTION_DAYS` are deleted too. To run it by hand:
+
+```sh
+python -m helpers.cleanup --dry-run   # report only
+python -m helpers.cleanup
+```
 
 ## Tests
 

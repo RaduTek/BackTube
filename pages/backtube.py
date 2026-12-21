@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 from flask import Blueprint, render_template, request
 
 from config import config
+from helpers import cleanup
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
 from helpers.store import views as views_store
@@ -125,6 +126,7 @@ def stats_page():
             'disk_size': _media_dir_size(),
         },
         top=views_store.top_videos('week', limit=5),
+        last_cleanup=cleanup.last_run(),
     )
 
 

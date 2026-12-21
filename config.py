@@ -38,6 +38,18 @@ class Config:
     # Seconds a request waits for a first-time fetch before serving the
     # fallback; the fetch keeps going in the background and is stored.
     frontpage_timeout: float = float(os.getenv('BACKTUBE_FRONTPAGE_TIMEOUT', '8'))
+    # Cache cleanup (helpers/cleanup.py). Downloaded media expires this many days
+    # after its last view (or its download, if never viewed) unless its media doc
+    # has ``keep: true``; proxied responses expire this many days after they were
+    # fetched. 0 turns that half of the cleanup off.
+    media_retention_days: float = float(os.getenv('BACKTUBE_MEDIA_RETENTION_DAYS', '30'))
+    proxy_retention_days: float = float(os.getenv('BACKTUBE_PROXY_RETENTION_DAYS', '30'))
+    # How often one worker runs the cleanup; 0 disables the background run
+    # (``python -m helpers.cleanup`` still works).
+    cleanup_interval_hours: float = float(os.getenv('BACKTUBE_CLEANUP_INTERVAL_HOURS', '6'))
+    # Files the database does not know about are removed only once they are this
+    # old, so downloads and proxy writes still in progress are left alone.
+    cleanup_grace_hours: float = float(os.getenv('BACKTUBE_CLEANUP_GRACE_HOURS', '6'))
 
 
 config = Config()

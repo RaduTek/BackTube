@@ -194,7 +194,13 @@ def test_settings_page_renders():
 def test_stats_page_renders(media_file):
     with mock.patch.object(views_store, 'count_cached', return_value=1), \
          mock.patch.object(views_store, 'views_since', return_value=3), \
-         mock.patch.object(views_store, 'top_videos', return_value=[ROW]):
+         mock.patch.object(views_store, 'top_videos', return_value=[ROW]), \
+         mock.patch.object(backtube_pages.cleanup, 'last_run', return_value={
+             'at': NOW, 'report': {'media_expired': 4, 'bytes_freed': 3 * 1024 * 1024},
+         }):
         response = app.test_client().get('/backtube/stats')
     assert response.status_code == 200
-    assert '2.0 KB' in response.get_data(as_text=True)
+    body = response.get_data(as_text=True)
+    assert '2.0 KB' in body
+    assert 'Last cache cleanup 2026-12-21 15:00' in body
+    assert '4 expired' in body and '3.0 MB freed' in body
