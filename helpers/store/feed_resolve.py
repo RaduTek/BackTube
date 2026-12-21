@@ -17,6 +17,44 @@ from .db import get_collection, FEEDS_COLLECTION
 from logger import logger
 
 
+def _playlist_meta_from_feeditem(item: dict) -> dict:
+    """Display metadata to record on a playlist feed doc seen as an entry in another feed."""
+
+    return {
+        'title': item.get('title'),
+        'thumbnail_url': item.get('thumbnail_url'),
+        'owner_name': item.get('channel_name'),
+        'owner_url': item.get('channel_url'),
+        'owner_channel_id': item.get('channel_id'),
+        'video_count_text': item.get('video_count'),
+    }
+
+
+def to_feed_entry(item: dict) -> dict:
+    """Map a parsed ``FeedItem`` to a thin feed entry, the inverse of ``resolve_feeditems``.
+
+    Videos and channels are resolved from their own stores on read, so the caller
+    must ``merge_many`` them. A playlist has no store of its own: its display
+    metadata is upserted here onto its feed doc, and its count and preview videos
+    are kept on the entry.
+    """
+
+    entry = {'id': item.get('id', ''), 'type': item.get('type', 'unknown')}
+    if item.get('description_formatted'):
+        entry['description_formatted'] = item['description_formatted']
+    if item.get('type') == 'playlist':
+        entry['video_count'] = item.get('video_count', '')
+        entry['preview_video_ids'] = [
+            p.get('id') for p in item.get('playlist_items', []) if p.get('id')
+        ]
+        feed_store.upsert_meta(item.get('id', ''), 'playlist', _playlist_meta_from_feeditem(item))
+    return entry
+
+
+def to_feed_entries(items: Iterable[dict]) -> list[dict]:
+    return [to_feed_entry(item) for item in items]
+
+
 def _video_url(video_id: str, playlist_id: str | None = None, index: Any = None) -> str:
     if playlist_id and index:
         return f'/watch?v={video_id}&list={playlist_id}&index={index}'

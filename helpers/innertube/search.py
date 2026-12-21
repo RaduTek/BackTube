@@ -164,34 +164,6 @@ def apply_category_query(query: str, category: str | None = None) -> str:
 SEARCH_PAGE_SIZE = 20
 
 
-def _playlist_meta_from_feeditem(item: dict) -> dict:
-    """Display metadata to record on a playlist feed doc seen as a search entry."""
-
-    return {
-        'title': item.get('title'),
-        'thumbnail_url': item.get('thumbnail_url'),
-        'owner_name': item.get('channel_name'),
-        'owner_url': item.get('channel_url'),
-        'owner_channel_id': item.get('channel_id'),
-        'video_count_text': item.get('video_count'),
-    }
-
-
-def _search_entry(item: dict) -> dict:
-    """Map a parsed search ``FeedItem`` to a thin feed entry (+ metadata upserts)."""
-
-    entry = {'id': item.get('id', ''), 'type': item.get('type', 'unknown')}
-    if item.get('description_formatted'):
-        entry['description_formatted'] = item['description_formatted']
-    if item.get('type') == 'playlist':
-        entry['video_count'] = item.get('video_count', '')
-        entry['preview_video_ids'] = [
-            p.get('id') for p in item.get('playlist_items', []) if p.get('id')
-        ]
-        feed_store.upsert_meta(item.get('id', ''), 'playlist', _playlist_meta_from_feeditem(item))
-    return entry
-
-
 def _search_fetch_batch(search_query: str, search_params: str | None):
     def fetch(continuation_token):
         page = get_search_results_innertube(
@@ -207,7 +179,7 @@ def _search_fetch_batch(search_query: str, search_params: str | None):
         video_store.merge_many(entries, source='search')
         channel_store.merge_many(entries, source='search')
         return feed_store.Batch(
-            entries=[_search_entry(e) for e in entries],
+            entries=feed_resolve.to_feed_entries(entries),
             continuation_token=page.get('continuation_token') or None,
             total_entries=page.get('estimated_results'),
             meta={

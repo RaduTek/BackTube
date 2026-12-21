@@ -171,7 +171,7 @@ def _related_fetch_batch(video_id: str):
         page = get_watch_related_innertube(video_id, continuation_token or '')
         video_store.merge_many(page['related'], source='related')
         return feed_store.Batch(
-            entries=[{'id': e.get('id', ''), 'type': e.get('type', 'video')} for e in page['related']],
+            entries=feed_resolve.to_feed_entries(page['related']),
             continuation_token=page.get('related_token') or None,
         )
     return fetch
@@ -680,6 +680,9 @@ def parse_watch_related(response: dict) -> tuple[list[FeedItem], str]:
     suggestions: list[FeedItem] = []
     for item in items:
         if entry := parse_innertube_search_item(item):
+            # Mixes aren't supported yet: they have no playlist page to link to.
+            if entry['type'] == 'playlist' and links.is_mix_playlist(entry['id']):
+                continue
             if entry['type'] == 'video':
                 _parse_related_video_metadata(item, entry)
             suggestions.append(entry)
@@ -922,7 +925,7 @@ def get_watch_data(video_id: str, nocache: bool = False) -> WatchPageData:
     feed_store.seed(
         _related_feed_id(video_id),
         'related',
-        [{'id': e.get('id', ''), 'type': e.get('type', 'video')} for e in related_data['related']],
+        feed_resolve.to_feed_entries(related_data['related']),
         continuation_token=related_data.get('related_token') or None,
     )
     feed_store.seed(

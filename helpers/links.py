@@ -35,3 +35,10 @@ def user_url(user_id: str) -> str:
         return ''
     
     return f'/user/{user_id}'
+
+
+def is_mix_playlist(playlist_id: str) -> bool:
+    """YouTube Mixes (auto-generated radio queues, ``RD…`` ids) have no playlist
+    page. ``RDCLAK…`` ids are YouTube Music album playlists, which do."""
+
+    return playlist_id.startswith('RD') and not playlist_id.startswith('RDCLAK')
