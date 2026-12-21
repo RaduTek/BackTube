@@ -39,7 +39,7 @@
         </td>
         <td>
             {%- for file in video.qualities %}
-            <span class="bt-quality" title="{{ file.type }}">{{ file.quality }} &middot; {{ file.size | bt_bytes }}</span>
+            <span class="bt-quality" title="{{ file.type }}"><a href="/get_video?v={{ video.video_id | urlencode }}&amp;q={{ file.quality | urlencode }}">{{ file.quality }}</a> &middot; {{ file.size | bt_bytes }}</span>
             {%- endfor %}
         </td>
         <td class="bt-num">{{ '{:,}'.format(video.views or 0) }}</td>
