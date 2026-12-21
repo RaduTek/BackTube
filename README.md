@@ -1,0 +1,112 @@
+# BackTube
+
+BackTube is a self-hosted YouTube front end that serves today's YouTube content through a flexible and extensible template system, allowing multiple versions of the old YouTube website to be served from a single server. Currently, only the 2012 layout is implemented. 
+
+![The 2012 front page served by BackTube](docs/screenshots/frontpage-2012.png)
+
+## What it does
+
+- **2012 web interface**: home page, search results, watch pages, comments,
+  channels and playlists, rendered with 2012-era templates and assets. Data
+  comes from YouTube's InnerTube API.
+- **Historical front page**: each hour, the home page shows the youtube.com
+  front page that the Wayback Machine archived on the same date and hour of
+  2012. When no capture is usable, it samples videos from a fallback playlist.
+- **Video playback**: videos are downloaded with yt-dlp, cached on disk and
+  played in the HTML5 player.
+- **Legacy GData v2 API**: Atom XML feeds under `/feeds/api/...` (videos,
+  search, related, comments, standard feeds, playlists, channels and user
+  uploads) for old apps and devices. A GData-style YouTube Music API lives under
+  `/feeds/api/music/...`.
+- **Dashboard**: `/backtube` shows local view counts, the most-watched videos
+  and the videos cached on disk.
+
+## Running with Docker
+
+The included `docker-compose.yml` starts BackTube and a MongoDB instance:
+
+```sh
+docker compose up -d --build
+```
+
+Then open <http://localhost:5000>.
+
+Downloaded media is kept in the `cache` volume and the database in the
+`mongo_data` volume. To use a different host port or number of workers, set
+them in the environment or in a `.env` file next to `docker-compose.yml`:
+
+```sh
+BACKTUBE_PORT=8080 BACKTUBE_WORKERS=4 docker compose up -d
+```
+
+## Running standalone
+
+You need:
+
+- Python 3.14 or newer
+- MongoDB, reachable at `mongodb://localhost:27017` by default
+- [Deno](https://deno.com), which yt-dlp uses to solve YouTube's JavaScript
+  challenges
+- [ffmpeg](https://ffmpeg.org), which yt-dlp uses to merge separate video and
+  audio streams
+
+If you don't have MongoDB installed, you can start it in a container:
+
+```sh
+docker run -d --name backtube-mongo -p 27017:27017 mongo:7
+```
+
+Install the dependencies:
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Start the development server:
+
+```sh
+flask --app app run --host 0.0.0.0
+```
+
+Or run it with gunicorn, as the Docker image does:
+
+```sh
+gunicorn --bind 0.0.0.0:5000 --workers 2 app:app
+```
+
+Then open <http://localhost:5000>. Cached media is stored in `./cache` unless
+`BACKTUBE_CACHE_DIR` says otherwise.
+
+## Configuration
+
+BackTube is configured through environment variables (see `config.py`). The
+Flask CLI also reads them from a `.env` file.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `BACKTUBE_MONGO_URI` | `mongodb://localhost:27017` | MongoDB connection string |
+| `BACKTUBE_MONGO_DB` | `backtube` | MongoDB database name |
+| `BACKTUBE_CACHE_DIR` | `cache` | Directory for downloaded media and cached files |
+| `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
+| `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
+| `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com` | Hosts the proxy may fetch from |
+| `BACKTUBE_FRONTPAGE_SCRAPE` | `True` | Show archived 2012 front pages from the Wayback Machine |
+| `BACKTUBE_FRONTPAGE_PLAYLIST` | `PLF5K1Hl3ddFE` | Fallback playlist for the front page; empty disables it |
+| `BACKTUBE_FRONTPAGE_API_PLAYLIST` | `True` | Serve the API `recently_featured` feed from the fallback playlist only |
+| `BACKTUBE_FRONTPAGE_WINDOW_HOURS` | `12` | Hours either side of the target time to search for a capture |
+| `BACKTUBE_FRONTPAGE_TIMEOUT` | `8` | Seconds to wait for a first-time front page fetch before using the fallback |
+| `BACKTUBE_INNERTUBE_WEB_VERSION` | `2.20260911.01.00` | InnerTube client version for www.youtube.com |
+| `BACKTUBE_INNERTUBE_MUSIC_VERSION` | `1.20261206.14.00` | InnerTube client version for music.youtube.com |
+| `BACKTUBE_DEBUG_DUMP_RESPONSES` | `False` | Save raw API responses as JSON under `<cache>/debug_dump` |
+
+The Docker image also reads `BACKTUBE_BIND`, `BACKTUBE_PORT` and
+`BACKTUBE_WORKERS` for gunicorn.
+
+## Tests
+
+```sh
+pip install pytest
+pytest
+```
