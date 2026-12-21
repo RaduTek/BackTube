@@ -1,0 +1,17 @@
+.git
+.venv
+venv
+.vscode
+.env
+cache
+data
+docs
+tests
+.pytest_cache
+**/__pycache__
+**/*.pyc
+*.mp4
+README.md
+docker-compose.yml
+Dockerfile
+.dockerignore
