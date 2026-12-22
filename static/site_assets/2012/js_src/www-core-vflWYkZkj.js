@@ -8777,12 +8777,26 @@
         }
         return referrer;
     };
+    // backtube: every method the 2010 and 2011 Flash players offer to the page. 2010 lacks some.
+    var backtube$legacyFlashApi = (
+        "addCueRange addEventListener clearVideo cuePlaylist cueVideoByFlashvars cueVideoById " +
+        "cueVideoByUrl destroy getAvailableQualityLevels getClickToPlayButton getCurrentTime " +
+        "getDebugText getDuration getPlaybackQuality getPlayerState getPlaylist getPlaylistIndex " +
+        "getVideoBytesLoaded getVideoBytesTotal getVideoEmbedCode getVideoStartBytes getVideoUrl " +
+        "getVolume hideNextButton hideVideoInfo isMuted loadPlaylist loadVideoByFlashvars " +
+        "loadVideoById loadVideoByUrl mute nextVideo onPrerollReady pauseVideo playVideo playVideoAt " +
+        "previousVideo removeCueRange seekTo setLoop setPlaybackQuality setShuffle setSize setVolume " +
+        "showNextButton showVideoInfo startAutoHideControls stopAutoHideControls stopVideo unMute"
+    ).split(" ");
     var ytPlayerOnYouTubePlayerReady = function (playerId) {
         var playerRef = yt$player$playerReferences_[playerId];
         var player = goog$dom$getFirstElementChild(goog$dom$getElement(playerRef.target));
-        var playerId = player.getApiInterface();
-        goog$array$forEach(playerId, function (method) {
-            playerRef.api[method] = goog$bind(player[method], player);
+        // backtube: the 2010 and 2011 Flash players have no getApiInterface().
+        var methods = player.getApiInterface ? player.getApiInterface() : backtube$legacyFlashApi;
+        goog$array$forEach(methods, function (method) {
+            if (player[method]) {
+                playerRef.api[method] = goog$bind(player[method], player);
+            }
         });
         playerRef.api.nativeAddEventListener = goog$bind(playerRef.api.addEventListener, player);
         for (var eventName in playerRef.api.subscribedEvents) {

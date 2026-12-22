@@ -86,6 +86,15 @@ def test_stylesheets_are_served(name):
     assert _get(f'/site_assets/2011/{name}').status_code == 200
 
 
+@pytest.mark.parametrize('layout', ['2011', '2012'])
+def test_layouts_load_the_patched_core_script(layout):
+    url = '/site_assets/2012/js_src/www-core-vflWYkZkj.js'
+    source, _, _ = app.jinja_env.loader.get_source(app.jinja_env, f'{layout}/_root.html.j2')
+    assert f'src="{url}"' in source
+    # See docs/core-script-patches.md
+    assert b'backtube$legacyFlashApi' in _get(url).data
+
+
 def test_search_snippets_keep_only_highlights():
     snippet = app.jinja_env.get_template('2011/_macros.html.j2').module.snippet
     assert snippet('a <strong>b</strong> <script>') == 'a <strong>b</strong> &lt;script&gt;'

@@ -174,6 +174,12 @@ FFDEC="java -jar /path/to/ffdec.jar" tools/flash_player/build.sh 2012
 [docs/flash-player-patches.md](docs/flash-player-patches.md) explains each patch and
 how to patch other player versions.
 
+### YouTube's page script
+
+Both layouts use a readable copy of YouTube's 2012 core script,
+`static/site_assets/2012/js_src/www-core-vflWYkZkj.js`, with a few changes.
+[docs/core-script-patches.md](docs/core-script-patches.md) lists them.
+
 ## Tests
 
 ```sh

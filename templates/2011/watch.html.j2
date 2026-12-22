@@ -12,6 +12,9 @@
        #watch-video and #content. */
     #page.watch-wide #watch-player { width: 854px; height: 510px; margin: 0 auto; }
     #page.watch-wide #watch-sidebar { margin-top: 0; padding-top: 10px; }
+    /* Ruffle puts its own element in place of <embed> or <object>, which YouTube's
+       stylesheet stretches to fill the player. */
+    #watch-player ruffle-embed, #watch-player ruffle-object { width: 100% !important; height: 100% !important; }
 </style>
 {% endblock %}
 
