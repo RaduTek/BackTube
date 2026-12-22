@@ -96,6 +96,41 @@ def _home_2011():
     )
 
 
+def _fallback_modules(videos: list[dict]) -> list[dict]:
+    """Lay a flat video list out in the modules of 2009 and 2010."""
+
+    popular = []
+    for category in get_homepage_categories():
+        for video in get_homepage_videos(category['feed_id'], limit=1):
+            popular.append({**video, 'category': category['display_name']})
+    modules = [
+        {'title': 'Videos Being Watched Now', 'view': 'bigthumb', 'videos': videos[:4]},
+        {'title': 'Featured Videos', 'view': 'grid', 'videos': videos[4:12]},
+        {'title': 'Most Popular', 'view': 'compressed', 'videos': popular},
+    ]
+    return [module for module in modules if module['videos']]
+
+
+def _home_2009():
+    """Render the 2009 or 2010 version of the home page"""
+
+    frontpage = _current_frontpage()
+    if any(video.get('section') for video in frontpage['videos']):
+        modules = _group_by_section(frontpage['videos'], 'Featured Videos')
+        for module in modules:
+            module['view'] = module['videos'][0].get('module_view') or 'grid'
+    else:
+        modules = _fallback_modules(frontpage['videos'])
+
+    return render_template(
+        get_preferred_template('home'),
+        homepage=True,
+        modules=modules,
+        spotlight=frontpage['spotlight'],
+        side_modules=_group_by_section(frontpage['featured'], 'Featured Videos'),
+    )
+
+
 def home_page():
     """Home page handler"""
 
@@ -104,6 +139,8 @@ def home_page():
             return _home_2012()
         case '2011':
             return _home_2011()
+        case '2009' | '2010':
+            return _home_2009()
         case _:
             return "No available template"
 

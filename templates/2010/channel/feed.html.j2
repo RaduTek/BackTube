@@ -1,0 +1,31 @@
+{% extends "2010/channel/_root.html.j2" %}
+
+{% block channel_body %}
+<div class="scrollbox-wrapper inner-box-colors">
+    <div class="playnav-playlist-header"><div class="sorters">
+        {% for feed in activity_feeds %}
+        {% if loop.index0 == selected_feed %}<strong>{{ feed.title }}</strong>{% else %}<a href="{{ base_url }}/feed?filter={{ loop.index }}">{{ feed.title }}</a>{% endif %}{% if not loop.last %} | {% endif %}
+        {% endfor %}
+    </div></div>
+    <div class="scrollbox-separator"><div class="outer-box-bg-as-border"></div></div>
+    <table id="feed_table" width="100%"><tbody>
+        {% for item in (activity_feeds[selected_feed] or {}).get('items', []) %}
+        <tr><td style="padding: 8px 5px;" class="outer-box-bg-as-border">
+            <div class="feed_title">{{ channel.channel_name }} {{ 'uploaded a new video' if item.type == 'video' else 'posted' }} <span class="timestamp">{% if m.published(item) %}({{ m.published(item) }}){% endif %}</span></div>
+            <div class="centerpiece" style="overflow: hidden;">
+                {% if item.type == 'video' %}
+                <div class="floatL" style="margin-right: 10px;"><a href="{{ item.url }}" class="ux-thumb-wrap contains-addto">{{ m.thumb_contents(item, 96) }}</a></div>
+                <a href="{{ item.url }}" class="playnav-item-title" dir="ltr">{{ item.title }}</a>
+                <div class="smallText">{{ m.view_count(item) }}</div>
+                {% if item.description %}<div class="channel-description" dir="ltr">{{ format_string_limit_words(item.description, 30) }}</div>{% endif %}
+                {% else %}
+                <div class="channel-description" dir="ltr">{{ m.multiline(item.description) }}</div>
+                {% endif %}
+            </div>
+        </td></tr>
+        {% else %}
+        <tr><td>No activity yet.</td></tr>
+        {% endfor %}
+    </tbody></table>
+</div>
+{% endblock %}

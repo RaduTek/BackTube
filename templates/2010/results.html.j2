@@ -1,0 +1,102 @@
+{% extends "2010/_root.html.j2" %}
+
+{% block title %}YouTube - {{ search_query }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* The toolbelt opened with a script that measured it. */
+    #toolbelt-top { height: auto; }
+    #toolbelt-top.hid { display: none; }
+    #toolbelt-container { padding: 5px 0; }
+    #toolbelt-top .search-option-selected { color: #000; }
+</style>
+{% endblock %}
+
+{% macro byline(item) -%}
+<span class="video-username">by <a href="{{ item.channel_url }}">{{ item.channel_name }}</a></span>
+{%- endmacro %}
+
+{% block content %}
+<div id="search-section-header">
+    <div id="search-option-expander" class="floatL{{ ' collapsed' if not search_filters_active }}">
+        <button class="master-sprite search-option-expander-icon" onclick="return toggleSearchOptions();"></button>
+        <a href="#" onclick="return toggleSearchOptions();">Search options</a>
+    </div>
+    <div id="search-num-results" class="name"><span dir="ltr" class="search-query">“{{ search_query }}”</span> results <strong>{{ (pager.current - 1) * 20 + 1 }} - {{ (pager.current - 1) * 20 + (search_results['entries'] | length) }}</strong> of about <strong>{{ format_number(search_results['estimated_results']) }}</strong></div>
+    <div class="clear"></div>
+    <div id="toolbelt-top"{% if not search_filters_active %} class="hid"{% endif %}><div id="toolbelt-container">
+        {% for group in search_filter_groups %}
+        <div class="search-option-box{{ ' search-option-box-first' if loop.first }}">
+            <div class="search-option-label">{{ group.label }}:</div>
+            {% for option in group.options %}
+            <div class="search-option">{% if option.selected %}<span class="search-option-selected">{{ option.label }}</span>{% else %}<a href="{{ option.url }}">{{ option.label }}</a>{% endif %}</div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+        <div class="clear"></div>
+    </div></div>
+</div>
+
+<div id="search-base-div">
+    <div id="results-main-content" class="new-snippets"><div id="video_grid" class="list-view show-result-types">
+        {% for item in search_results['entries'] %}
+        {% if item.type == 'video' %}
+        <div class="video-cell"><div class="video-entry">
+            {{ m.thumb_link(item, item.url) }}
+            <div class="video-main-content">
+                <div dir="ltr" class="video-title video-title-results"><div class="video-long-title"><a href="{{ item.url }}" title="{{ item.title }}">{{ item.title }}</a></div></div>
+                <div class="video-description" dir="ltr">{{ m.snippet(item.description_formatted or item.description) }}</div>
+                <div class="result-facets">
+                    {{ byline(item) }}
+                    {% if item.published_text %}<span class="metadata-separator">|</span> <span class="video-date-added">{{ item.published_text }}</span>{% endif %}
+                    {% if item.viewcount_text %}<span class="metadata-separator">|</span> <span class="video-view-count">{{ item.viewcount_text }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="video-clear-list-left"></div>
+        </div></div>
+        {% elif item.type == 'playlist' %}
+        <div class="playlist-cell"><div class="playlist-entry">
+            <a href="{{ item.url }}" class="video-thumb ux-thumb-128">{{ m.thumb_image('', 128, (item.playlist_items or [item])[0].thumbnail_url, item.title) }}</a>
+            <div class="playlist-main-content video-main-content">
+                <div class="playlist-title"><div class="playlist-long-title" dir="ltr"><a href="{{ item.url }}" title="{{ item.title }}">{{ item.title }}</a> <span class="yt-badge-std">PLAYLIST</span></div></div>
+                {% if item.playlist_items %}
+                <div class="playlist-videos"><ul>
+                    {% for video in item.playlist_items if video.title %}
+                    <li class="playlist-video" dir="ltr"><a href="{{ video.url }}">{{ video.title }}</a>{% if video.length_text %} <span class="playlist-video-duration">({{ video.length_text }})</span>{% endif %}</li>
+                    {% endfor %}
+                </ul></div>
+                {% endif %}
+                <div class="result-facets">{% if item.channel_name %}{{ byline(item) }} <span class="metadata-separator">|</span>{% endif %} <span class="playlist-video-count">{{ item.video_count }}</span></div>
+            </div>
+            <div class="video-clear-list-left"></div>
+        </div></div>
+        {% elif item.type == 'channel' %}
+        <div class="channel-cell"><div class="channel-entry">
+            <div class="user-thumb-xlarge"><div><a href="{{ item.channel_url }}"><img src="{{ profile_image_url(item.thumbnail_url) }}" alt="{{ item.title }}"></a></div></div>
+            <div class="channel-main-content video-main-content">
+                <div class="channel-title"><div class="channel-long-title" dir="ltr"><a href="{{ item.channel_url }}" title="{{ item.title }}">{{ item.title }}</a> <span class="yt-badge-std">CHANNEL</span></div></div>
+                {% if item.description %}<div class="channel-description" dir="ltr">{{ m.snippet(item.description_formatted or item.description) }}</div>{% endif %}
+                <div class="result-facets"><span class="channel-video-count">{{ item.video_count }}</span></div>
+            </div>
+            <div class="video-clear-list-left"></div>
+        </div></div>
+        {% endif %}
+        {% else %}
+        <p>No videos found for “{{ search_query }}”.</p>
+        {% endfor %}
+    </div></div>
+</div>
+<div id="search-footer-box" class="searchFooterBox">{{ m.create_pager(pager) }}</div>
+{% endblock %}
+
+{% block body_js %}
+<script>
+function toggleSearchOptions() {
+    var options = document.getElementById('toolbelt-top');
+    var hidden = options.className == 'hid';
+    options.className = hidden ? '' : 'hid';
+    document.getElementById('search-option-expander').className = hidden ? 'floatL' : 'floatL collapsed';
+    return false;
+}
+</script>
+{% endblock %}

@@ -10,6 +10,8 @@
 | --- | --- |
 | **2012** (default) | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
 | **Mid-2011** | The same pages in the style of mid-2011, including the old channel design and home page |
+| **2010** | The pages of late 2010, with the playlist bar at the bottom of the watch page |
+| **2009** | The pages of December 2009: star ratings, and playlists in a panel beside the video |
 
 - **Switch in the browser**: open `/backtube`, browse the screenshots and pick a
   version. There is nothing to restart or configure on the server.
@@ -176,7 +178,7 @@ how to patch other player versions.
 
 ### YouTube's page script
 
-Both layouts use a readable copy of YouTube's 2012 core script,
+All layouts use a readable copy of YouTube's 2012 core script,
 `static/site_assets/2012/js_src/www-core-vflWYkZkj.js`, with a few changes.
 [docs/core-script-patches.md](docs/core-script-patches.md) lists them.
 

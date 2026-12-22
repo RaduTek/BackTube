@@ -1,0 +1,90 @@
+{% extends "2009/_root.html.j2" %}
+
+{% block title %}YouTube - {{ search_query }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Keeps the last menu inside the page. */
+    #search-options-container .yt-menulink-menu { left: auto; right: 0; }
+    #results-main-content .playlist-main-content { width: 440px; }
+    #results-main-content .list-view .channel-main-content { width: 440px; }
+    #results-main-content .channel-description { height: auto; max-height: 48px; overflow: hidden; }
+</style>
+{% endblock %}
+
+{% macro byline(item) -%}
+{% if item.channel_name %}<span class="video-username"><a class="hLink" href="{{ item.channel_url }}">{{ item.channel_name }}</a></span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+{% set type_group = search_filter_groups | selectattr('label', 'in', ['Type', 'Result type']) | first %}
+<div id="search-section-header">
+    <div class="name"><span class="search-query" dir="ltr">“{{ search_query }}”</span> results <strong>{{ (pager.current - 1) * 20 + 1 }} - {{ (pager.current - 1) * 20 + (search_results['entries'] | length) }}</strong> of about <strong>{{ format_number(search_results['estimated_results']) }}</strong></div>
+    <div class="clear"></div>
+</div>
+<table id="search-options-container" cellpadding="0" cellspacing="0"><tr>
+    <td class="search-main-tabs">
+        {% for option in (type_group.options if type_group else []) %}
+        <span class="{{ 'search-type-selected' if option.selected else 'search-type-not-selected' }}">{% if option.selected %}{{ option.label }}{% else %}<a href="{{ option.url }}">{{ option.label }}</a>{% endif %}</span>
+        {% endfor %}
+    </td>
+    <td class="search-sort" align="right">
+        {% for group in search_filter_groups if group != type_group %}
+        {% set selected = group.options | selectattr('selected') | first or group.options[0] %}
+        <span class="sort-by"><span class="sort-by-title">{{ group.label }}:</span>
+            <span class="yt-menulink"><a class="yt-menulink-btn yt-button" href="#" onclick="return false;">{{ selected.label }}</a><a class="yt-menulink-arr" href="#" onclick="return false;"></a><ul class="yt-menulink-menu">
+                {%- for option in group.options %}<li><a href="{{ option.url }}">{{ option.label }}</a></li>{% endfor -%}
+            </ul></span></span>
+        {% endfor %}
+    </td>
+</tr></table>
+
+<div id="results-main-content"><div id="video_grid" class="list-view">
+    {% for item in search_results['entries'] %}
+    {% if item.type == 'video' %}
+    <div class="video-cell"><div class="video-entry">
+        {{ m.thumb_link(item, item.url) }}
+        <div class="video-main-content">
+            <div class="video-title video-title-results"><div class="video-long-title" dir="ltr"><a href="{{ item.url }}" title="{{ item.title }}">{{ item.title }}</a></div></div>
+            <div class="video-description" dir="ltr">{{ m.snippet(item.description_formatted or item.description) }}</div>
+            <div class="video-facets">
+                {% if item.published_text %}<span class="video-date-added">{{ item.published_text }}</span>{% endif %}
+                {% if item.viewcount_text %}<span class="video-view-count">{{ item.viewcount_text }}</span>{% endif %}
+                {{ byline(item) }}
+            </div>
+        </div>
+        <div class="video-clear-list-left"></div>
+    </div></div>
+    {% elif item.type == 'playlist' %}
+    <div class="playlist-cell"><div class="playlist-entry">
+        <a href="{{ item.url }}" class="video-thumb-120">{{ m.thumb_image('', 120, (item.playlist_items or [item])[0].thumbnail_url, item.title) }}</a>
+        <div class="playlist-main-content video-main-content">
+            <div class="playlist-title"><div class="playlist-long-title" dir="ltr"><a href="{{ item.url }}" title="{{ item.title }}">{{ item.title }}</a></div></div>
+            {% if item.playlist_items %}
+            <div class="playlist-videos"><ul>
+                {% for video in item.playlist_items if video.title %}
+                <li class="playlist-video" dir="ltr"><a href="{{ video.url }}">{{ video.title }}</a>{% if video.length_text %} <span class="playlist-video-duration">({{ video.length_text }})</span>{% endif %}</li>
+                {% endfor %}
+            </ul></div>
+            {% endif %}
+            <div class="playlist-facets"><strong>Playlist:</strong> <span>{{ item.video_count }}</span> {{ byline(item) }}</div>
+        </div>
+        <div class="video-clear-list-left"></div>
+    </div></div>
+    {% elif item.type == 'channel' %}
+    <div class="channel-cell"><div class="channel-entry">
+        <div class="user-thumb-xlarge"><div><a href="{{ item.channel_url }}"><img src="{{ profile_image_url(item.thumbnail_url) }}" alt="{{ item.title }}"></a></div></div>
+        <div class="channel-main-content video-main-content">
+            <div class="channel-title"><div class="channel-long-title" dir="ltr"><a href="{{ item.channel_url }}" title="{{ item.title }}">{{ item.title }}</a></div></div>
+            {% if item.description %}<div class="channel-description" dir="ltr">{{ m.snippet(item.description_formatted or item.description) }}</div>{% endif %}
+            <div class="channel-facets"><strong>Channel:</strong> <span>{{ item.video_count }}</span></div>
+        </div>
+        <div class="video-clear-list-left"></div>
+    </div></div>
+    {% endif %}
+    {% else %}
+    <p>No videos found for “{{ search_query }}”.</p>
+    {% endfor %}
+</div></div>
+<div class="searchFooterBox">{{ m.create_pager(pager) }}</div>
+{% endblock %}

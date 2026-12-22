@@ -18,6 +18,8 @@ class Flags(TypedDict):
 # Layouts the user can choose from, by preferred_version value.
 # Each needs a 460x322 screenshot in static/site_assets/backtube/versions/<value>.jpg.
 LAYOUTS = {
+    '2009': '2009',
+    '2010': '2010',
     '2011': 'Mid-2011',
     '2012': '2012',
 }

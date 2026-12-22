@@ -13,6 +13,10 @@ layout (``.context-data-item`` cards) rolled out late in the year.
 2011 used titled modules (``.top-videos-module`` and friends) until the guide
 layout replaced them in December. Module videos carry their title in
 ``section`` so the template can rebuild the page.
+
+2009 and 2010 used titled modules too (``#feedmodule-*``), each with its own way
+of showing videos, kept in ``module_view``. Until mid-2009 there were only two
+lists, the promoted and the featured videos.
 """
 
 from __future__ import annotations
@@ -275,8 +279,18 @@ def parse_2012(html: str, capture: datetime) -> ParsedFrontpage:
 
 # --- 2011 module layout (#homepage-main-content + #homepage-side-content) ----
 
-def _module_video(link: Tag, item: Tag, capture: datetime, section: str) -> dict[str, Any] | None:
-    video_id = watch_id_from_url(str(link.get('href', '')))
+def _thumbnail_video_id(item: Tag) -> str:
+    for image in item.find_all('img'):
+        for attribute in ('src', 'thumb', 'data-thumb'):
+            match = re.search(r'/vi/([\w-]{11})/', str(image.get(attribute) or ''))
+            if match:
+                return match.group(1)
+    return ''
+
+
+def _module_video(link: Tag, item: Tag, capture: datetime, section: str, **found: Any) -> dict[str, Any] | None:
+    # Promoted videos link to an ad redirect: only their thumbnail has the id.
+    video_id = watch_id_from_url(str(link.get('href', ''))) or _thumbnail_video_id(item)
     title = clean_str(str(link.get('title') or '') or link.get_text())
     if not video_id or not title:
         return None
@@ -287,24 +301,22 @@ def _module_video(link: Tag, item: Tag, capture: datetime, section: str) -> dict
         '',
     )
     channel_name = clean_str(user.get_text()) if user else byline[3:]
-    video_time = item.find('span', class_='video-time')
+    video_time = item.find(class_='video-time')
     view_count = item.select_one('.video-view-count, .view-count')
     # Rentals show their price in place of the view count.
     views = clean_str(view_count.get_text()) if view_count else ''
     time_created = item.find('span', class_='video-date-added')
     description = item.find('div', class_='video-description')
-    return _video(
-        video_id,
-        title,
-        capture,
-        channel_name=channel_name,
-        channel_url=(str(user.get('href', '')) if user else '') or (f'/user/{channel_name}' if channel_name else ''),
-        length_text=clean_str(video_time.get_text()) if video_time else '',
-        view_count=parse_number(views) or None if 'view' in views else None,
-        time_text=time_created.get_text() if time_created else '',
-        description=clean_str(description.get_text()) if description else '',
-        section=section,
-    )
+    fields = {
+        'channel_name': channel_name,
+        'channel_url': (str(user.get('href', '')) if user else '') or (f'/user/{channel_name}' if channel_name else ''),
+        'length_text': clean_str(video_time.get_text()) if video_time else '',
+        'view_count': parse_number(views) or None if 'view' in views else None,
+        'time_text': time_created.get_text() if time_created else '',
+        'description': clean_str(description.get_text()) if description else '',
+        'section': section,
+    }
+    return _video(video_id, title, capture, **{**fields, **found})
 
 
 def _module_list_video(li: Tag, capture: datetime, section: str) -> dict[str, Any] | None:
@@ -343,7 +355,7 @@ def _module_sidebar(soup: BeautifulSoup, capture: datetime) -> tuple[dict | None
     spotlight: dict[str, Any] | None = None
     featured: list[dict[str, Any]] = []
     for block in soup.select('.homepage-side-block'):
-        header = block.find(class_='module-title')
+        header = block.find(class_='module-title') or block.find('h2')
         section = clean_str(header.get_text()) if header else ''
         items = [
             video
@@ -352,7 +364,7 @@ def _module_sidebar(soup: BeautifulSoup, capture: datetime) -> tuple[dict | None
         ]
         if not items:
             continue
-        if section == 'Spotlight':
+        if section in ('Spotlight', 'Spotlight Videos'):
             title = block.find('h3')
             description = block.find(class_='guest-editor-comment')
             spotlight = {
@@ -379,7 +391,97 @@ def parse_2011(html: str, capture: datetime) -> ParsedFrontpage:
     )
 
 
+# --- 2009 and 2010 module layout (#feedmodule-* in #homepage-main-content) ----
+
+def _singleform_video(item: Tag, capture: datetime, section: str) -> dict[str, Any] | None:
+    """A video of the "bigthumb" and "compressed" modules: the facts below the
+    title are plain lines without classes."""
+
+    link = item.select_one('.video-title a')
+    if not isinstance(link, Tag):
+        return None
+    user = item.select_one('nobr a')
+    video_time = item.find(class_='video-time')
+    views = next(
+        (text for text in (clean_str(div.get_text()) for div in item.select('.feedmodule-singleform-info div'))
+         if re.fullmatch(r'[\d,.]+ views?', text)),
+        '',
+    )
+    return _module_video(link, item, capture, section, **{
+        'channel_name': clean_str(user.get_text()) if user else '',
+        'channel_url': str(user.get('href', '')) if user else '',
+        'length_text': clean_str(video_time.get_text()) if video_time else '',
+        'view_count': parse_number(views) or None,
+    })
+
+
+def _feedmodule_videos(soup: BeautifulSoup, capture: datetime) -> list[dict[str, Any]]:
+    main = soup.find(id='homepage-main-content')
+    if not isinstance(main, Tag):
+        return []
+
+    videos: list[dict[str, Any]] = []
+    section = ''
+    for el in main.select(
+        '.fm2-titleText, .homepage-block-heading, #hpVideoListHead,'
+        ' .video-entry, .feeditem-bigthumb, .feeditem-compressed'
+    ):
+        classes = el.get('class') or []
+        if 'video-entry' in classes:
+            link = el.select_one('.video-long-title a, .video-short-title a')
+            video = _module_video(link, el, capture, section) if link else None
+            view = 'list' if el.find_parent(id='homepage-video-list') else 'grid'
+        elif 'feeditem-bigthumb' in classes or 'feeditem-compressed' in classes:
+            video = _singleform_video(el, capture, section)
+            view = 'bigthumb' if 'feeditem-bigthumb' in classes else 'compressed'
+            title = el.select_one('.feeditem-compressed-category-title')
+            category = clean_str(title.get_text()) if title else ''
+            if video and category:
+                video['category'] = category
+        else:
+            section = clean_str(el.get_text())
+            continue
+        if video:
+            video['module_view'] = view
+            rating = el.select_one('.ratingVS')
+            if rating and re.fullmatch(r'[0-5](\.\d)?', str(rating.get('title') or '')):
+                video['rating'] = float(str(rating['title']))
+            videos.append(video)
+    return videos
+
+
+def _guest_editor(soup: BeautifulSoup) -> dict[str, Any] | None:
+    """The note on top of the Spotlight module, whose videos are in the feed."""
+
+    module = soup.select_one('#homepage-main-content #feedmodule-FEA')
+    comment = module.find(class_='guest-editor-comment') if module else None
+    if not module or not comment:
+        return None
+    title = module.find(class_='fm2-titleText')
+    name = module.find(class_='guest-editor-profile-link')
+    return {
+        'section': clean_str(title.get_text()) if title else '',
+        'title': clean_str(name.get_text()) if name else '',
+        'description': clean_str(comment.get_text()),
+        'items': [],
+    }
+
+
+def parse_2009(html: str, capture: datetime) -> ParsedFrontpage:
+    """Parse the front pages of 2009 and 2010."""
+
+    soup = BeautifulSoup(html, features='html.parser')
+    spotlight, featured = _module_sidebar(soup, capture)  # From late 2010
+    return ParsedFrontpage(
+        feed_videos=_feedmodule_videos(soup, capture),
+        spotlight=spotlight or _guest_editor(soup),
+        featured=featured,
+    )
+
+
 PARSERS: dict[int, Callable[[str, datetime], ParsedFrontpage]] = {
+    2009: parse_2009,
+    2010: parse_2009,
     2011: parse_2011,
     2012: parse_2012,
 }

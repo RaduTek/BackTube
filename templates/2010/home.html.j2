@@ -1,0 +1,48 @@
+{% extends "2010/_root.html.j2" %}
+
+{% block content %}
+<div id="homepage-main-content" class="homepage-non-interactive">
+    <div id="dragdrop">
+        {% for module in modules %}
+        <div class="feedmodule-anchor">
+            <div class="feedmodule-modheader">
+                <div class="fm-title-underlined-gray"><div class="fm2-title"><span class="fm2-titleText">{{ module.title }}</span></div></div>
+            </div>
+            <div class="clear">{% include '_feedmodules/body.html.j2' %}</div>
+            <div class="clear"></div>
+        </div>
+        {% else %}
+        <p>No videos are available right now.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="homepage-side-content">
+    <div class="homepage-side-block">
+        <div id="iyt-login-suggest-side-box" class="yt-alert yt-alert-announce yt-rounded"><img src="{{ pixel }}" class="icon master-sprite" alt="Alert icon"><div class="yt-alert-content"><strong>Want to customize this homepage?<br><a href="#" onclick="return false;">Sign In</a> or <a href="#" onclick="return false;">Sign Up</a> now!</strong></div></div>
+    </div>
+    {% if spotlight and spotlight['items'] %}
+    <div class="homepage-side-block">
+        <h2>Spotlight Videos</h2>
+        {% if spotlight.title %}<h3>{{ spotlight.title }}</h3>{% endif %}
+        {% if spotlight.description %}<div class="feedmodule-feditor"><div class="guest-editor-comment">{{ spotlight.description }}</div></div>{% endif %}
+        <ul class="video-list">{% for video in spotlight['items'] %}{{ m.video_list_item(video, 'spotlight') }}{% endfor %}</ul>
+    </div>
+    {% endif %}
+    {% for module in side_modules %}
+    <div class="homepage-side-block">
+        <h2>{{ module.title }}</h2>
+        <ul class="video-list">{% for video in module.videos %}{{ m.video_list_item(video, 'featured') }}{% endfor %}</ul>
+    </div>
+    {% endfor %}
+    <div class="homepage-side-block"><div id="homepage-whats-new">
+        <h2>What's New</h2>
+        <h3><a href="/backtube">Choose your YouTube</a></h3>
+        <div class="entry">Pick the year, the player and more in the BackTube settings</div>
+    </div></div>
+</div>
+{% endblock %}
+
+{% block body_js %}
+<script>document.getElementById('masthead-search-term').focus();</script>
+{% endblock %}

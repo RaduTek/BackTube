@@ -1,0 +1,40 @@
+{% extends "2009/_root.html.j2" %}
+
+{# The modules' icons, by title. "Spotlight" titles go on with a subject. #}
+{% set icons = {'Recommended for You': 'recommended', 'Videos Being Watched Now': 'popular', 'Featured Videos': 'promoted', 'Promoted Videos': 'promoted', 'Most Popular': 'top_videos'} %}
+
+{% block content %}
+<div id="homepage-main-content" class="homepage-non-interactive">
+    <div id="dragdrop">
+        {% for module in modules %}
+        {% set icon = icons.get(module.title, 'featured') %}
+        {% set color = 'blue' if icon == 'promoted' else 'gray' %}
+        <div class="feedmodule-anchor">
+            <div class="feedmodule-modheader">
+                <div class="fm2-title-border-box-{{ color }} yt-rounded"><div class="fm2-title"><img class="img_feed_{{ icon }} master-sprite fm2-icon" src="{{ pixel }}" alt=""><span class="fm2-titleText">{{ module.title }}</span></div></div>
+            </div>
+            <div class="clear feedmodule-border-{{ color }} yt-rounded">{% include '_feedmodules/body.html.j2' %}<div class="clear"></div></div>
+        </div>
+        {% else %}
+        <p>No videos are available right now.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="homepage-side-content">
+    <div class="homepage-side-block">
+        <div style="border: 1px solid #999; padding: 5px;"><div style="border: 1px solid #ccc; padding: 4px; background: #eee; text-align: center;"><strong>Want to customize this homepage?<br><a href="#" onclick="return false;">Sign In</a> or <a href="#" onclick="return false;">Sign Up</a> now!</strong></div></div>
+    </div>
+    <div class="homepage-side-block"><div id="homepage-whats-new-block"><div class="side-announcement-box yt-rounded"><div class="homepage-whats-new-content">
+        <div class="homepage-block-heading">What's New</div>
+        <div class="homepage-whatsnew-entry">
+            <div class="homepage-whatsnew-entry-title"><a href="/backtube">Choose your YouTube</a></div>
+            <div class="homepage-whatsnew-text">Pick the year, the player and more in the BackTube settings</div>
+        </div>
+    </div></div></div></div>
+</div>
+{% endblock %}
+
+{% block body_js %}
+<script>document.getElementById('masthead-search-term').focus();</script>
+{% endblock %}

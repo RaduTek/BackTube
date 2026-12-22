@@ -1,0 +1,27 @@
+{# A video in the lists and grids of 2009 and 2010 (home page, search, playlists).
+   The stylesheets choose what each view shows. The including template imports this
+   with its context, which needs the layout's macros as `m`. #}
+{% macro facets(video) -%}
+<div class="video-facets">
+    {%- if video.rating %}<span class="video-rating-list">{{ m.small_rating(video.rating) }}</span>{% endif %}
+    {%- if m.published(video) %}<span class="video-date-added">{{ m.published(video) }}</span>{% endif %}
+    {%- if m.view_count(video) %}<span class="video-view-count">{{ m.view_count(video) }}</span>{% endif %}
+    {%- if video.rating %}<span class="video-rating-grid">{{ m.small_rating(video.rating) }}</span>{% endif %}
+    {%- if video.channel_name %}<span class="video-username"><a class="hLink" href="{{ video.channel_url }}">{{ video.channel_name }}</a></span>{% endif -%}
+</div>
+{%- endmacro %}
+
+{% macro video_entry(video, url, video_id='', dark_border=false) %}
+<div class="video-entry{{ ' video-entry-dark-border' if dark_border }}">
+    {{ m.thumb_link(video, url, 'large', video_id) }}
+    <div class="video-main-content">
+        <div class="video-title" dir="ltr">
+            <div class="video-short-title"><a href="{{ url }}" title="{{ video.title }}">{{ video.title | truncate(38, false, '...') }}</a></div>
+            <div class="video-long-title"><a href="{{ url }}" title="{{ video.title }}">{{ video.title }}</a></div>
+        </div>
+        {% if video.description %}<div class="video-description" dir="ltr">{{ video.description | truncate(110) }}</div>{% endif %}
+        {{ facets(video) }}
+    </div>
+    <div class="video-clear-list-left"></div>
+</div>
+{% endmacro %}

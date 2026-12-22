@@ -87,7 +87,7 @@ def test_stylesheets_are_served(name):
     assert _get(f'/site_assets/2011/{name}').status_code == 200
 
 
-@pytest.mark.parametrize('layout', ['2011', '2012'])
+@pytest.mark.parametrize('layout', ['2009', '2010', '2011', '2012'])
 def test_layouts_load_the_patched_core_script(layout):
     url = '/site_assets/2012/js_src/www-core-vflWYkZkj.js'
     source, _, _ = app.jinja_env.loader.get_source(app.jinja_env, f'{layout}/_root.html.j2')

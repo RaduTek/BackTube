@@ -1,0 +1,4 @@
+{% import '2009/_macros.html.j2' as m with context %}
+<div id="watch-channel-discoverbox" class="watch-discoverbox" style="height: 432px">
+    {% for slide in video_slides %}{% for video in slide %}{{ m.video_list_item(video, 'channel') }}{% endfor %}{% else %}No other videos found.{% endfor %}
+</div>

@@ -219,7 +219,7 @@ def test_stream_args_use_the_servers_own_urls():
     assert streams_2009 == [[stream['itag'], stream['url']] for stream in streams]
 
 
-@pytest.mark.parametrize('layout', ['2011', '2012'])
+@pytest.mark.parametrize('layout', ['2009', '2010', '2011', '2012'])
 @pytest.mark.parametrize('use_flash', [False, True])
 def test_player_data_offers_flash_as_the_fallback(use_flash, layout):
     with mock.patch.object(player, 'get_media_formats', return_value=[

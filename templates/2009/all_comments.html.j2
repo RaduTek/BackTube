@@ -1,0 +1,31 @@
+{% extends "2009/_root.html.j2" %}
+
+{% block title %}YouTube - Comments for {{ data.video.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    #comment-video-info { background-color: #eee; border: 1px solid #ccc; padding: 7px 6px; margin-bottom: 10px; }
+    #comment-video-info .video-thumb-120 { float: left; margin-right: 10px; }
+    #comment-video-info h2 { margin-top: 0; }
+    #all-comments { width: 640px; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set video = data.video %}
+<div id="comment-video-info">
+    {{ m.thumb_link({'id': video_id, 'title': video.title, 'length_text': video.duration}, '/watch?v=' ~ video_id) }}
+    <h2 dir="ltr"><a href="/watch?v={{ video_id }}">{{ video.title }}</a></h2>
+    <span class="grayText">Added:</span> {{ video.published_date }}<br>
+    <span class="grayText">From:</span> <a href="{{ video.channel_url }}" class="hLink">{{ video.channel_name }}</a><br>
+    <span class="grayText">Views:</span> {{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}
+    <div class="clear"></div>
+</div>
+<div id="all-comments">
+    <h2>Text Comments{% if video.comments_count_text %} <span class="expander-head-stat">({{ video.comments_count_text }})</span>{% endif %}</h2>
+    <div class="comments">
+        {% for comment in comments.comments %}{{ m.comment(comment) }}{% endfor %}
+    </div>
+</div>
+<div class="searchFooterBox" style="padding-top: 20px;">{{ m.create_pager(pager) }}</div>
+{% endblock %}

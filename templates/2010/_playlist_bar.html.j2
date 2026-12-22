@@ -1,0 +1,44 @@
+{# 2010's bar was #quicklist, driven by a script of its own. It is the ancestor of
+   the #playlist-bar that the 2012 core script drives, so it has those names here;
+   playlist-bar.css has the 2010 styles under them. #}
+{% import '2010/_macros.html.j2' as m with context %}
+{% set pixel = m.pixel %}
+{% macro bar_button(name, title, classes='') -%}
+<button type="button" id="playlist-bar-{{ name }}-button" class="master-sprite yt-uix-tooltip yt-uix-tooltip-masked {{ classes }} yt-uix-button" onclick="return false;" title="{{ title }}"><img class="yt-uix-button-icon-playlist-bar-{{ name }}" src="{{ pixel }}" alt=""></button>
+{%- endmacro %}
+<div id="playlist-bar" class="hid active autoplay-on shuffle-off"
+    data-list-id="{{ playlist_hud.list_id }}"
+    data-list-type="{{ playlist_hud.list_type }}"
+    data-index-offset="{{ playlist_hud.index_offset }}"
+    data-video-ids="{{ playlist_hud.video_ids|join(',') }}"
+    data-list-length="{{ playlist_hud.list_length }}"
+    data-masked="True"
+    data-video-url="/watch?v=&amp;feature=BF&amp;list={{ playlist_hud.playlist_id }}">
+    <div id="playlist-bar-bar-container"><div id="playlist-bar-bar">
+        <div id="playlist-bar-notifications" style="display: none;"><div class="yt-alert-content"></div></div>
+        <span id="playlist-bar-info" class="yt-uix-button-group"><span class="playlist-bar-active">{{ bar_button('prev', 'Previous video', 'start start-edge') }}{{ bar_button('next', 'Next video') }}</span><span class="playlist-bar-passive">{{ bar_button('play', 'Play videos', 'start start-edge') }}</span><button type="button" id="playlist-bar-title-button" class="reverse end yt-uix-button yt-uix-button-reverse" onclick="return false;"><span id="playlist-bar-title" class="yt-uix-button-content" dir="ltr">{{ playlist_hud.title }} (<span class="playing-index">{{ playlist_hud.current_position }}</span>/<span class="item-count">{{ playlist_hud.list_length }}</span>)</span> <img class="yt-uix-button-arrow" src="{{ pixel }}" alt=""><ul class="yt-uix-button-menu" style="display: none;"><li><span class="yt-uix-button-menu-item" onclick="window.location.href='/playlist?list={{ playlist_hud.playlist_id | urlencode }}';">Show the playlist's page</span></li>{% if playlist_hud.owner_name %}<li><span class="yt-uix-button-menu-item" href="{{ playlist_hud.owner_url }}" onclick="window.location.href=this.getAttribute('href');">More from {{ playlist_hud.owner_name }}</span></li>{% endif %}</ul></button></span>
+        <a id="playlist-bar-lists-back" href="#">Return to active list</a>
+        <span id="playlist-bar-controls" class="yt-uix-button-group">{{ bar_button('autoplay', 'Turn autoplay off', 'start playlist-bar-active yt-uix-button-toggle yt-uix-button-toggled') }}{{ bar_button('shuffle', 'Turn shuffle on', 'start playlist-bar-active yt-uix-button-toggle') }}{{ bar_button('toggle', 'Show playlist', 'end end-edge') }}</span>
+    </div></div>
+    <div id="playlist-bar-tray-container">
+        <div id="playlist-bar-tray" class="yt-uix-slider yt-uix-slider-fluid">
+            <button class="yt-uix-button playlist-bar-tray-button yt-uix-slider-prev" onclick="return false;"><img class="yt-uix-slider-prev-arrow" src="{{ pixel }}" alt="Previous"></button>
+            <button class="yt-uix-button playlist-bar-tray-button yt-uix-slider-next" onclick="return false;"><img class="yt-uix-slider-next-arrow" src="{{ pixel }}" alt="Next"></button>
+            <div class="yt-uix-slider-body">
+                <div id="playlist-bar-tray-content" class="yt-uix-slider-slide">
+                    <ol class="video-list"></ol>
+                    <ol id="playlist-bar-help"><li class="empty playlist-bar-help-message">Your queue is empty.</li></ol>
+                </div>
+                <div class="yt-uix-slider-shade-left"></div>
+                <div class="yt-uix-slider-shade-right"></div>
+            </div>
+        </div>
+        <div id="playlist-bar-save"></div>
+        <div id="playlist-bar-lists"></div>
+        <div id="playlist-bar-loading"><img src="{{ pixel }}" alt=""><span id="playlist-bar-loading-message">Loading...</span><span id="playlist-bar-saving-message" class="hid">Saving...</span></div>
+        {# The script reads these templates from the HTML comments. #}
+        <div id="playlist-bar-template" style="display: none;" data-video-thumb-url="//i4.ytimg.com/vi/__video_encrypted_id__/default.jpg"><!--<li class="playlist-bar-item yt-uix-slider-slide-unit __classes__" data-video-id="__video_encrypted_id__"><a href="__video_url__" title="__video_title__"><span class="video-thumb ux-thumb-96"><span class="img"><img src="__video_thumb_url__" alt="__video_title__"></span></span><span class="screen"></span><span class="count"><strong>__list_position__</strong></span><span class="play"><img class="master-sprite" src="{{ pixel }}"></span><span dir="ltr" class="title"><span>__video_title__<span class="uploader">by __video_display_name__</span></span></span></a></li>--></div>
+        <div id="playlist-bar-next-up-template" style="display: none;"><!--<div class="playlist-bar-next-thumb"><span class="video-thumb ux-thumb-64"><span class="img"><img src="//i4.ytimg.com/vi/__video_encrypted_id__/default.jpg" alt="Thumbnail"></span></span></div>--></div>
+    </div>
+    <div id="playlist-bar-options-menu" class="hid active"><div id="playlist-bar-extras-menu"></div></div>
+</div>

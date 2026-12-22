@@ -77,8 +77,9 @@ def _ajax(method, **params):
     return client.get('/profile_ajax', query_string=query)
 
 
-def test_page_opens_on_all_tab():
-    html = _get('/channel/UCx').get_data(as_text=True)
+@pytest.mark.parametrize('layout', ['2009', '2010', '2011'])
+def test_page_opens_on_all_tab(layout):
+    html = _get('/channel/UCx', layout).get_data(as_text=True)
     assert html.count('class="playnav-item playnav-video"') == channel_navigator.ALL_VIDEOS
     assert html.count('class="playnav-item playnav-playlist"') == channel_navigator.ALL_PLAYLISTS
     assert 'Uploads (45)' in html

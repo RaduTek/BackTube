@@ -1,0 +1,74 @@
+{% extends "2009/_root.html.j2" %}
+
+{% block title %}YouTube - {{ channel.channel_name }}'s Channel{% endblock %}
+{% block page_class %}channel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/site_assets/2009/www-the-rest-vfl137783.css">
+<link rel="stylesheet" href="/site_assets/2009/www-channel_new-vfl138669.css">
+{# Channels had per-user colors generated into the page; these are the defaults. #}
+<style id="channel-theme-css">
+    #page #masthead-container { border-bottom: none; margin-bottom: 0; }
+    #channel-body, .channel-bg-color { background-color: #cccccc; }
+    #channel-body { font-family: arial, sans-serif; }
+    .outer-box, .outer-box-bg-color { background-color: #999999; color: #000000; }
+    .outer-box-bg-as-border, .panel-tab-indicator-arrow { border-color: #999999; }
+    .outer-box a { color: #000000; }
+    .panel-tab-selected a { color: #0000cc !important; }
+    .panel-tab-selected .panel-tab-indicator-arrow { border-bottom-color: #eeeeff !important; }
+    .box-outline-color { border-color: #333333; }
+    .channel-cmd { border-bottom-color: #0000cc; }
+    #playnav-chevron { border-left-color: #999999; }
+    .outer-box-color, .outer-box-color a { color: #000000; }
+    .outer-box-color-as-border-color { border-color: #000000; }
+    .title-text-color, .title-text-color a { color: #000000 !important; }
+    .inner-box, .inner-box-colors, .inner-box-bg-color { background-color: #eeeeff; color: #333333; }
+    .outer-box .inner-box a, .outer-box .inner-box-colors a, .outer-box .inner-box-bg-color a { color: #0000cc; }
+    .link-as-border-color, .box-outline-color { border-color: #0000cc; }
+    #channel-body .video-thumb { border-color: #0000cc; }
+    #playnav-navbar a.navbar-tab-selected, #playnav-navbar a.navbar-tab:hover { background-color: #0000cc; color: #eeeeff !important; }
+    .view-button .a { background-color: #0000cc; }
+    .view-button .tri { border-color: #0000cc #0000cc #0000cc #eeeeff; background-color: #0000cc; }
+    a.view-button-selected, a.view-button:hover { background-color: #0000cc; }
+    a.view-button-selected .a, .view-button:hover .a { background-color: #eeeeff; }
+    a.view-button-selected .tri, .view-button:hover .tri { border-color: #eeeeff #eeeeff #eeeeff #0000cc; background-color: #eeeeff; }
+    .playnav-item .selector { background-color: #999999; }
+</style>
+<style>
+    .channel-title-container { float: left; padding: 0.4em; }
+    #subscribe-buttons { float: left; padding-top: 10px; }
+    /* The buttons of the lists have the class names of later years. */
+    .yt-uix-button { display: inline-block; height: auto; padding: 0 .8333em; line-height: 1.9166em; font-size: 12px; color: #000 !important; background: #d8d8d8 url(/site_assets/2009/master-vfl136487.png) repeat-x center -802px; border: 1px solid #999; -webkit-border-radius: 3px; border-radius: 3px; text-decoration: none; cursor: pointer; }
+    .yt-uix-button:hover { background-position: center -1002px; }
+    #watch-player { width: 640px; height: 385px; }
+    .profile-info-label { float: left; font-weight: bold; }
+    .profile-info-value { float: right; }
+    /* The feed shows its items at full height instead of in the navigator's fixed one. */
+    .playnav-static #playnav-body { height: auto; overflow: visible; }
+    .playnav-static .scrollbox-wrapper { height: auto; padding: 10px; }
+    /* Until playnav.js fits the lists to their headers */
+    .scrollbox-body { height: 500px; }
+    #playnav-player.playnav-player-away { left: 960px; visibility: hidden; }
+    #playnav-player-restricted { position: absolute; top: 0; left: 0; height: 390px; padding-top: 180px; z-index: 300; }
+    .playnav-player-loading { padding-top: 180px; text-align: center; }
+    #playnav-panel-tab-info .panel-tabs { margin-left: 0; }
+    .playnav-load-more { padding: 5px 0 5px 10px; clear: both; }
+    .playnav-empty { padding: 10px 5px; }
+    .playnav-playlist-header .search-box { margin: 0; }
+    .channel-description { height: auto; line-height: 1.4em; word-wrap: break-word; }
+</style>
+{% endblock %}
+
+{% block content_container %}
+<div id="baseDiv" class="date-20091216 video-info"><div id="alerts"></div></div>
+<div id="channel-body"><div id="channel-base-div">
+    <div id="user_playlist_navigator" class="outer-box {% block navigator_class %}playnav-static{% endblock %}">
+        {% include '_playnav/header.html.j2' %}
+        {% block navigator_body %}<div id="playnav-body">{% block channel_body %}{% endblock %}</div>{% endblock %}
+        <div class="cb"></div>
+    </div>
+    {% block below_navigator %}{% endblock %}
+</div></div>
+{% endblock %}
+
+{% block body_js %}<script src="/site_assets/backtube/playnav.js"></script>{% endblock %}

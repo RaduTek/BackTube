@@ -1,6 +1,6 @@
 # Changes to YouTube's core script
 
-Both layouts load BackTube's own copy of YouTube's 2012 page script, `www-core`. This
+All layouts load BackTube's own copy of YouTube's 2012 page script, `www-core`. This
 page lists every change made to it, and why.
 
 | File, in `static/site_assets/2012/` | What it is |

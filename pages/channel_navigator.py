@@ -37,7 +37,7 @@ from . import get_preferred_template
 
 
 # Layouts from before the redesign
-LAYOUTS = {'2011'}
+LAYOUTS = {'2009', '2010', '2011'}
 
 VIEWS = ('play', 'grid')
 # "user" is one of the channel's playlists, opened; it belongs to the Playlists tab

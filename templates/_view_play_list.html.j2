@@ -1,0 +1,38 @@
+{# The playlist page of 2009 and 2010. The including template needs the layout's
+   macros as `m`. #}
+{% import '_feedmodules/video_entry.html.j2' as entry with context %}
+{% set playlist = data.playlist %}
+{% set playlist_url = 'http://' ~ request.host ~ '/playlist?list=' ~ data.playlist_id %}
+{% set first = data.entries | first %}
+<h2>Playlist</h2>
+<div id="playlist-info-box">
+    <div class="floatR">{{ m.subscribe_button() }}</div>
+    <div class="playlist-info-thumb">
+        {% if first %}<a href="{{ playlist.play_all_url }}"><img src="//i.ytimg.com/vi/{{ first.video_id }}/hqdefault.jpg" alt="{{ playlist.title }}"><span class="video-corner-text"><span>{{ format_number(playlist.video_count) }} videos</span></span></a>{% endif %}
+    </div>
+    <div class="playlist-info-text">
+        <h1 dir="ltr">{{ playlist.title }}</h1>
+        {% if playlist.description %}<p dir="ltr">{{ m.multiline(playlist.description | truncate(300)) }}</p>{% endif %}
+        <div class="video-facets">
+            {% if playlist.view_count_text %}<span class="video-view-count">{{ playlist.view_count_text }}</span>{% endif %}
+            {% if playlist.owner_name %}<span class="video-username"><a href="{{ playlist.owner_url }}" class="hLink">{{ playlist.owner_name }}</a></span>{% endif %}
+        </div>
+        <label for="playlist-permalink-url" class="share-urls">Playlist/URL (Permalink):</label>
+        <input id="playlist-permalink-url" class="vidlink" type="text" readonly value="{{ playlist_url }}" onclick="this.select();">
+    </div>
+    <div class="clear"></div>
+</div>
+<div class="viewPlaylistMain">
+    <div class="playlist-list-mast">
+        {% if first %}<div class="floatR"><a href="{{ playlist.play_all_url }}"><img src="//s.ytimg.com/yt/img/play_playlistButton-vfl79912.gif" align="absmiddle" alt=""> <span>Play All Videos</span></a></div>{% endif %}
+        <span>Videos: {{ format_number(playlist.video_count) }}</span>
+    </div>
+    <div class="list-view">
+        {% for video in data.entries %}
+        <div class="video-cell">{{ entry.video_entry(video, video.url, video.video_id) }}</div>
+        {% else %}
+        <p>This playlist has no videos.</p>
+        {% endfor %}
+    </div>
+    {% if pager.total > 1 %}<div class="searchFooterBox">{{ m.create_pager(pager) }}</div>{% endif %}
+</div>

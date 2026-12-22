@@ -1,0 +1,94 @@
+/* The rules of the 2010 playlist bar, #quicklist, from www-core-vfl1pO9Zu.css, renamed to
+   the #playlist-bar of the core script. */
+.playlist-bar-help{padding:15px 5px;text-align:center;font-size:13px}
+#playlist-bar{position:fixed;bottom:-130px;width:100%;z-index:200;-moz-box-shadow:0 0 3px #999;-webkit-box-shadow:0 0 3px #999;box-shadow:0 0 3px #999;-moz-transition:bottom 0.13s ease-in-out;-o-transition:bottom 0.13s ease-in-out;-webkit-transition:bottom 0.13s ease-in-out}
+#playlist-bar.max,#playlist-bar.save,#playlist-bar.saved{bottom:0}
+#playlist-bar.min{bottom:-98px}
+#playlist-bar.hid,#playlist-bar.min.save,#playlist-bar.min.saved{display:block;bottom:-130px}
+#playlist-bar-mask{position:absolute;top:0;left:0;width:100%;height:130px;opacity:0;filter:alpha(opacity=0)}
+#ie #playlist-bar{_position:relative;}
+#ie #playlist-bar-mask{_display:none;}
+#playlist-bar-bar-container{position:relative;z-index:198;color:#000;border:1px solid #ccc;border-width:1px 0;background:#f6f6f6;background-image:-moz-linear-gradient(top,#ffffff,#efefef);background-image:-webkit-gradient(linear,left top,left bottom,from(#ffffff),to(#efefef));-moz-box-shadow:0 4px 5px #444;-webkit-box-shadow:0 4px 5px #444;box-shadow:0 4px 5px #444}
+#playlist-bar-bar-container:hover{background:#f3f3f3;background-image:-moz-linear-gradient(top,#ffffff,#ebebeb);background-image:-webkit-gradient(linear,left top,left bottom,from(#ffffff),to(#ebebeb));}
+#playlist-bar-tray-container{position:relative;z-index:196;color:#fff;background:#555;background:rgba(85,85,85,0.85)}
+#playlist-bar-mask+#playlist-bar-bar-container+#playlist-bar-tray-container{background:#555}
+#playlist-bar-bar{margin:0 auto;padding:0;height:25px;line-height:25px;overflow:hidden;cursor:pointer;}
+#playlist-bar-tray,#playlist-bar-loading,#playlist-bar-save,#playlist-bar-saving,#playlist-bar-saved{margin:0 auto;padding:0;height:98px;overflow:hidden;white-space:nowrap}
+#playlist-bar-save,#playlist-bar-saving,#playlist-bar-saved{height:130px}
+#playlist-bar-info{float:left}
+#playlist-bar-info strong{font-size:1.4em}
+#playlist-bar-controls{float:right}
+#playlist-bar.active .playlist-bar-passive,#playlist-bar.passive .playlist-bar-active,#playlist-bar.autoplay-on .playlist-bar-autoplay-off,#playlist-bar.autoplay-off .playlist-bar-autoplay-on,#playlist-bar.shuffle-on .playlist-bar-shuffle-off,#playlist-bar.shuffle-off .playlist-bar-shuffle-on{display:none}
+#playlist-bar-save,#playlist-bar-saved,#playlist-bar-title-edit,#playlist-bar-title-saved,#playlist-bar.save .playlist-bar-passive,#playlist-bar.save .playlist-bar-active,#playlist-bar.saved .playlist-bar-passive,#playlist-bar.saved .playlist-bar-active,#playlist-bar.save #playlist-bar-tray,#playlist-bar.saved #playlist-bar-tray,#playlist-bar.save #playlist-bar-title-button,#playlist-bar.saved #playlist-bar-title-button{display:none}
+#playlist-bar.save #playlist-bar-save,#playlist-bar.saved #playlist-bar-saved{display:block}
+#playlist-bar.save #playlist-bar-title-edit,#playlist-bar.saved #playlist-bar-title-saved{display:inline}
+#playlist-bar-loading,#playlist-bar-saving{display:none;position:absolute;top:0;left:0;width:100%;color:#ccc;background:#333;background:rgba(51,51,51,0.65)}
+#ie #playlist-bar-loading,#ie #playlist-bar-saving{background:none;filter:progid:DXImageTransform.Microsoft.Gradient(startColorStr="#A6333333",endColorStr="#A6333333")}
+#playlist-bar-loading,#playlist-bar-saving,.playlist-bar-help{padding:0;font-size:1em;line-height:7em;text-align:center}
+#playlist-bar-saving{line-height:8.5em}
+#playlist-bar-loading span,#playlist-bar-saving span,.playlist-bar-help em{font-size:1.5em}
+#playlist-bar.loading #playlist-bar-loading,#playlist-bar.saving #playlist-bar-saving{display:block}
+#playlist-bar.loading #playlist-bar-loading img,#playlist-bar.saving #playlist-bar-saving img{background:url(//s.ytimg.com/yt/img/icn_loading_animated_black-vflG-2N8G.gif) no-repeat;height:26px;width:27px;margin-top:-0.5em;vertical-align:middle}
+#playlist-bar-save a,#playlist-bar-saved a{color:#dc9f2e}
+#playlist-bar-save p,#playlist-bar-saved p{margin:1em 0}
+#playlist-bar-save p.last,#playlist-bar-saved p.last{margin:1.5em 0 0}
+#playlist-bar-save label,#playlist-bar-saved label{font-weight:bold;line-height:1.6}
+#playlist-bar-save .note,#playlist-bar-saved .note{float:right;text-align:right}
+#playlist-bar-title-edit,#playlist-bar-title-saved{margin-left:30px}
+#playlist-bar-title-edit,#playlist-bar-save textarea,#playlist-bar-saved input{width:25em}
+#playlist-bar-save textarea{height:2.2em}
+#playlist-bar-save .yt-alert,#playlist-bar-saved .yt-alert{float:right}
+#playlist-bar-save .yt-alert-content,#playlist-bar-saved .yt-alert-content{padding-right:20px;color:#000}
+#playlist-bar-tray .yt-uix-slider-prev,#playlist-bar-tray .yt-uix-slider-next{width:28px;height:98px;margin-top:0;border-width:0;-moz-border-radius:0;-webkit-border-radius:0;border-radius:0}
+#playlist-bar-tray .yt-uix-slider-prev{border-width-right:1px}
+#playlist-bar-tray .yt-uix-slider-next{border-width-left:1px}
+#playlist-bar-tray .yt-uix-slider-body{height:98px}
+#playlist-bar-tray .yt-uix-slider-shade-left,body.rtl #playlist-bar-tray .yt-uix-slider-shade-right{background-image:-moz-linear-gradient(left,rgba(0,0,0,0.2),rgba(0,0,0,0));background-image:-webkit-gradient(linear,left top,right top,from(rgba(0,0,0,0.2)),to(rgba(0,0,0,0)));filter:progid:DXImageTransform.Microsoft.Gradient(gradientType=1,startColorStr="#33000000",endColorStr="#00000000")}
+#playlist-bar-tray .yt-uix-slider-shade-right,body.rtl #playlist-bar-tray .yt-uix-slider-shade-left{background-image:-moz-linear-gradient(left,rgba(0,0,0,0),rgba(0,0,0,0.2));background-image:-webkit-gradient(linear,left top,right top,from(rgba(0,0,0,0)),to(rgba(0,0,0,0.2)));filter:progid:DXImageTransform.Microsoft.Gradient(gradientType=1,startColorStr="#00000000",endColorStr="#33000000")}
+#playlist-bar-tray .yt-uix-slider-slide{padding-top:22px}
+.playlist-bar-item{display:inline-block;margin-top:6px;padding-right:10px}
+#ie .playlist-bar-item{display:table-cell;border-top:6px solid transparent;border-right:6px solid transparent;zoom:1;*display:inline;*width:130px;*border-width:0}
+.playlist-bar-item a{display:block;position:relative;color:#fff;opacity:0.5;filter:alpha(opacity=50);-moz-transition:opacity 0.1s linear;-o-transition:opacity 0.1s linear;-webkit-transition:opacity 0.1s linear;zoom:1;*width:130px}
+.playlist-bar-item .video-thumb{background-color:transparent;border-color:#fff;-moz-transition:background-color,border-color 0.1s linear;-o-transition:background-color,border-color 0.1s linear;-webkit-transition:background-color,border-color 0.1s linear}
+.playlist-bar-item .title,.playlist-bar-item .screen,.playlist-bar-item .count,.playlist-bar-item .play,.playlist-bar-item .delete{position:absolute;overflow:hidden;padding:0;font-weight:normal;white-space:normal;opacity:0;-moz-transition:opacity 0.1s linear;-o-transition:opacity 0.1s linear;-webkit-transition:opacity 0.1s linear}
+#ie .playlist-bar-item .title,#ie .playlist-bar-item .screen,#ie .playlist-bar-item .count,#ie .playlist-bar-item .play,#ie .playlist-bar-item .delete{display:none}
+.playlist-bar-item .title{font-size:1.3333em;line-height:22px;width:100%;height:22px;top:-10000px;left:0;color:#fff;text-shadow:0 0 1px #000}
+.playlist-bar-item .title span{padding:0 10px}
+.playlist-bar-item .title .uploader{font-size:12px;margin-left:1em}
+.playlist-bar-item .screen{width:96px;height:54px;top:5px;left:5px;background:transparent;background:rgba(34,34,34,0.2);-moz-border-radius:3px;-webkit-border-radius:3px;border-radius:3px}
+#ie .playlist-bar-item .screen{background:none;filter:progid:DXImageTransform.Microsoft.Gradient(startColorStr="#66222222",endColorStr="#66222222")}
+.playlist-bar-item .count{font-size:1.3333em;line-height:1.1em;width:84px;height:1.1em;bottom:8px;left:10px;text-align:left;text-shadow:0 0 2px #000}
+.playlist-bar-item .play{bottom:10px;left:10px}
+.playlist-bar-item .play img{background-position:-140px -100px;width:13px;height:16px}
+.playlist-bar-item .delete{bottom:7px;left:78px;width:21px;height:21px}
+.playlist-bar-item .delete .yt-uix-button-icon-playlist-bar-delete{background-position:-15px -200px;width:10px;height:10px}
+.playlist-bar-item a:hover,.playlist-bar-item:hover a,.playlist-bar-item-highlight a,.playlist-bar-item-playing a{opacity:1;filter:none;text-decoration:none}
+.playlist-bar-item a:hover .video-thumb,.playlist-bar-item:hover .video-thumb,.playlist-bar-item-highlight .video-thumb,.playlist-bar-item-playing .video-thumb{background-color:#fff;border-color:#fff}
+.playlist-bar-item a:hover .screen,.playlist-bar-item:hover .screen,.playlist-bar-item a:hover .title,.playlist-bar-item:hover .title,.playlist-bar-item a:hover .count,.playlist-bar-item:hover .count,.playlist-bar-item:hover .delete,.playlist-bar-item-playing .play,.playlist-bar-item-playing .title,.video-list:hover .playlist-bar-item-playing:hover .title{opacity:1}
+.video-list:hover .playlist-bar-item-playing .title,.playlist-bar-item-playing a:hover .play,.playlist-bar-item-playing:hover .play{opacity:0}
+#ie .playlist-bar-item a:hover .screen,#ie .playlist-bar-item:hover .screen,#ie .playlist-bar-item a:hover .title,#ie .playlist-bar-item:hover .title,#ie .playlist-bar-item a:hover .count,#ie .playlist-bar-item:hover .count,#ie .playlist-bar-item:hover .delete,#ie .playlist-bar-item-playing .play,#ie .playlist-bar-item-playing .title,#ie .video-list:hover .playlist-bar-item-playing:hover .title{display:block}
+#ie .video-list:hover .playlist-bar-item-playing .title,#ie .playlist-bar-item-playing a:hover .play,#ie .playlist-bar-item-playing:hover .play{display:none}
+.playlist-bar-item a:hover .title,.playlist-bar-item:hover .title,.playlist-bar-item-playing .title{top:4px}
+#playlist-bar-bar button{height:25px;vertical-align:top;line-height:18px;border-top:none;border-bottom:none;-moz-border-radius:0;-webkit-border-radius:0;border-radius:0;color:#666;text-shadow:0 0 1px #fff}
+.playlist-bar-tray-button{color:#fff;border-color:#555;background:#666;filter:none}
+.playlist-bar-tray-button.yt-uix-button-text{border-color:transparent;background:none}
+.playlist-bar-tray-button:hover,.playlist-bar-tray-button:focus{border-color:#505050;background:#636363;filter:none;-moz-box-shadow:0 0 3px #505050;-webkit-box-shadow:0 0 3px #505050;box-shadow:0 0 3px #505050}
+.playlist-bar-tray-button:active,.playlist-bar-tray-button.yt-uix-button-active{border-color:#505050;background:#5c5c5c;filter:none}
+.playlist-bar-tray-button .yt-uix-button-arrow{border-top-color:#fff}
+.playlist-bar-tray-button.reverse .yt-uix-button-arrow{border-top-color:transparent;border-bottom-color:#fff}
+.playlist-bar-tray-button:hover .yt-uix-button-arrow,.playlist-bar-tray-button:focus .yt-uix-button-arrow{border-top-color:#fff}
+.playlist-bar-tray-button.reverse:hover .yt-uix-button-arrow,.playlist-bar-tray-button.reverse:focus .yt-uix-button-arrow{border-top-color:transparent;border-bottom-color:#fff}
+.playlist-bar-tray-button:active .yt-uix-button-arrow,.playlist-bar-tray-button.yt-uix-button-active .yt-uix-button-arrow{border-top-color:#fff}
+.playlist-bar-tray-button.reverse:active .yt-uix-button-arrow,.playlist-bar-tray-button.reverse.yt-uix-button-active .yt-uix-button-arrow{border-top-color:transparent;border-bottom-color:#fff}
+.yt-uix-button-group:hover .playlist-bar-tray-button,.yt-uix-button-group-active .playlist-bar-tray-button{border-color:#505050}
+.yt-uix-button-icon-playlist-bar-prev{background-position:0 -100px;width:18px;height:18px}
+.yt-uix-button-icon-playlist-bar-next{background-position:-18px -100px;width:18px;height:18px}
+.yt-uix-button-icon-playlist-bar-play{background-position:-36px -100px;width:14px;height:18px}
+.yt-uix-button-icon-playlist-bar-autoplay{background-position:-50px -100px;width:20px;height:18px}
+#playlist-bar.autoplay-on .yt-uix-button-icon-playlist-bar-autoplay{background-position:-50px -118px}
+.yt-uix-button-icon-playlist-bar-shuffle{background-position:-70px -100px;width:24px;height:18px}
+#playlist-bar.shuffle-on .yt-uix-button-icon-playlist-bar-shuffle{background-position:-70px -118px}
+.yt-uix-button-icon-playlist-bar-toggle{background-position:-94px -100px;width:18px;height:18px}
+#playlist-bar.max .yt-uix-button-icon-playlist-bar-toggle{background-position:-112px -100px}
+/* Above the HTML5 player, whose layers go up to 950. */
+#playlist-bar{z-index:1000}

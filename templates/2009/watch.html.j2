@@ -1,0 +1,235 @@
+{% extends "2009/_root.html.j2" %}
+
+{% block title %}YouTube - {{ data.video.title }}{% endblock %}
+{% block page_class %}watch{% endblock %}
+
+{% block player_css %}{{ m.player_css(player.player_config.assets.css) }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    #watch-player { width: 640px; height: 385px; }
+    /* The core script marks wide mode on #page; 2009 had .watch-wide-mode. */
+    #page.watch-wide #watch-this-vid { width: 960px; background-color: #000; margin-bottom: 10px; }
+    #page.watch-wide #watch-player { width: 854px; height: 505px; margin: 0 auto; }
+    /* Ruffle puts its own element in place of <embed> or <object>, which YouTube's
+       stylesheet stretches to fill the player. */
+    #watch-player ruffle-embed, #watch-player ruffle-object { width: 100% !important; height: 100% !important; }
+    /* The player's stylesheet has expanders of its own, with another sprite. */
+    .yt-uix-expander .yt-uix-expander-arrow { background-image: url(/site_assets/2009/master-vfl136487.png); float: none; }
+    .watch-playlist-title { padding: 2px 5px; font-weight: bold; }
+    #watch-playlist-rows { position: relative; max-height: 312px; }
+    .watch-playlist-row .vfacets { font-size: 11px; color: #666; height: 14px; width: 140px; overflow: hidden; }
+    .mini-list-view .video-mini-title { line-height: 14px; max-height: 28px; }
+    .watch-video-desc { word-wrap: break-word; }
+</style>
+{% endblock %}
+
+{% macro login_tab(name, action) %}
+<div id="watch-tab-{{ name }}-body" class="watch-tab-body"><div style="padding: 2px 8px 8px;">
+    <div class="close"><a href="#" onclick="return selectWatchTab(null);">close</a></div>
+    {{ action }} <strong><a href="#" onclick="return false;">Sign In</a> or <a href="#" onclick="return false;">Sign Up</a> now!</strong>
+</div></div>
+{% endmacro %}
+
+{% block content %}
+{% set video = data.video %}
+{% set ratings = data.rydratings or {} %}
+{% set watch_url = 'http://' ~ request.host ~ '/watch?v=' ~ video.video_id %}
+<div id="watch-vid-title" class="title longform"><h1 dir="ltr">{{ video.title }}</h1></div>
+<div id="watch-title-clear" class="clearL"></div>
+
+{# #watch-video and #watch-sidebar are for the core script's wide mode. #}
+<div id="watch-this-vid" class="yt-rounded"><div id="watch-video"><div id="watch-player-div" class="flash-player"><div id="watch-player"></div></div></div></div>
+
+<div id="watch-other-vids"><div id="watch-sidebar">
+    <div id="watch-channel-vids-div">
+        <div id="watch-channel-vids-top">
+            {% if video.channel_thumbnail_url %}
+            <div id="watch-channel-icon" class="user-thumb-medium"><div><a href="{{ video.channel_url }}"><img src="{{ profile_image_url(video.channel_thumbnail_url) }}" alt="{{ video.channel_name }}"></a></div></div>
+            {% endif %}
+            <div id="watch-channel-subscribe"><div id="subscribeDiv">{{ m.subscribe_button() }}</div></div>
+            <div id="watch-channel-stats">
+                <a href="{{ video.channel_url }}" class="hLink contributor">{{ video.channel_name }}</a><br>
+                <span class="watch-video-added">{{ video.published_date }}</span><br>
+                <div id="watch-video-details-toggle">
+                    <div id="watch-details-more-link">(<a href="#" class="hLink" onclick="return toggleWatchDetails(true);">more info</a>)</div>
+                    <div id="watch-details-less-link" style="display: none;">(<a href="#" class="hLink" onclick="return toggleWatchDetails(false);">less info</a>)</div>
+                </div>
+            </div>
+            <div class="clear"></div>
+        </div>
+        <div id="watch-video-details"><div id="watch-video-details-inner">
+            <div id="watch-video-details-inner-less"><div class="watch-video-desc" dir="ltr"><span class="description">{{ (video.description or '') | truncate(160) }}</span></div></div>
+            <div id="watch-video-details-inner-more" style="display: none;">
+                <div class="watch-video-desc description" dir="ltr"><span>{{ m.multiline(video.description) }}</span></div>
+                {% if video.collaborators | length > 1 %}
+                <div id="watch-category"><span class="watch-channel-stat">With:</span> {% for collab in video.collaborators %}<a class="hLink" href="{{ collab.channel_url }}">{{ collab.channel_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</div>
+                {% endif %}
+                {% if video.featured_music %}
+                <div><span class="watch-channel-stat">Song:</span> {{ video.featured_music[0].track }} - {{ video.featured_music[0].artist }}</div>
+                {% endif %}
+                {% if video.tags %}
+                <div id="watch-video-tags-div">
+                    <div class="floatL"><span class="watch-channel-stat">Tags:</span>&nbsp;</div>
+                    <div id="watch-video-tags" class="floatL">{% for tag in video.tags %}<a href="/results?search_query={{ tag | urlencode }}&amp;search=tag" class="hLink">{{ tag }}</a> &nbsp;{% endfor %}</div>
+                    <div class="clearL"></div>
+                </div>
+                {% endif %}
+            </div>
+            <div id="watch-url-embed-wrapper">
+                <div id="watch-url-div"><label for="watch-url-field">URL</label><input id="watch-url-field" type="text" value="{{ watch_url }}" readonly onclick="this.select();"><div class="clearL"></div></div>
+                <div id="watch-embed-div"><label for="embed_code">Embed</label><input id="embed_code" type="text" value="{{ '<iframe width="480" height="295" src="http://' ~ request.host ~ '/embed/' ~ video.video_id ~ '" frameborder="0" allowfullscreen></iframe>' }}" readonly onclick="this.select();"><div class="clearL"></div></div>
+            </div>
+        </div></div>
+    </div>
+
+    <div id="watch-channel-videos-panel" class="watch-discoverbox-wrapper yt-uix-expander yt-uix-expander-collapsed">
+        <h2 class="yt-uix-expander-head" onclick="loadChannelVideos();"><button type="button" class="yt-uix-expander-arrow master-sprite"></button><span>More From: {{ video.channel_name }}</span></h2>
+        <div id="watch-channel-vids-body" class="watch-discoverbox-body mini-list-view yt-uix-expander-body">Loading...</div>
+        <div class="clearL"></div>
+    </div>
+
+    {% if playlist_hud %}{% include '2009/_playlist_panel.html.j2' %}{% endif %}
+
+    <div id="watch-related-videos-panel" class="watch-discoverbox-wrapper yt-uix-expander">
+        <h2 class="yt-uix-expander-head"><button type="button" class="yt-uix-expander-arrow master-sprite"></button><span>Related Videos</span></h2>
+        <div id="watch-related-vids-body" class="watch-discoverbox-body mini-list-view yt-uix-expander-body">
+            <div id="watch-related-discoverbox" class="watch-discoverbox" style="height: 432px">
+                {% for item in related.related %}{{ m.video_list_item(item) }}{% endfor %}
+                <div id="watch-more-related" class="hid"><div id="watch-more-related-loading" class="watch-discoverbox-more-link">Loading...</div></div>
+                <div id="watch-more-related-button" class="watch-discoverbox-more-link"><a href="#" onclick="yt.www.watch.watch5.handleLoadMoreRelated(); return false;">See more related videos</a></div>
+            </div>
+        </div>
+        <div class="clearL"></div>
+    </div>
+</div></div>
+
+<div id="watch-this-vid-info">
+    <div id="watch-ratings-views">
+        <div id="watch-rating-div"><div id="ratingWrapper">
+            {% if ratings and not ratings.deleted and ratings.likes %}
+            <div id="ratingStars" class="floatL">{{ m.stars(ratings.rating, 'L') }}</div>
+            <div id="ratingMessage"><span class="smallText">{{ format_number(ratings.likes + ratings.dislikes) }} ratings</span></div>
+            {% else %}
+            <div id="ratingStars" class="floatL">{{ m.stars(0, 'L') }}</div>
+            <div id="ratingMessage"><span class="smallText">{{ video.like_count ~ ' ratings' if video.like_count else 'No ratings' }}</span></div>
+            {% endif %}
+        </div></div>
+        <div id="watch-views-div"><span id="watch-views"><strong id="watch-view-count">{{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}</strong> views</span></div>
+        <div class="clear"></div>
+    </div>
+
+    <div id="watch-main-area"><div id="watch-actions-area">
+        <div class="watch-tabs master-sprite">
+            {% for name, label in [('favorite', 'Favorite'), ('share', 'Share'), ('playlists', 'Playlists'), ('flag', 'Flag')] %}
+            <div id="watch-tab-{{ name }}" class="watch-tab{{ ' watch-tab-sel' if name == 'share' }}" onclick="return selectWatchTab('{{ name }}');">
+                <a id="watch-action-{{ name }}-link" href="#" class="watch-action-link" onclick="return false;"><button type="button" id="watch-action-{{ name }}" class="master-sprite" title="{{ label }}"></button> <span class="watch-action-text">{{ label }}</span></a>
+                <button type="button" class="master-sprite watch-tab-arrow"></button>
+            </div>
+            {% endfor %}
+            <div class="clear"></div>
+        </div>
+        <div class="watch-tab-contents">
+            <div id="watch-tab-share-body" class="watch-tab-body watch-tab-sel">
+                {% for name, url in [('Facebook', 'https://www.facebook.com/sharer.php?u='), ('Twitter', 'https://twitter.com/intent/tweet?url='), ('Reddit', 'https://www.reddit.com/submit?url='), ('Email', 'mailto:?body=')] %}
+                <div class="watch-recent-shares-div"><div class="watch-recent-share"><a href="{{ url }}{{ ('https://www.youtube.com/watch?v=' ~ video.video_id) | urlencode }}" target="_blank" rel="noopener"><span>{{ name }}</span></a></div></div>
+                {% endfor %}
+                <div class="clear"></div>
+            </div>
+            {{ login_tab('favorite', 'Want to add to Favorites?') }}
+            {{ login_tab('playlists', 'Want to add to Playlists?') }}
+            {{ login_tab('flag', 'Want to flag a video?') }}
+        </div>
+        <div class="clear"></div>
+    </div></div>
+
+    <div id="watch-stats-data-wrapper" class="yt-uix-expander yt-uix-expander-collapsed expander-small">
+        <h4 class="yt-uix-expander-head"><button type="button" class="yt-uix-expander-arrow master-sprite"></button>Statistics &amp; Data</h4>
+        <div id="watch-tab-stats-body" class="yt-uix-expander-body" style="padding: 5px 16px;">
+            Added: <strong>{{ video.published_date }}</strong><br>
+            Views: <strong>{{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}</strong>
+            {% if ratings and not ratings.deleted and ratings.likes %}<br>Likes: <strong>{{ format_number(ratings.likes) }}</strong><br>Dislikes: <strong>{{ format_number(ratings.dislikes) }}</strong>{% endif %}
+        </div>
+    </div>
+
+    <div id="watch-comment-panel" class="yt-uix-expander expander-small">
+        <div id="watch-comment-post-comment"><a href="#" class="hLink smallText" onclick="return false;">Sign in to post a Comment</a></div>
+        <h4 class="yt-uix-expander-head"><button type="button" class="yt-uix-expander-arrow master-sprite"></button>Text Comments{% if video.comments_count_text %} <span class="expander-head-stat">({{ video.comments_count_text }})</span>{% endif %}</h4>
+        <div class="clear"></div>
+        <div class="yt-uix-expander-body">
+            <div id="recent_comments" class="comments">
+                {% for comment in comments.comments %}{{ m.comment(comment) }}{% endfor %}
+            </div>
+            <table id="watch-comments-footer-table"><tr>
+                <td class="watch-comments-footer-td"><strong>Showing {{ comments.comments | length }}{% if video.comments_count_text %} of {{ video.comments_count_text }}{% endif %} comments</strong></td>
+                <td class="watch-comments-footer-td" id="watch-comments-view-all-td"><a href="/all_comments?v={{ video.video_id }}" class="hLink">View All{% if video.comments_count_text %} {{ video.comments_count_text }}{% endif %} comments</a></td>
+            </tr></table>
+            <div id="watch-comment-post">
+                <h2>Would you like to comment?</h2>
+                <div><a href="#" onclick="return false;">Join YouTube</a> for a free account, or <a href="#" onclick="return false;">sign in</a> if you are already a member.</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{# Plays the list for the panel: the core script has the autoplay, and the player's
+   own "next" button, in the bar of later years. #}
+{% block page_overlays %}{% if playlist_hud %}<div id="playlist-bar-holder" style="display: none;">{% include "2011/_playlist_bar.html.j2" %}</div>{% endif %}{% endblock %}
+
+{% block body_js %}
+{{ m.player_js(player) }}
+<script>
+function toggleWatchDetails(more) {
+    yt.style.setDisplayed('watch-video-details-inner-more', more);
+    yt.style.setDisplayed('watch-details-less-link', more);
+    yt.style.setDisplayed('watch-video-details-inner-less', !more);
+    yt.style.setDisplayed('watch-details-more-link', !more);
+    return false;
+}
+function selectWatchTab(selected) {
+    var names = ['favorite', 'share', 'playlists', 'flag'];
+    for (var i = 0; i < names.length; i++) {
+        var state = names[i] == (selected || 'share') ? ' watch-tab-sel' : '';
+        document.getElementById('watch-tab-' + names[i]).className = 'watch-tab' + state;
+        document.getElementById('watch-tab-' + names[i] + '-body').className = 'watch-tab-body' + state;
+    }
+    return false;
+}
+var channelVideosLoaded = false;
+function loadChannelVideos() {
+    if (channelVideosLoaded) return;
+    channelVideosLoaded = true;
+    yt.net.ajax.sendRequest('/watch_ajax?action_channel_videos=1&user_id={{ data.video.channel_id | urlencode }}&video_id={{ data.video.video_id | urlencode }}', {
+        method: 'GET',
+        onComplete: function (xhr) {
+            var root = yt.net.ajax.getRootNode(xhr);
+            document.getElementById('watch-channel-vids-body').innerHTML = root ? yt.net.ajax.getNodeValue(root, 'html_content') : 'No other videos found.';
+        }
+    });
+}
+{% if playlist_hud %}
+function setPlaylistAutoplay(on) {
+    var bar = document.getElementById('playlist-bar');
+    if (/autoplay-on/.test(bar.className) != on) document.getElementById('playlist-bar-autoplay-button').click();
+    document.getElementById('playlist-play-all').className = 'smallText watch-playlist-action' + (on ? ' hid' : '');
+    document.getElementById('playlist-stop').className = 'smallText watch-playlist-action' + (on ? '' : ' hid');
+    return false;
+}
+yt.setConfig({
+    'PLAYLIST_BAR_PLAYING_INDEX': {{ playlist_hud.playing_index }},
+    'LIST_AUTO_PLAY_ON': true,
+    'LIST_AUTO_PLAY_VALUE': 1,
+    'SHUFFLE_VALUE': 0,
+    'SHUFFLE_ENABLED': false,
+    'PLAY_ALL_MAX': {{ playlist_hud.list_length }},
+    'LIST_COPY_ON_EDIT_ENABLED': false
+});
+yt.www.lists.init();
+(function () {
+    var playing = document.getElementById('watch-playlist-playing');
+    if (playing) document.getElementById('watch-playlist-rows').scrollTop = playing.offsetTop - 80;
+})();
+{% endif %}
+</script>
+{% endblock %}

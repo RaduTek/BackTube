@@ -1,0 +1,10 @@
+{% extends "2009/_root.html.j2" %}
+
+{% block title %}YouTube - {{ error_code|default(404) }} {{ error_name|default('Not Found') }}{% endblock %}
+
+{% block alerts %}
+{% set message = error_message or ("We're sorry, the page you requested cannot be found. Try searching for something else." if error_code|default(404) == 404 else "We're sorry, something went wrong. Please try again later.") %}
+{{ m.alert(message, 'error') }}
+{% endblock %}
+
+{% block content %}<p style="padding: 10px 5px 40px"><a href="/">Home</a></p>{% endblock %}

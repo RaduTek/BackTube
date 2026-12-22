@@ -1,0 +1,7 @@
+{% extends "2010/_root.html.j2" %}
+
+{% block title %}YouTube - {{ data.playlist.title }}{% endblock %}
+
+{% block extra_css %}{% include '_view_play_list_css.html.j2' %}{% endblock %}
+
+{% block content %}{% include '_view_play_list.html.j2' %}{% endblock %}

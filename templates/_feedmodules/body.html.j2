@@ -1,0 +1,54 @@
+{# The videos of a home page module, `module`, in its own kind of view. #}
+{% import '_feedmodules/video_entry.html.j2' as entry with context %}
+{% macro singleform_info(video, url) %}
+<div class="feedmodule-singleform-info">
+    <div class="video-title" dir="ltr"><a href="{{ url }}" title="{{ video.title }}">{{ video.title | truncate(60, false, '...') }}</a></div>
+    <div>{{ m.view_count(video) }}</div>
+    {% if video.channel_name %}<div><nobr><a href="{{ video.channel_url }}">{{ video.channel_name }}</a></nobr></div>{% endif %}
+    {% if video.rating %}<div class="feedmodule-singleform-info-ratings">{{ m.small_rating(video.rating) }}</div>{% endif %}
+</div>
+{% endmacro %}
+<div class="feedmodule-data">
+    {% if spotlight and spotlight.section and spotlight.section == module.title %}
+    <div class="feedmodule-feditor"><div class="guest-editor-with-comment">
+        {% if spotlight.title %}<div class="guest-editor-profile-link"><strong>{{ spotlight.title }}</strong></div>{% endif %}
+        <div class="guest-editor-comment">{{ spotlight.description }}</div>
+    </div><div class="spacer"></div></div>
+    {% endif %}
+    {% if module.view == 'grid' %}
+    <div class="feedmodule-body grid-view">
+        {% for row in module.videos | batch(4) %}
+        <div class="clearL">
+            {% for video in row %}<div class="video-cell" style="width:24.5%">{{ entry.video_entry(video, video.url) }}</div>{% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+    {% elif module.view == 'list' %}
+    <div class="feedmodule-body list-view">
+        {% for video in module.videos %}<div class="video-cell">{{ entry.video_entry(video, video.url) }}</div>{% endfor %}
+    </div>
+    {% elif module.view == 'compressed' %}
+    <div class="feedmodule-body compressed-view">
+        {% for video in module.videos %}
+        <div class="feeditem-compressed"{% if loop.index is odd %} style="clear: left"{% endif %}>
+            {% if video.category %}<div class="feeditem-compressed-category-title">{{ video.category }}</div>{% endif %}
+            <div class="feedmodule-thumbnail">{{ m.thumb_link(video, video.url, 'large') }}</div>
+            {{ singleform_info(video, video.url) }}
+            <div class="spacer"></div>
+        </div>
+        {% endfor %}
+        <div class="spacer"></div>
+    </div>
+    {% else %}
+    <div class="feedmodule-body bigthumb-view">
+        {% for video in module.videos %}
+        <div class="feeditem-bigthumb {{ 'super-large-video' if loop.first else 'normal-size-video' }}">
+            <div class="floatL"><div class="feedmodule-thumbnail">{{ m.thumb_link(video, video.url, 'huge' if loop.first else 'large') }}</div></div>
+            {{ singleform_info(video, video.url) }}
+            <div class="spacer"></div>
+        </div>
+        {% endfor %}
+        <div class="spacer"></div>
+    </div>
+    {% endif %}
+</div>

@@ -1,0 +1,33 @@
+{# The bar at the bottom of the page came in 2010. In 2009 a playlist played from a
+   panel in the sidebar, like the QuickList. #}
+{% import '2009/_macros.html.j2' as m with context %}
+<div id="watch-playlist-videos-panel" class="watch-discoverbox-wrapper yt-uix-expander">
+    <div class="yt-uix-expander-body floatR">
+        <span id="playlist-play-all" class="smallText watch-playlist-action hid"><a href="#" onclick="return setPlaylistAutoplay(true);">Play All</a></span>
+        <span id="playlist-stop" class="smallText watch-playlist-action"><a href="#" onclick="return setPlaylistAutoplay(false);">Stop Autoplaying</a></span>
+        <span class="smallText grayText">|</span>
+        <span class="smallText"><a href="#" onclick="document.getElementById('playlist-bar-next-button').click(); return false;">Play Next</a></span>
+    </div>
+    <h2 class="yt-uix-expander-head"><button type="button" class="yt-uix-expander-arrow master-sprite"></button><span>Playlist</span> <span class="watch-quicklist-count">({{ playlist_hud.list_length }})</span></h2>
+    <div class="clear"></div>
+    <div class="yt-uix-expander-body">
+        <div class="watch-playlist-title"><a href="/playlist?list={{ playlist_hud.playlist_id | urlencode }}" title="{{ playlist_hud.title }}" dir="ltr">{{ playlist_hud.title }}</a></div>
+        <div id="watch-playlist-rows" class="watch-playlist-container">
+            {% for video in playlist_hud.entries %}
+            {% set playing = loop.index0 == playlist_hud.playing_index %}
+            {% set url = '/watch?v=' ~ video.video_id ~ '&list=' ~ playlist_hud.playlist_id ~ '&index=' ~ video.index %}
+            <div class="watch-playlist-row{{ ' watch-playlist-row-playing' if playing }}"{% if playing %} id="watch-playlist-playing"{% endif %}>
+                <div class="watch-playlist-row-link">
+                    <div class="watch-playlist-index">{{ video.index }}</div>
+                    <div class="watch-playlist-row-left">{{ m.thumb_link(video, url, 'tiny', video.video_id) }}</div>
+                    <div class="watch-playlist-row-middle">
+                        <div class="vtitle" title="{{ video.title }}"><a href="{{ url }}" dir="ltr">{{ video.title }}</a></div>
+                        <div class="vfacets">{{ video.channel_name }}</div>
+                    </div>
+                </div>
+                <div class="watch-playlist-row-right"><span class="watch-playlist-item-duration">{{ video.length_text }}</span></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>

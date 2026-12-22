@@ -1,0 +1,134 @@
+{% set pixel = '//s.ytimg.com/yt/img/pixel-vfl73.gif' %}
+
+{% macro alert(text, type='info') %}
+<div class="{{ 'errorBox' if type == 'error' else 'confirmBox' }}">{{ text }}</div>
+{% endmacro %}
+
+{# 2009 thumbnails are 4:3 images cropped by the stylesheet, so prefer the 4:3
+   default.jpg over whatever ratio the feed's thumbnail has. "no-quicklist" places
+   the duration: without it, it leaves room for the button that came before it. #}
+{% macro thumb_image(video_id, size, url='', alt='') -%}
+{%- if not video_id and '/vi/' in (url or '') -%}
+    {%- set video_id = url.split('/vi/')[1].split('/')[0] -%}
+{%- endif -%}
+<img class="vimg{{ size }}" src="{% if video_id and size > 120 %}//i.ytimg.com/vi/{{ video_id }}/hqdefault.jpg{% else %}{{ video_thumbnail_url(video_id) if video_id else url }}{% endif %}" alt="{{ alt }}">
+{%- endmacro %}
+
+{% macro thumb_time(video) -%}
+{%- if video.length_text %}<span class="video-time"><span>{{ video.length_text }}</span></span>{% endif -%}
+{%- endmacro %}
+
+{# For the channel navigator, which has its own link around the thumbnail, and asks
+   for the sizes of later years. #}
+{% macro video_thumb(video_id='', size=96, url='', alt='Thumbnail') -%}
+{%- set px = 90 if size <= 96 else 120 -%}
+<span class="video-thumb-{{ px }} no-quicklist">{{ thumb_image(video_id, px, url, alt) }}</span>
+{%- endmacro %}
+
+{% macro thumb_contents(video, size=96, video_id='') -%}
+{%- set px = 90 if size <= 96 else 120 -%}
+<span class="video-thumb-{{ px }} no-quicklist">{{ thumb_image(video_id or video.id, px, video.thumbnail_url, video.title) }}{{ thumb_time(video) }}</span>
+{%- endmacro %}
+
+{% macro thumb_link(video, url, size='large', video_id='') -%}
+{%- set px = {'huge': 220, 'large': 120, 'small': 90, 'tiny': 50}[size] -%}
+<a href="{{ url }}" class="video-thumb-{{ px }} no-quicklist">{{ thumb_image(video_id or video.id, px, video.thumbnail_url, video.title) }}{% if size != 'tiny' %}{{ thumb_time(video) }}{% endif %}</a>
+{%- endmacro %}
+
+{# Star ratings have half star steps. #}
+{% macro stars(rating, size) -%}
+{%- set steps = '%.1f' | format((rating * 2) | round / 2) -%}
+<button type="button" class="master-sprite rating{{ size }} rating{{ size }}-{{ steps }}" title="{{ steps }}"></button>
+{%- endmacro %}
+{% macro small_rating(rating) %}{{ stars(rating, 'VS') }}{% endmacro %}
+
+{# Search snippets are plain text with <strong> around the matches: escape the rest. #}
+{% macro snippet(text) -%}
+{{ (text or '') | e | replace('&lt;strong&gt;'|safe, '<b>'|safe) | replace('&lt;/strong&gt;'|safe, '</b>'|safe) }}
+{%- endmacro %}
+
+{% macro multiline(text) -%}
+{{ (text or '') | e | replace('\n', '<br>'|safe) }}
+{%- endmacro %}
+
+{% macro view_count(video) -%}
+{%- if video.view_count -%}{{ format_number(video.view_count) }} views
+{#- Texts from the watch page are bare numbers. #}
+{%- elif video.viewcount_text -%}{{ video.viewcount_text }}{{ ' views' if video.viewcount_text.replace(',', '').isdigit() }}
+{%- endif -%}
+{%- endmacro %}
+
+{% macro published(video) -%}
+{%- if video.published_text -%}{{ video.published_text }}
+{%- elif video.published_at -%}{{ format_relative_date(video.published_at) }}
+{%- endif -%}
+{%- endmacro %}
+
+{# Entry of the watch page's side panels. #}
+{% macro video_list_item(item, feature='related') -%}
+{% if item.type in ('video', 'playlist') or not item.type -%}
+{%- set url = item.url if item.type == 'playlist' else item.url ~ '&feature=' ~ feature -%}
+<div class="video-entry">
+    {% if item.type == 'playlist' %}<a href="{{ url }}" class="video-thumb-90 no-quicklist">{{ thumb_image('', 90, (item.playlist_items or [item])[0].thumbnail_url, item.title) }}</a>{% else %}{{ thumb_link(item, url, 'small') }}{% endif %}
+    <div class="video-main-content">
+        <div class="video-mini-title"><a href="{{ url }}" title="{{ item.title }}" dir="ltr">{{ item.title }}</a></div>
+        <div class="video-view-count">{% if item.type == 'playlist' %}Playlist: {{ item.video_count }}{% else %}{{ view_count(item) }}{% endif %}</div>
+        {% if item.channel_name %}<div class="video-username"><a href="{{ item.channel_url or '#' }}">{{ item.channel_name }}</a></div>{% endif %}
+    </div>
+    <div class="video-clear-list-left"></div>
+</div>
+{%- endif %}
+{%- endmacro %}
+
+{% macro comment(data, last=false) %}
+<div class="watch-comment-entry" data-id="{{ data.id }}">
+    <div class="watch-comment-head">
+        <div class="watch-comment-info">
+            <a class="watch-comment-auth" href="{{ data.author_channel_url }}" rel="nofollow">{{ data.author_name }}</a>
+            <span class="watch-comment-time">({{ data.published_text }})</span>
+        </div>
+        <div class="watch-comment-voting">
+            {% set liked = data.like_count and data.like_count != '0' %}
+            <span class="watch-comment-score {{ 'watch-comment-green' if liked else 'watch-comment-gray' }}">{{ '+' ~ data.like_count if liked else '0' }}</span>
+            <button type="button" class="master-sprite watch-comment-down" title="Poor comment"></button><button type="button" class="master-sprite watch-comment-up" title="Good comment"></button>
+        </div>
+        <div class="clearL"></div>
+    </div>
+    <div class="watch-comment-body" dir="ltr">{{ multiline(data.text) }}</div>
+</div>
+{% endmacro %}
+
+{% macro create_pager(pager) %}
+<div class="pagingDiv">
+    <span class="pagerLabel smallText label">Pages:</span>
+    {% if pager.prev_link %}<a href="{{ pager.prev_link }}" class="pagerNotCurrent" rel="prev">Previous</a>{% endif %}
+    {% for page, url in pager.links %}
+    {% if page == pager.current %}<span class="pagerCurrent">{{ page }}</span>{% else %}<a href="{{ url }}" class="pagerNotCurrent">{{ page }}</a>{% endif %}
+    {% endfor %}
+    {% if pager.next_link %}<a href="{{ pager.next_link }}" class="pagerNotCurrent" rel="next">Next</a>{% endif %}
+</div>
+{% endmacro %}
+
+{# `classes` are the button styles of later years. #}
+{% macro subscribe_button(classes='') %}
+<a class="yt-button yt-button-urgent" href="#" onclick="return false;" title="Click to be notified of new videos from this channel"><span>Subscribe</span></a>
+{% endmacro %}
+
+{# The player adds its stylesheet to the end of the page unless it finds it loaded
+   already: link it before the 2009 stylesheets. #}
+{% macro player_css(url) %}
+<link rel="stylesheet" href="{{ url }}">
+{% endmacro %}
+
+{% macro player_js(player) %}
+{% include "_player_fix.html.j2" %}
+<script>
+yt.setConfig({{ player.config_vars | tojson }});
+{% include "_player_config.html.j2" %}
+(function () {
+    var forceUpdate = yt.www.watch.player.updateConfig(yt.playerConfig) || false;
+    var youTubePlayer = yt.player.embed("watch-player", yt.playerConfig, forceUpdate);
+    yt.setConfig({ PLAYER_REFERENCE: youTubePlayer });
+})();
+</script>
+{% endmacro %}
