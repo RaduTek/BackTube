@@ -6,6 +6,7 @@ from .parsers import parse_int
 
 
 COOKIE_PREFIX = 'backtube_'
+COOKIE_MAX_AGE = 365 * 24 * 60 * 60
 
 class Flags(TypedDict):
     """User experience settings flags."""
@@ -65,6 +66,15 @@ def get_flag(key: str, default: str = '') -> str:
         return cookie_value
     
     return DEFAULT_FLAGS.get(key, default)
+
+
+def set_flag(response, key: str, value: str) -> None:
+    """Save a flag in the browser's cookies."""
+
+    response.set_cookie(
+        COOKIE_PREFIX + key, value,
+        max_age=COOKIE_MAX_AGE, path='/', samesite='Lax',
+    )
 
 
 def get_flag_bool(key: str, default: bool = False) -> bool:

@@ -15,6 +15,8 @@
 
 - **Switch in the browser**: open `/backtube`, browse the screenshots and pick a
   version. There is nothing to restart or configure on the server.
+- **Switch with a link**: `/?version=2009` (or `2010`, `2011`, `2012`) saves that
+  version and opens its home page, which is handy for bookmarks.
 - **Everyone gets their own**: the choice is saved in that browser's cookies, so
   people sharing a server can each use a different version.
 - **Made for old browsers too**: the switcher is written with era appropriate browsers in

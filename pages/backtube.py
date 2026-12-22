@@ -6,7 +6,7 @@ from flask import Blueprint, abort, redirect, render_template, request
 
 from config import config
 from helpers import cleanup, flash
-from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag
+from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, set_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
 from helpers.store import views as views_store
@@ -16,7 +16,6 @@ backtube_pages = Blueprint("backtube", __name__, url_prefix="/backtube")
 
 PER_PAGE = 30
 TOP_LIMIT = 25
-SETTINGS_MAX_AGE = 365 * 24 * 60 * 60
 
 # Flash player versions the user can choose from, by preferred_flash_version value.
 # "default" is the one that matches the layout.
@@ -177,10 +176,7 @@ def save_settings():
         value = request.form.get(field, '')
         if value not in choices:
             abort(400)
-        response.set_cookie(
-            COOKIE_PREFIX + flag, value,
-            max_age=SETTINGS_MAX_AGE, path='/', samesite='Lax',
-        )
+        set_flag(response, flag, value)
     return response
 
 

@@ -139,6 +139,24 @@ def test_settings_reject_unknown_layout():
     assert 'Set-Cookie' not in response.headers
 
 
+@pytest.mark.parametrize('layout', LAYOUTS)
+def test_version_link_saves_layout(layout):
+    client = app.test_client()
+    response = client.get(f'/?version={layout}')
+    assert response.status_code == 303
+    assert response.headers['Location'] == '/'
+    cookie = client.get_cookie('backtube_preferred_version')
+    assert cookie.value == layout
+    assert cookie.max_age == 365 * 24 * 60 * 60
+
+
+@pytest.mark.parametrize('version', ['1999', ''])
+def test_version_link_rejects_unknown_layout(version):
+    response = app.test_client().get(f'/?version={version}')
+    assert response.status_code == 400
+    assert 'Set-Cookie' not in response.headers
+
+
 def test_settings_show_a_screenshot_of_every_layout():
     client = app.test_client()
     body = client.get('/backtube').get_data(as_text=True)

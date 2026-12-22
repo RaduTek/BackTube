@@ -1,7 +1,7 @@
-from flask import render_template, request
+from flask import abort, redirect, render_template, request
 
 from . import get_preferred_template
-from helpers.flags import get_flag
+from helpers.flags import LAYOUTS, get_flag, set_flag
 from helpers.frontpage import get_frontpage, template_year
 from helpers.homepage import get_homepage_categories, get_homepage_videos
 
@@ -132,7 +132,19 @@ def _home_2009():
 
 
 def home_page():
-    """Home page handler"""
+    """Home page handler
+
+    /?version=2010 saves that version, like the settings page does, and then
+    opens the plain home page.
+    """
+
+    version = request.args.get('version')
+    if version is not None:
+        if version not in LAYOUTS:
+            abort(400)
+        response = redirect('/', code=303)
+        set_flag(response, 'preferred_version', version)
+        return response
 
     match get_flag('preferred_version'):
         case '2012':
