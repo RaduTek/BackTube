@@ -143,13 +143,14 @@ def test_stream_args_use_the_servers_own_urls():
     assert streams[1]['url'] == 'http://tube.lan:8080/get_video?v=abc&q=medium&container=flv'
 
 
+@pytest.mark.parametrize('layout', ['2011', '2012'])
 @pytest.mark.parametrize('use_flash', [False, True])
-def test_player_data_offers_flash_as_the_fallback(use_flash):
+def test_player_data_offers_flash_as_the_fallback(use_flash, layout):
     with mock.patch.object(player, 'get_media_formats', return_value=[
              {'format_id': '134'}, {'format_id': '140'}]), \
          app.test_request_context('/watch', base_url='http://tube.lan:8080'):
         data = player.get_player_data('abc', player_args={'list': 'PL1'}, use_flash=use_flash)
-        page = app.jinja_env.get_template('2012/_macros.html.j2').module.player_js(data)
+        page = app.jinja_env.get_template(f'{layout}/_macros.html.j2').module.player_js(data)
 
     flash_config = data['player_config' if use_flash else 'fallback_config']
     assert flash_config['url'] == flash.SWF_URL
