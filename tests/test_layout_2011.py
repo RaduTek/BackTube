@@ -75,6 +75,9 @@ def test_not_found_page_uses_layout():
     assert response.status_code == 404
     assert b'/site_assets/2011/' in response.data
     assert b'cannot be found' in response.data
+    assert b'masthead-search' not in response.data
+    assert response.data.count(b'name="search_query"') == 1
+    assert b'id="footer"' in response.data
 
 
 @pytest.mark.parametrize('name', ['www-core-vflIaHHWf.css', 'www-channel_new-vflDzFUto.css'])

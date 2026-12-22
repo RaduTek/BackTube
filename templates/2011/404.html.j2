@@ -2,6 +2,9 @@
 
 {% block title %}{{ error_code|default(404) }} {{ error_name|default('Not Found') }}{% endblock %}
 
+{# The error page has its own logo and search box. #}
+{% block masthead %}{% endblock %}
+
 {% block content %}
 <div id="error-page">
     <div id="error-message">

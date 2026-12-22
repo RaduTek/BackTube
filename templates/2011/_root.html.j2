@@ -20,6 +20,7 @@
 </head>
 <body id="" class="date-20110708 en_US ltr" dir="ltr">
 <div id="page" class="{% block page_class %}{% endblock %}">
+    {% block masthead %}
     <div id="masthead-container">
         <div id="masthead" class="" dir="ltr">
             <a id="logo-container" href="/" title="YouTube home"><img id="logo" src="{{ pixel }}" alt="YouTube home"></a>
@@ -32,6 +33,7 @@
             </form>
         </div>
     </div>
+    {% endblock %}
 
     <div id="content-container">
         {% block content_container %}
