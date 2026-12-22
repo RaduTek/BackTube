@@ -6,6 +6,7 @@ from flask import Blueprint, abort, redirect, render_template, request
 
 from config import config
 from helpers import cleanup, flash
+from helpers.commit import COMMIT
 from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, set_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
@@ -191,7 +192,7 @@ def report_bug_page():
     return render_template(
         'backtube/reportbug.html.j2',
         details=[
-            ('BackTube version', config.version),
+            ('BackTube version', f'{config.version} ({COMMIT})' if COMMIT else config.version),
             ('Layout', LAYOUTS[_current_layout()]),
             ('Browser', browser_name(user_agent)),
             ('Operating system', os_name(user_agent)),

@@ -274,6 +274,16 @@ def test_report_bug_page_shows_versions():
     assert app.test_client().get('/static/site_assets/backtube/flash-version.js').status_code == 200
 
 
+@pytest.mark.parametrize('commit, shown', [
+    ('67b7b94', f'<td>{config.version} (67b7b94)</td>'),
+    (None, f'<td>{config.version}</td>'),
+])
+def test_report_bug_page_shows_commit(commit, shown):
+    with mock.patch.object(backtube_pages, 'COMMIT', commit):
+        response = app.test_client().get('/backtube/reportbug')
+    assert shown in response.get_data(as_text=True)
+
+
 def test_report_bug_page_without_user_agent():
     response = app.test_client().get('/backtube/reportbug', headers={'User-Agent': ''})
     assert response.status_code == 200
