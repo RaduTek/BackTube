@@ -87,6 +87,7 @@
 {% block content_container %}
 
 <form action="/backtube" method="post" id="bt-versions" data-current="{{ layout }}">
+    <input type="hidden" name="next" value="{{ return_url }}">
     <h1>Choose your YouTube</h1>
     <div class="bt-versions-inner">
         <button type="button" class="bt-versions-arrow bt-versions-prev" title="Previous version" aria-label="Previous version"></button>

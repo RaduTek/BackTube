@@ -1,8 +1,9 @@
 import os
 from datetime import datetime, timezone
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode, urlsplit
 
-from flask import Blueprint, abort, redirect, render_template, request
+from flask import Blueprint, abort, current_app, redirect, render_template, request
+from werkzeug.exceptions import HTTPException
 
 from config import config
 from helpers import cleanup, flash
@@ -49,6 +50,20 @@ NAV_LINKS = [
     ('/backtube/popular', 'Popular videos'),
     ('/backtube/videos', 'Cached videos'),
 ]
+
+# The pages drawn with the chosen layout, which the BackTube pages can lead back to.
+LAYOUT_ENDPOINTS = {
+    'home_route',
+    'feed_route',
+    'search_route',
+    'watch_route',
+    'playlist_route',
+    'all_comments_route',
+    'channel.channel_featured_page',
+    'channel.channel_about_page',
+    'channel.channel_feed_page',
+    'channel.channel_videos_page',
+}
 
 _QUALITY_ORDER = QUALITY_TAGS + AUDIO_QUALITY_ORDER
 
@@ -120,7 +135,22 @@ def _date_filter(value):
 
 @backtube_pages.context_processor
 def _nav_context():
-    return {'nav_links': NAV_LINKS}
+    return {'nav_links': NAV_LINKS, 'return_url': _return_url(request.referrer)}
+
+
+def _return_url(url: str | None) -> str:
+    """The path and query of a URL on this site that uses the chosen layout, or else the home page."""
+
+    try:
+        parts = urlsplit(url or '')
+        if parts.netloc and parts.netloc.lower() != request.host.lower():
+            return '/'
+        endpoint, _args = current_app.url_map.bind('').match(unquote(parts.path), method='GET')
+    except (ValueError, HTTPException):
+        return '/'
+    if endpoint not in LAYOUT_ENDPOINTS:
+        return '/'
+    return f'{parts.path}?{parts.query}' if parts.query else parts.path
 
 
 def _current_layout() -> str:
@@ -157,13 +187,13 @@ def settings_page():
 def save_settings():
     """Store the submitted form's settings in this browser's cookies.
 
-    A new version opens the home page; the advanced settings return to their form.
+    A new version opens the page the user came from; the advanced settings return to their form.
     Their reset button removes the cookies, so that the defaults apply again.
     """
 
     if 'layout' in request.form:
         fields = {'layout': ('preferred_version', LAYOUTS)}
-        target = '/'
+        target = _return_url(request.form.get('next'))
     else:
         fields = ADVANCED_SETTINGS
         target = '/backtube?saved=1#bt-advanced'
