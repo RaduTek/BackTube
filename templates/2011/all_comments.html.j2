@@ -1,0 +1,47 @@
+{% extends "2011/_root.html.j2" %}
+
+{% block title %}Comments for {{ data.video.title }} - YouTube{% endblock %}
+{% block content_id %}content{% endblock %}
+
+{% block extra_css %}
+<style>
+    #watch-discussion { width: 640px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="comment-video-info">
+    <div id="video-reference-info">
+        {% for index in (1, 2, 3) %}
+        <a href="/watch?v={{ video_id }}"><img src="//i.ytimg.com/vi/{{ video_id }}/{{ index }}.jpg" class="vimg90" alt=""></a>
+        {% endfor %}
+    </div>
+    <div class="vtitle">
+        <span style="font-size: 16px;"><a href="/watch?v={{ video_id }}">{{ data.video.title }}</a></span>
+        <div class="runtime">{{ data.video.duration }}</div>
+    </div>
+    <div class="vfacets">
+        <span class="grayText">Added:</span> {{ data.video.published_date }}<br>
+        <span class="grayText">From:</span> <a href="{{ data.video.channel_url }}">{{ data.video.channel_name }}</a><br>
+        <span class="grayText">Views:</span> {{ data.video.view_count }}<br>
+    </div>
+    <div class="clear"></div>
+</div>
+
+<div id="watch-discussion">
+    <div id="comments-view" data-type="everything">
+        <div class="comments-section">
+            <div id="comments-header-container"><div id="comments-header">
+                <h4>All Comments {% if data.video.comments_count_text %}<span class="comments-section-stat">({{ data.video.comments_count_text }})</span>{% endif %}</h4>
+            </div></div>
+            {{ m.comments_post() }}
+            <ul class="comment-list">
+                {% for comment in comments.comments %}{{ m.comment(comment, loop.last) }}{% endfor %}
+            </ul>
+        </div>
+        <div class="comments-section">
+            <div class="comments-pagination">{{ m.create_pager(pager) }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

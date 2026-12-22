@@ -1,0 +1,18 @@
+{# Shared by all layouts; must come before the player is created. #}
+<script>
+(function () {
+    // The player starts playback right after setting the source, and clears the
+    // source if currentSrc is still empty. Current browsers fill currentSrc in a
+    // moment later, so report the pending source until they do.
+    var proto = window.HTMLMediaElement && HTMLMediaElement.prototype;
+    var native = proto && Object.getOwnPropertyDescriptor && Object.getOwnPropertyDescriptor(proto, 'currentSrc');
+    if (!native || !native.get || !native.configurable) return;
+    Object.defineProperty(proto, 'currentSrc', {
+        configurable: true,
+        enumerable: true,
+        get: function () {
+            return native.get.call(this) || (this.getAttribute('src') ? this.src : '');
+        }
+    });
+})();
+</script>

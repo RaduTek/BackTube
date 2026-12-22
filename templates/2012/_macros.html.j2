@@ -317,6 +317,7 @@
 {% endmacro %}
 
 {% macro player_js(player) %}
+{% include "_player_fix.html.j2" %}
 <!-- Video player init script -->
 <script>
 yt.setConfig({{ player.config_vars | tojson }});

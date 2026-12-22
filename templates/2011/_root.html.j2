@@ -1,0 +1,82 @@
+{% import '2011/_macros.html.j2' as m with context %}
+{% set pixel = m.pixel %}
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}YouTube - Broadcast Yourself.{% endblock %}</title>
+    <link rel="icon" href="//s.ytimg.com/yt/favicon-vflZlzSbU.ico" type="image/x-icon">
+    <link rel="shortcut icon" href="//s.ytimg.com/yt/favicon-vflZlzSbU.ico" type="image/x-icon">
+    <meta name="description" content="Share your videos with friends, family, and the world">
+    <meta name="keywords" content="video, sharing, camera phone, video phone, free, upload">
+    {# The 2011 stylesheets are gone from s.ytimg.com; the images they use are not. #}
+    {% block player_css %}{% endblock %}
+    <link id="www-core-css" rel="stylesheet" href="/site_assets/2011/www-core-vflIaHHWf.css">
+    <style>
+        /* Buttons that lead to another page are links here. */
+        a.yt-uix-button { display: inline-block; text-decoration: none; line-height: 2em; }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body id="" class="date-20110708 en_US ltr" dir="ltr">
+<div id="page" class="{% block page_class %}{% endblock %}">
+    <div id="masthead-container">
+        <div id="masthead" class="" dir="ltr">
+            <a id="logo-container" href="/" title="YouTube home"><img id="logo" src="{{ pixel }}" alt="YouTube home"></a>
+            <div id="masthead-utility">
+                <a href="/videos?feature=mh">Browse</a><a href="/movies?feature=mh">Movies</a><a href="/my_videos_upload" class="split">Upload</a>
+                <a class="start" href="#">Create Account</a><a class="end" href="#">Sign In</a>
+            </div>
+            <form id="masthead-search" class="search-form" action="/results" onsubmit="if (document.getElementById('masthead-search-term').value == '') return false;">
+                <button class="search-button yt-uix-button" type="submit" id="search-btn" dir="ltr" tabindex="2" role="button"><span class="yt-uix-button-content">Search</span></button><div id="search-input-container"><input id="masthead-search-term" class="search-term" name="search_query" value="{{ search_query }}" type="text" tabindex="1" title="Search" autocomplete="off"></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="content-container">
+        {% block content_container %}
+        <div id="{% block content_id %}baseDiv{% endblock %}" class="date-20110708 video-info">
+            <div id="alerts">{% block alerts %}{% endblock %}</div>
+            {% block content %}{% endblock %}
+            <div class="clear"></div>
+        </div>
+        {% endblock %}
+    </div>
+
+    <div id="footer-container">
+        <div id="footer">
+            <ul class="footer-links">
+                <li><a href="//support.google.com/youtube/">Help</a></li>
+                <li><a href="/t/about_youtube">About</a></li>
+                <li><a href="/t/press">Press &amp; Blogs</a></li>
+                <li><a href="/t/copyright_center">Copyright</a></li>
+                <li><a href="/t/creators_corner">Creators &amp; Partners</a></li>
+                <li><a href="/t/advertising_overview">Advertising</a></li>
+                <li><a href="/dev">Developers</a></li>
+                <li><a href="/t/safety">Safety</a></li>
+                <li><a href="/t/privacy_at_youtube">Privacy</a></li>
+                <li><a href="/t/terms">Terms</a></li>
+            </ul>
+            <div class="footer-info">
+                <ul class="pickers">
+                    <li><a href="/backtube/reportbug">Report a bug</a></li>
+                    <li><a href="/backtube" title="Change BackTube Settings">BackTube</a></li>
+                </ul>
+            </div>
+            <ul class="pickers">
+                <li>Language: <a href="#" onclick="return false;">English</a></li>
+                <li>Location: <a href="#" onclick="return false;">Worldwide</a></li>
+                <li>Safety mode: <a href="#" onclick="return false;">Off</a></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+{% block page_overlays %}{% endblock %}
+
+{# The 2011 core script has no HTML5 player. The 2012 one does, and it still
+   drives the 2011 markup (yt-uix widgets, watch page actions, playlist bar). #}
+<script id="www-core-js" src="//s.ytimg.com/yt/jsbin/www-core-vflWYkZkj.js"></script>
+{% block body_js %}{% endblock %}
+</body>
+</html>

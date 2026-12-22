@@ -1,0 +1,44 @@
+{% extends "backtube/_root.html.j2" %}
+
+{% block title %}Report a bug - Backtube{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bt-text { width: 640px; font-size: 13px; line-height: 1.5; }
+    .bt-text h2 { margin: 20px 0 5px; }
+    .bt-text p { margin: 10px 0; }
+    .bt-text ol { margin: 10px 0 10px 25px; }
+    .bt-text ol li { margin: 5px 0; list-style: decimal; }
+    .bt-text .bt-details th { width: 130px; padding: 8px; vertical-align: top; }
+    .bt-text .bt-details td { border-bottom-color: #ccc; word-wrap: break-word; word-break: break-word; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="bt-text">
+    <h1>Report a bug</h1>
+    <p>Bugs are tracked on GitHub, which doesn't work in old browsers. If you're using one, open the address below on a modern browser or another device.</p>
+
+    <h2>Your details</h2>
+    <table class="bt-table bt-details">
+        {%- for label, value in details %}
+        <tr><th>{{ label }}</th><td>{{ value }}</td></tr>
+        {%- endfor %}
+        <tr><th>Flash Player</th><td id="bt-flash-version">Unknown (needs JavaScript)</td></tr>
+    </table>
+
+    <h2>How to report it</h2>
+    <ol>
+        <li>Copy or write down the details above.</li>
+        <li>In a modern browser, go to <a href="https://github.com/RaduTek/BackTube/issues" target="_blank" rel="noopener noreferrer"><strong>https://github.com/RaduTek/BackTube/issues</strong></a></li>
+        <li>Check whether the bug has already been reported. If not, create a new issue. You'll need a GitHub account.</li>
+        <li>Include the details, the page you were on, what you did, what you expected and what happened instead. A screenshot helps.</li>
+    </ol>
+</div>
+
+{% endblock %}
+
+{% block body_js %}
+<script src="/static/site_assets/backtube/flash-version.js"></script>
+{% endblock %}

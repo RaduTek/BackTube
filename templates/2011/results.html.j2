@@ -1,0 +1,101 @@
+{% extends "2011/_root.html.j2" %}
+
+{% block title %}{{ search_query }} - YouTube{% endblock %}
+
+{% block extra_css %}
+<style>
+    .search-refinements-block { margin-right: 1.5em; }
+    .search-refinements-block li { line-height: 1.2em; }
+    .result-item .playlist-video-thumbs { display: block; }
+</style>
+{% endblock %}
+
+{% macro channel_byline(item) %}
+<span class="username-prepend">by</span> <a href="{{ item.channel_url }}">{{ item.channel_name }}</a>
+{% endmacro %}
+
+{% block content %}
+{% set sort_group = search_filter_groups | selectattr('label', 'equalto', 'Sort by') | first %}
+{% set sort_selected = sort_group.options | selectattr('selected') | first %}
+<div id="search-header">
+    <div>
+        <div class="sort-by floatR">
+            <span class="sort-by-title">Sort by:</span>
+            <button type="button" class="yt-uix-button yt-uix-button-text" onclick="return false;" role="button" aria-expanded="false" aria-haspopup="true"><span class="yt-uix-button-content">{{ sort_selected.label }}</span><img class="yt-uix-button-arrow" src="{{ pixel }}" alt=""><ul class="yt-uix-button-menu yt-uix-button-menu-text" role="menu" aria-haspopup="true" style="display: none;">
+                {%- for option in sort_group.options if not option.selected -%}
+                <li role="menuitem"><span href="{{ option.url }}" class="yt-uix-button-menu-item" onclick="window.location.href=this.getAttribute('href');return false;">{{ option.label }}</span></li>
+                {%- endfor -%}
+            </ul></button>
+        </div>
+        <h2>Search results for <ul><li><span class="search-title-lego">{{ search_query }}</span></li></ul></h2>
+    </div>
+    <p class="num-results">About <strong>{{ format_number(search_results['estimated_results']) }}</strong> results</p>
+</div>
+
+<div id="lego-refine-block">
+    <a href="#" class="lego-refine-link" onclick="return yt.www.search.legos.toggleExpandedRefinements(this);">Filter <img class="yt-uix-button-arrow" src="{{ pixel }}" alt=""></a>
+    <div id="search-lego-refinements"{% if not search_filters_active %} class="hid"{% endif %}>
+        {% for group in search_filter_groups %}
+        <div class="search-refinements-block">
+            <div class="search-refinements-block-title">{{ group.label }}</div>
+            <ul>
+                {% for option in group.options %}
+                <li>{% if option.selected %}<span class="lego-content-selected">{{ option.label }}</span>{% else %}<a href="{{ option.url }}">{{ option.label }}</a>{% endif %}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+        <div class="clearL"></div>
+    </div>
+</div>
+
+<div id="search-base-div">
+    <div id="results-main-content" class="ytg-4col new-snippets">
+        <div id="search-results">
+            {% for item in search_results['entries'] %}
+            {% if item.type == 'video' %}
+            <div class="result-item">
+                <div class="thumb-container"><a href="{{ item.url }}" class="ux-thumb-wrap contains-addto result-item-thumb">{{ m.thumb_contents(item, 128) }}</a></div>
+                <div class="result-item-main-content">
+                    <h3><a href="{{ item.url }}" dir="ltr" title="{{ item.title }}">{{ item.title }}</a></h3>
+                    <p class="description" dir="ltr">{{ m.snippet(item.description_formatted or item.description) }}</p>
+                    <p class="facets">
+                        {{ channel_byline(item) }}
+                        {% if item.published_text %}<span class="metadata-separator">|</span> <span class="date-added">{{ item.published_text }}</span>{% endif %}
+                        {% if item.viewcount_text %}<span class="metadata-separator">|</span> <span class="viewcount">{{ item.viewcount_text }}</span>{% endif %}
+                    </p>
+                </div>
+            </div>
+            {% elif item.type == 'playlist' %}
+            <div class="result-item result-playlist">
+                <div class="thumb-container"><a href="{{ item.url }}" class="ux-thumb-wrap result-item-thumb" title="{{ item.title }}">{{ m.video_thumb('', 128, (item.playlist_items or [item])[0].thumbnail_url, item.title) }}</a></div>
+                <div class="result-item-main-content">
+                    <h3 class="playlist-long-title"><a href="{{ item.url }}" dir="ltr" title="{{ item.title }}">{{ item.title }}</a> <span class="yt-badge-std">Playlist</span></h3>
+                    {% if item.playlist_items %}
+                    <div class="playlist-videos"><ul>
+                        {% for video in item.playlist_items if video.title %}
+                        <li class="playlist-video"><span class="tiny-video-icon floatL"></span><a href="{{ video.url }}" class="playlist-detail-title" dir="ltr" title="{{ video.title }}">{{ video.title }}</a>{% if video.length_text %} <span class="playlist-video-length">({{ video.length_text }})</span>{% endif %}</li>
+                        {% endfor %}
+                    </ul></div>
+                    {% endif %}
+                    <p class="facets playlist-facets">{% if item.channel_name %}{{ channel_byline(item) }} <span class="metadata-separator">|</span>{% endif %} <span class="playlist-video-count">{{ item.video_count }}</span></p>
+                </div>
+            </div>
+            {% elif item.type == 'channel' %}
+            <div class="result-item channel">
+                <div class="thumb-container"><a href="{{ item.channel_url }}" class="ux-thumb-wrap result-item-thumb" title="{{ item.title }}"><span class="ux-thumb-profile-77 video-thumb"><span class="clip"><span class="profile-centering-wrap"><img src="{{ item.thumbnail_url }}" alt="{{ item.title }}"></span></span></span></a></div>
+                <div class="result-item-main-content channel-main-content">
+                    <h3 class="channel-long-title"><a href="{{ item.channel_url }}" dir="ltr" title="{{ item.title }}">{{ item.title }}</a> <span class="yt-badge-std">Channel</span></h3>
+                    {% if item.description %}<p class="description channel-description">{{ m.snippet(item.description_formatted or item.description) }}</p>{% endif %}
+                    <p class="facets channel-facets"><span class="channel-video-count">{{ item.video_count }}</span></p>
+                </div>
+            </div>
+            {% endif %}
+            {% else %}
+            <p>No videos found for “{{ search_query }}”.</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+<div id="search-footer-box" class="searchFooterBox">{{ m.create_pager(pager) }}</div>
+{% endblock %}

@@ -1,0 +1,2 @@
+{% import '2011/_macros.html.j2' as m with context %}
+{% for item in data.related %}{{ m.video_list_item(item) }}{% endfor %}

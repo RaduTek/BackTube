@@ -187,7 +187,7 @@ def test_settings_page_renders():
     response = app.test_client().get('/backtube')
     assert response.status_code == 200
     body = response.get_data(as_text=True)
-    assert 'Backtube Settings to be added' in body
+    assert 'name="layout" value="2012" checked' in body
     assert '<ul id="footer-links-primary">' in body
     assert '<li><a href="/backtube/popular">Popular videos</a></li>' in body
 
@@ -205,3 +205,29 @@ def test_stats_page_renders(media_file):
     assert '2.0 KB' in body
     assert 'Last cache cleanup 2026-12-21 15:00' in body
     assert '4 expired' in body and '3.0 MB freed' in body
+
+
+def test_about_page_renders():
+    response = app.test_client().get('/backtube/about')
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    assert config.version in body
+    assert 'https://github.com/RaduTek/BackTube' in body
+
+
+def test_report_bug_page_shows_versions():
+    agent = 'Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 5.1; Trident/4.0; <b>)'
+    response = app.test_client().get('/backtube/reportbug', headers={'User-Agent': agent})
+    assert response.status_code == 200
+    body = response.get_data(as_text=True)
+    for text in (config.version, 'Internet Explorer 8', 'Windows XP', 'Trident/4.0; &lt;b&gt;'):
+        assert text in body
+    assert 'https://github.com/RaduTek/BackTube/issues' in body
+    assert 'id="bt-flash-version"' in body
+    assert app.test_client().get('/static/site_assets/backtube/flash-version.js').status_code == 200
+
+
+def test_report_bug_page_without_user_agent():
+    response = app.test_client().get('/backtube/reportbug', headers={'User-Agent': ''})
+    assert response.status_code == 200
+    assert 'Not sent' in response.get_data(as_text=True)

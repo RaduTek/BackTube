@@ -1,17 +1,33 @@
 # BackTube
 
-BackTube is a self-hosted YouTube front end that serves today's YouTube content through a flexible and extensible template system, allowing multiple versions of the old YouTube website to be served from a single server. Currently, only the 2012 layout is implemented. 
+**One server, many versions of the old YouTube.** BackTube is a self-hosted YouTube front end that serves today's YouTube content through the YouTube websites of the past. Pick the version you want, and switch whenever you like.
 
-![The 2012 front page served by BackTube](docs/screenshots/frontpage-2012.png)
+![The BackTube version switcher, with the 2012 layout selected and mid-2011 beside it](docs/screenshots/version-switcher.png)
+
+## Choose your YouTube
+
+| Version | What you get |
+| --- | --- |
+| **2012** (default) | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
+| **Mid-2011** | The same pages in the style of mid-2011, including the old channel design and home page |
+
+- **Switch in the browser**: open `/backtube`, browse the screenshots and pick a
+  version. There is nothing to restart or configure on the server.
+- **Everyone gets their own**: the choice is saved in that browser's cookies, so
+  people sharing a server can each use a different version.
+- **Made for old browsers too**: the switcher is written with era appropriate browsers in
+  mind, and falls back to a plain form without JavaScript.
+- **Built to grow**: each version is a separate set of templates on top of shared
+  data code, so more can be easily added.
 
 ## What it does
 
-- **2012 web interface**: home page, search results, watch pages, comments,
-  channels and playlists, rendered with 2012-era templates and assets. Data
-  comes from YouTube's InnerTube API.
+- **Period web interface**: every version is rendered with templates and assets
+  from its era. Data comes from YouTube's InnerTube API.
 - **Historical front page**: each hour, the home page shows the youtube.com
-  front page that the Wayback Machine archived on the same date and hour of
-  2012. When no capture is usable, it samples videos from a fallback playlist.
+  front page that the Wayback Machine archived on the same date and hour in
+  the year of your chosen version. When no capture is usable, it samples videos
+  from a fallback playlist.
 - **Video playback**: videos are downloaded with yt-dlp, cached on disk and
   played in the HTML5 player.
 - **Original Flash player** (optional): the watch page can use YouTube's own 2012
@@ -20,8 +36,8 @@ BackTube is a self-hosted YouTube front end that serves today's YouTube content 
   search, related, comments, standard feeds, playlists, channels and user
   uploads) for old apps and devices. A GData-style YouTube Music API lives under
   `/feeds/api/music/...`.
-- **Dashboard**: `/backtube` shows local view counts, the most-watched videos
-  and the videos cached on disk.
+- **Dashboard**: besides the version switcher, `/backtube` has local view counts,
+  the most-watched videos and the videos cached on disk.
 
 ## Running with Docker
 
@@ -95,7 +111,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
 | `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com` | Hosts the proxy may fetch from |
-| `BACKTUBE_FRONTPAGE_SCRAPE` | `True` | Show archived 2012 front pages from the Wayback Machine |
+| `BACKTUBE_FRONTPAGE_SCRAPE` | `True` | Show archived front pages (from the year of the layout in use) from the Wayback Machine |
 | `BACKTUBE_FRONTPAGE_PLAYLIST` | `PLF5K1Hl3ddFE` | Fallback playlist for the front page; empty disables it |
 | `BACKTUBE_FRONTPAGE_API_PLAYLIST` | `True` | Serve the API `recently_featured` feed from the fallback playlist only |
 | `BACKTUBE_FRONTPAGE_WINDOW_HOURS` | `12` | Hours either side of the target time to search for a capture |
