@@ -6,7 +6,7 @@ from werkzeug.exceptions import HTTPException
 from config import config
 from pages import accounts, api, home, search, watch, channel, playlist, music_api, get_preferred_template
 from pages.backtube import backtube_pages
-from helpers import cleanup, player, viewcount
+from helpers import cleanup, flv, player, viewcount
 from helpers.formats import get_all_formatters
 from helpers.proxy import proxy_handler
 
@@ -114,11 +114,15 @@ def html5_player_template_route():
 def get_video_route():
     return player.get_video()
 
+@app.get("/get_video_info")
+def get_video_info_route():
+    return watch.get_video_info()
+
 @app.get("/media/<path:filename>")
 def media(filename):
     media_dir = os.path.join(config.cache_dir, 'media')
     # Platform MIME tables disagree on .m4a (audio/x-m4a, audio/m4a); use the standard type.
-    mimetype = 'audio/mp4' if filename.endswith('.m4a') else None
+    mimetype = {'.m4a': 'audio/mp4', '.flv': flv.MIMETYPE}.get(os.path.splitext(filename)[1])
     response = send_from_directory(media_dir, filename, mimetype=mimetype)
     if response.status_code in (200, 206):
         viewcount.count_view(

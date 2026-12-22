@@ -322,7 +322,7 @@
 <script>
 yt.setConfig({{ player.config_vars | tojson }});
 
-yt.playerConfig = {{ player.player_config | tojson }};
+{% include "_player_config.html.j2" %}
 
 (function () {
     var forceUpdate = yt.www.watch.player.updateConfig(yt.playerConfig) || false;

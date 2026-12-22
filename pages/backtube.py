@@ -5,8 +5,8 @@ from urllib.parse import urlencode
 from flask import Blueprint, abort, redirect, render_template, request
 
 from config import config
-from helpers import cleanup
-from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, get_flag
+from helpers import cleanup, flash
+from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
 from helpers.store import views as views_store
@@ -17,6 +17,16 @@ backtube_pages = Blueprint("backtube", __name__, url_prefix="/backtube")
 PER_PAGE = 30
 TOP_LIMIT = 25
 SETTINGS_MAX_AGE = 365 * 24 * 60 * 60
+
+# Flash player versions the user can choose from, by preferred_flash_version value.
+# "default" is the one that matches the layout.
+FLASH_VERSIONS = {'default': 'Default', **{version: version for version in flash.SWF_URLS}}
+
+# The settings page's "Advanced settings" form: field name -> (flag, choices).
+ADVANCED_SETTINGS = {
+    'player': ('preferred_player', PLAYERS),
+    'flash_version': ('preferred_flash_version', FLASH_VERSIONS),
+}
 
 PERIOD_LABELS = {
     'day': 'Today',
@@ -117,27 +127,60 @@ def _current_layout() -> str:
     return layout if layout in LAYOUTS else DEFAULT_FLAGS['preferred_version']
 
 
+def _current_player() -> str:
+    player = get_flag('preferred_player')
+    return player if player in PLAYERS else DEFAULT_FLAGS['preferred_player']
+
+
+def _current_flash_version() -> str:
+    version = get_flag('preferred_flash_version')
+    return version if version in FLASH_VERSIONS else DEFAULT_FLAGS['preferred_flash_version']
+
+
 @backtube_pages.get("/", strict_slashes=False)
 def settings_page():
     return render_template(
         'backtube/settings.html.j2',
         layouts=LAYOUTS,
         layout=_current_layout(),
+        players=PLAYERS,
+        player=_current_player(),
+        default_player=PLAYERS[flash.default_player()],
+        flash_versions=FLASH_VERSIONS,
+        flash_version=_current_flash_version(),
+        saved=request.args.get('saved'),
     )
 
 
 @backtube_pages.post("/", strict_slashes=False)
 def save_settings():
-    """Store the settings in this browser's cookies and go to the home page."""
+    """Store the submitted form's settings in this browser's cookies.
 
-    layout = request.form.get('layout', '')
-    if layout not in LAYOUTS:
-        abort(400)
-    response = redirect('/', code=303)
-    response.set_cookie(
-        COOKIE_PREFIX + 'preferred_version', layout,
-        max_age=SETTINGS_MAX_AGE, path='/', samesite='Lax',
-    )
+    A new version opens the home page; the advanced settings return to their form.
+    Their reset button removes the cookies, so that the defaults apply again.
+    """
+
+    if 'layout' in request.form:
+        fields = {'layout': ('preferred_version', LAYOUTS)}
+        target = '/'
+    else:
+        fields = ADVANCED_SETTINGS
+        target = '/backtube?saved=1#bt-advanced'
+        if 'reset' in request.form:
+            response = redirect('/backtube?saved=reset#bt-advanced', code=303)
+            for flag, _choices in fields.values():
+                response.delete_cookie(COOKIE_PREFIX + flag, path='/', samesite='Lax')
+            return response
+
+    response = redirect(target, code=303)
+    for field, (flag, choices) in fields.items():
+        value = request.form.get(field, '')
+        if value not in choices:
+            abort(400)
+        response.set_cookie(
+            COOKIE_PREFIX + flag, value,
+            max_age=SETTINGS_MAX_AGE, path='/', samesite='Lax',
+        )
     return response
 
 

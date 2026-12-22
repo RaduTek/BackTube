@@ -39,6 +39,7 @@ def test_starts_at_zero(header, counted):
 @pytest.mark.parametrize('method, path, header, expected', [
     ('GET', 'abc123/video_medium.mp4', None, 'abc123'),
     ('GET', 'abc123/audio_high.m4a', 'bytes=0-', 'abc123'),
+    ('GET', 'abc123/video_medium.flv', None, 'abc123'),
     ('GET', 'abc123/video_medium.mp4', 'bytes=1000-', None),
     ('HEAD', 'abc123/video_medium.mp4', None, None),
     ('GET', 'abc123/info.json', None, None),
@@ -189,6 +190,53 @@ def test_settings_page_renders():
     assert 'name="layout" value="2012" checked' in body
     assert '<ul id="footer-links-primary">' in body
     assert '<li><a href="/backtube/popular">Popular videos</a></li>' in body
+
+
+def test_player_setting_is_saved():
+    client = app.test_client()
+    body = client.get('/backtube').get_data(as_text=True)
+    assert 'name="player" value="auto" checked' in body
+    assert '<option value="default" class="bt-current" selected>' in body
+
+    response = client.post('/backtube', data={'player': 'flash', 'flash_version': '2010'})
+    assert response.status_code == 303
+    assert client.get_cookie('backtube_preferred_player').value == 'flash'
+    assert client.get_cookie('backtube_preferred_flash_version').value == '2010'
+    assert client.get_cookie('backtube_preferred_version') is None
+    body = client.get(response.location).get_data(as_text=True)
+    assert 'name="player" value="flash" checked' in body
+    assert '<option value="2010" class="bt-current" selected>' in body
+    assert 'Settings saved' in body
+
+
+def test_advanced_settings_reset():
+    client = app.test_client()
+    client.post('/backtube', data={'layout': '2011'})
+    client.post('/backtube', data={'player': 'flash', 'flash_version': '2010'})
+    # The browser sends the form's other fields along with the button.
+    response = client.post('/backtube', data={
+        'player': 'flash', 'flash_version': '2010', 'reset': 'Reset to defaults'})
+    assert response.status_code == 303
+    assert client.get_cookie('backtube_preferred_player') is None
+    assert client.get_cookie('backtube_preferred_flash_version') is None
+    assert client.get_cookie('backtube_preferred_version').value == '2011'
+    body = client.get(response.location).get_data(as_text=True)
+    assert 'name="player" value="auto" checked' in body
+    assert '<option value="default" class="bt-current" selected>' in body
+    assert 'Settings reset to defaults' in body
+
+
+def test_version_setting_is_saved():
+    client = app.test_client()
+    response = client.post('/backtube', data={'layout': '2011'})
+    assert (response.status_code, response.location) == (303, '/')
+    assert client.get_cookie('backtube_preferred_version').value == '2011'
+
+
+@pytest.mark.parametrize('data', [
+    {}, {'player': 'other', 'flash_version': 'default'}, {'player': 'flash', 'flash_version': '2009'}, {'layout': 'other'}])
+def test_invalid_settings_are_rejected(data):
+    assert app.test_client().post('/backtube', data=data).status_code == 400
 
 
 def test_stats_page_renders(media_file):

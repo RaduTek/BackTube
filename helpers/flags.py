@@ -11,6 +11,8 @@ class Flags(TypedDict):
     """User experience settings flags."""
     
     preferred_version: str
+    preferred_player: str
+    preferred_flash_version: str
 
 
 # Layouts the user can choose from, by preferred_version value.
@@ -20,8 +22,19 @@ LAYOUTS = {
     '2012': '2012',
 }
 
+# Video players the user can choose from, by preferred_player value.
+# "auto" is the server's default (config.player).
+PLAYERS = {
+    'auto': 'Auto',
+    'html5': 'HTML5',
+    'flash': 'Flash',
+}
+
 DEFAULT_FLAGS = Flags(
-    preferred_version='2012'
+    preferred_version='2012',
+    preferred_player='auto',
+    # "default", or a version from flash.SWF_URLS
+    preferred_flash_version='default',
 )
 
 def get_flags() -> Flags:

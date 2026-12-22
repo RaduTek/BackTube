@@ -66,6 +66,20 @@
     .bt-versions-js .bt-versions-prev { left: 5px; background-position: -24px -116px; }
     .bt-versions-js .bt-versions-next { right: 5px; background-position: -22px -22px; }
     .bt-versions-js .bt-versions-arrow.disabled { cursor: default; opacity: 0.2; filter: alpha(opacity=20); }
+
+    /* "Advanced settings": collapsed by script, so it stays open without JavaScript. */
+    #bt-advanced { width: 970px; margin: 0 auto 15px; text-align: left; }
+    #bt-advanced .yt-uix-expander-head { margin: 0; padding: 5px 0; border: 0; background: transparent; font: bold 13px arial, sans-serif; text-align: left; }
+    .bt-setting { padding: 12px 0; border-top: 1px solid #ccc; }
+    .bt-setting h3 { margin: 0 0 8px; font-size: 13px; }
+    .bt-setting label { margin-right: 20px; font-size: 13px; cursor: pointer; }
+    /* The saved choice; stays put when another one is picked. */
+    .bt-setting option { font-weight: normal; }
+    .bt-setting .bt-current { font-weight: bold; }
+    .bt-setting p { margin: 8px 0 0; }
+    .bt-settings-save { padding: 12px 0 0; border-top: 1px solid #ccc; }
+    .bt-settings-save input { margin-left: 5px; }
+    .bt-settings-save span.bt-settings-note { margin-left: 10px; }
 </style>
 {% endblock %}
 
@@ -91,9 +105,76 @@
     <p class="bt-versions-note">The version of the YouTube website to show. Saved in this browser only.</p>
 </form>
 
+<form action="/backtube" method="post" id="bt-advanced" class="yt-uix-expander">
+    {%- if not saved %}
+    <script>document.getElementById('bt-advanced').className += ' yt-uix-expander-collapsed';</script>
+    {%- endif %}
+    <button type="button" class="yt-uix-expander-head" aria-controls="bt-advanced-body"><span class="yt-uix-expander-arrow-left"></span>Advanced settings</button>
+    <div class="yt-uix-expander-body" id="bt-advanced-body">
+        {#- IE up to 8 has no :checked; the stylesheet has #ie .checked rules for it instead. #}
+        <!--[if lt IE 9]><div id="ie"><![endif]-->
+
+        {#- One .bt-setting per setting; its field also goes in ADVANCED_SETTINGS (pages/backtube.py). #}
+        <div class="bt-setting">
+            <h3>Preferred video player</h3>
+            {%- for value, label in players.items() %}
+            <label class="yt-uix-form-input-radio-container{% if value == player %} checked bt-current{% endif %}">
+                <input type="radio" name="player" value="{{ value }}"{% if value == player %} checked{% endif %}>
+                <span class="yt-uix-form-input-radio-element"></span>
+                <span class="yt-uix-form-input-label">{{ label }}</span>
+            </label>
+            {%- endfor %}
+            <p class="bt-muted">Auto uses this server's default, {{ default_player }}. HTML5 switches to Flash in browsers that can't play H.264 video. Flash needs Flash Player or Ruffle.</p>
+        </div>
+
+        <div class="bt-setting">
+            <h3><label for="bt-flash-version">Flash player version</label></h3>
+            <select name="flash_version" id="bt-flash-version" class="yt-uix-form-input-select">
+                {%- for value, label in flash_versions.items() %}
+                <option value="{{ value }}"{% if value == flash_version %} class="bt-current" selected{% endif %}>{{ label }}</option>
+                {%- endfor %}
+            </select>
+            <p class="bt-muted">The year of the Flash player to use. Default picks the one that matches your chosen version of YouTube.</p>
+        </div>
+
+        <!--[if lt IE 9]></div><![endif]-->
+        <div class="bt-settings-save">
+            <button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Save</span></button>
+            {#- An input, because IE 6 sends the names of all <button>s, not just the clicked one. #}
+            <input type="submit" name="reset" value="Reset to defaults" class="yt-uix-button yt-uix-button-default">
+            <span class="bt-settings-note bt-muted">{% if saved %}<strong>{{ 'Settings reset to defaults.' if saved == 'reset' else 'Settings saved.' }}</strong>{% else %}Saved in this browser only.{% endif %}</span>
+        </div>
+    </div>
+</form>
+
 {% endblock %}
 
 {% block body_js %}
 <script src="/static/site_assets/backtube/jquery-1.12.4.min.js"></script>
 <script src="/static/site_assets/backtube/version-switcher.js"></script>
+<script>
+    jQuery(function ($) {
+        var $advanced = $('#bt-advanced');
+        var $head = $advanced.children('.yt-uix-expander-head');
+        var $inputs = $advanced.find('input[type=radio], input[type=checkbox]');
+
+        function updateHead() {
+            $head.attr('aria-expanded', String(!$advanced.hasClass('yt-uix-expander-collapsed')));
+        }
+        $head.click(function () {
+            $advanced.toggleClass('yt-uix-expander-collapsed');
+            updateHead();
+        });
+        updateHead();
+
+        // Keeps the "checked" classes current, for IE up to 8.
+        function updateChecked() {
+            $inputs.each(function () {
+                $(this).parent().toggleClass('checked', this.checked);
+            });
+        }
+        $inputs.on('click change', updateChecked);
+        updateChecked();
+    });
+</script>
 {% endblock %}
