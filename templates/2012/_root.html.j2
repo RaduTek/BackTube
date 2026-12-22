@@ -64,6 +64,11 @@
         .yt-alert .close {
             float: right;
         }
+        {#- yt.player.embed wraps the player in this. Without a height of its own, the Flash
+            player's height: 100% has nothing to resolve against and falls back to 150px. #}
+        .player-container {
+            height: 100%;
+        }
     </style>
     {%- endblock %}
 

@@ -433,6 +433,32 @@ def get_audio(video_id: str, quality: str, fallback: bool = False):
     return f"No audio format available for quality {quality}", 400
 
 
+def _flash_player_config(player_config: dict, video_id: str, watch_data: WatchPageData | dict) -> dict:
+    """The HTML5 player's configuration, changed to load the Flash player."""
+
+    video = watch_data.get('video', {})
+    args = {
+        name: value for name, value in player_config['args'].items()
+        if name not in flash.MODULE_ARGS
+    }
+    args.update(flash.player_args(
+        video_id,
+        available_qualities_from_formats(get_media_formats(video_id)),
+        title=video.get('title', ''),
+        author=video.get('channel_name', ''),
+    ))
+    return {
+        **player_config,
+        'url': flash.SWF_URL,
+        'url_v8': '',
+        'url_v9as2': '',
+        'min_version': '9.0.115',
+        'html5': False,
+        'disable': {'html5': True, 'flash': False},
+        'args': args,
+    }
+
+
 def get_player_data(
         video_id: str, 
         autoplay: bool = True,
@@ -532,30 +558,16 @@ def get_player_data(
     if related_video_map:
         player_config_final['args']['rvs'] = related_video_map
 
-    if use_flash:
-        player_config_final.update({
-            'url': flash.SWF_URL,
-            'url_v8': '',
-            'url_v9as2': '',
-            'min_version': '9.0.115',
-            'html5': False,
-            'disable': {'html5': True, 'flash': False},
-        })
-        for name in flash.MODULE_ARGS:
-            player_config_final['args'].pop(name, None)
-        player_config_final['args'].update(flash.player_args(
-            video_id,
-            available_qualities_from_formats(get_media_formats(video_id)),
-            title=watch_data.get('video', {}).get('title', ''),
-            author=watch_data.get('video', {}).get('channel_name', ''),
-        ))
-
     player_config_final.update(player_config or {})
     if player_args:
         player_config_final['args'].update(player_args)
 
+    flash_config = _flash_player_config(player_config_final, video_id, watch_data)
+
     return {
         'video_id': video_id,
         'config_vars': config_vars_final,
-        'player_config': player_config_final,
+        'player_config': flash_config if use_flash else player_config_final,
+        # What the page switches to in a browser that can't play the HTML5 player's MP4s
+        'fallback_config': None if use_flash else flash_config,
     }

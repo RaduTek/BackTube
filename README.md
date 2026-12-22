@@ -131,6 +131,9 @@ Set `BACKTUBE_PLAYER=flash`, or add `&player=flash` to a watch page URL, to use
 the 2012 Flash player. The browser needs the Ruffle extension or a Flash Player
 plugin. `&player=html5` switches a single page back.
 
+With the HTML5 player selected, browsers that can't play H.264 MP4 video, such as
+IE8, get the Flash player automatically.
+
 The first play in each quality makes an FLV copy of the video next to its MP4,
 without transcoding. The 144p quality isn't offered, and captions and the
 suggestions shown after a video don't work, because YouTube no longer hosts the

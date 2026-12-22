@@ -322,6 +322,20 @@
 yt.setConfig({{ player.config_vars | tojson }});
 
 yt.playerConfig = {{ player.player_config | tojson }};
+{%- if player.fallback_config %}
+
+// Streams are H.264 MP4 only: without support for it, use the Flash player.
+// Android 2.2 plays them but doesn't say so, and yt.player.embed allows for that too.
+(function () {
+    if (/android 2\.2/i.test(navigator.userAgent)) {
+        return;
+    }
+    var video = document.createElement('video');
+    if (!video.canPlayType || !video.canPlayType('video/mp4; codecs="avc1.42001E, mp4a.40.2"')) {
+        yt.playerConfig = {{ player.fallback_config | tojson }};
+    }
+})();
+{%- endif %}
 
 (function () {
     var forceUpdate = yt.www.watch.player.updateConfig(yt.playerConfig) || false;

@@ -143,6 +143,28 @@ def test_stream_args_use_the_servers_own_urls():
     assert streams[1]['url'] == 'http://tube.lan:8080/get_video?v=abc&q=medium&container=flv'
 
 
+@pytest.mark.parametrize('use_flash', [False, True])
+def test_player_data_offers_flash_as_the_fallback(use_flash):
+    with mock.patch.object(player, 'get_media_formats', return_value=[
+             {'format_id': '134'}, {'format_id': '140'}]), \
+         app.test_request_context('/watch', base_url='http://tube.lan:8080'):
+        data = player.get_player_data('abc', player_args={'list': 'PL1'}, use_flash=use_flash)
+        page = app.jinja_env.get_template('2012/_macros.html.j2').module.player_js(data)
+
+    flash_config = data['player_config' if use_flash else 'fallback_config']
+    assert flash_config['url'] == flash.SWF_URL
+    assert flash_config['html5'] is False
+    assert flash_config['args']['fmt_list'] == '34/640x360/9/0/115'
+    assert flash_config['args']['list'] == 'PL1'
+    assert not set(flash.MODULE_ARGS) & set(flash_config['args'])
+    assert ('canPlayType' in page) is not use_flash
+    if use_flash:
+        assert data['fallback_config'] is None
+    else:
+        assert data['player_config']['html5'] is True
+        assert 'container=flv' not in data['player_config']['args']['url_encoded_fmt_stream_map']
+
+
 # --- /get_video_info ----------------------------------------------------------------
 
 def test_get_video_info():
