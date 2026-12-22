@@ -1,0 +1,53 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/channel/_root.html.j2" %}
+
+{% block channel_tab_content %}
+{% set options = [] %}
+{% for feed in activity_feeds %}{% set _ = options.append((feed.title, base_url ~ '/feed?filter=' ~ loop.index)) %}{% endfor %}
+<div id="feed-page-subnav" class="branded-page-v2-subnav-container branded-page-gutter-padding clearfix">
+    {{ select_button('feed-view-select', activity_feeds[selected_feed].title, options) }}
+</div>
+<ul id="channel-feed" class="feed-list context-data-container">
+    {% for item in activity_feeds[selected_feed]['items'] %}
+    <li class="feed-list-item feed-item-container">
+        <div class="feed-item-dismissable">
+            <div class="feed-author-bubble-container">
+                <a href="{{ base_url }}" class="feed-author-bubble yt-uix-sessionlink"><span class="feed-item-author">{{ macros.thumb(profile_image_url(channel.thumbnail_url), 28, channel.channel_name, square=true) }}</span></a>
+            </div>
+            <div class="feed-item-main">
+                <div class="feed-item-header">
+                    <span class="feed-item-actions-line"><span class="feed-item-owner"><a href="{{ base_url }}" title="{{ channel.channel_name }}" class="yt-uix-sessionlink" dir="ltr">{{ channel.channel_name }}</a></span> {{ 'uploaded a video' if item.type == 'video' else 'posted' }}</span>
+                    <span class="feed-item-time">{{ item.published_text }}</span>
+                </div>
+                <div class="feed-item-main-content">
+                    {% if item.type == 'video' %}
+                    <div class="feed-item-content-wrapper clearfix context-data-item" data-context-item-type="video" data-context-item-id="{{ item.id }}">
+                        <div class="feed-item-thumb">{{ macros.video_thumb(item, 106) }}</div>
+                        <div class="feed-item-content">
+                            <h4><a class="feed-video-title title yt-uix-contextlink yt-uix-sessionlink yt-ui-ellipsis yt-ui-ellipsis-2" title="{{ item.title }}" href="{{ item.url }}">{{ item.title }}</a></h4>
+                            <div class="metadata">
+                                <span class="view-count">{{ macros.view_count(item) }}</span>
+                                {% if item.description %}
+                                <div class="description lines-2"><p>{{ format_string_limit_words(item.description, 30) }}</p></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% elif item.description %}
+                    <div class="feed-item-post"><p>{{ macros.multiline(item.description) }}</p></div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </li>
+    {% else %}
+    <li class="feed-list-item"><p>No activity yet.</p></li>
+    {% endfor %}
+</ul>
+{% endblock %}
+
+{% block body_js %}{{ super() }}
+<script>
+yt.pubsub.subscribe('init', yt.www.brandedpage.channels4init.feedPageInit);
+</script>
+{% endblock %}

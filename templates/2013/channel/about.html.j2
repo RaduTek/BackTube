@@ -1,0 +1,40 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/channel/_root.html.j2" %}
+
+{# The channel's text, links and numbers, from the "About" tab. #}
+{% block channel_tab_content %}
+<div id="c4-about-tab" class="about-viewing{{ ' has-description' if channel.description else '' }}">
+    <div class="clearfix">
+        {% if channel.description %}
+        <div class="about-description branded-page-box-padding">
+            <p>{{ macros.multiline(channel.description) }}</p>
+        </div>
+        {% endif %}
+        <div class="about-metadata branded-page-box-padding clearfix">
+            <div class="about-metadata-secondary-col{{ ' has-custom-links' if channel.featured_socials else '' }}">
+                <ul class="about-stats">
+                    {% if channel.subscriber_count %}
+                    <li class="about-stat"><span class="about-stat-value">{{ format_remove_suffix(channel.subscriber_count) }}</span> subscribers</li>
+                    {% endif %}
+                    {% if channel.view_count %}
+                    <li class="about-stat"><span class="about-stat-value">{{ channel.view_count.split(' ')[0] }}</span> views</li>
+                    {% endif %}
+                    {% if channel.join_date %}
+                    <li class="about-stat joined-date">Joined <span class="value">{{ format_remove_prefix(channel.join_date) }}</span></li>
+                    {% endif %}
+                    {% if channel.country %}
+                    <li class="about-stat">Country <span class="value">{{ channel.country }}</span></li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% if channel.featured_socials %}
+            <ul class="about-custom-links">
+                {% for link in channel.featured_socials %}
+                {{ social_link(link) }}
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

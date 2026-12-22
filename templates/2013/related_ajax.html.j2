@@ -1,0 +1,5 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+
+{% for item in data.related %}
+    {{ macros.watch_sidebar_item(item) }}
+{% endfor %}

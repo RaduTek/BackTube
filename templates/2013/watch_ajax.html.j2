@@ -1,0 +1,9 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+
+<ul class="video-list">
+    {% for slide in video_slides %}
+    {% for video in slide %}
+    {{ macros.watch_sidebar_item(video) }}
+    {% endfor %}
+    {% endfor %}
+</ul>

@@ -1,0 +1,155 @@
+{% import '2013/_macros.html.j2' as root_macros with context %}
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    {% block head -%}
+    <meta charset="UTF-8">
+    {% block core_css -%}
+    <link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-core-vfl8iz0yT.css">
+    {%- endblock %}
+
+    <title>{% block title %}YouTube{% endblock %}</title>
+    <link rel="shortcut icon" href="//s.ytimg.com/yts/img/favicon-vfldLzJxy.ico" type="image/x-icon">
+    <link rel="icon" href="//s.ytimg.com/yts/img/favicon_32-vflWoMFGx.png" sizes="32x32">
+    <meta name="description" content="Share your videos with friends, family, and the world">
+    <meta name="keywords" content="video, sharing, camera phone, video phone, free, upload">
+
+    {% block extra_css %}{% endblock %}
+    {%- endblock %}
+</head>
+
+<body dir="ltr" class="ltr site-left-aligned exp-new-site-width exp-watch7-comment-ui hitchhiker-enabled guide-enabled {% block body_class %}guide-expanded{% endblock %}">
+{% block body -%}
+<div id="body-container">
+    <div id="yt-masthead-container" class="yt-grid-box">
+        {% block masthead_container -%}
+        <div id="yt-masthead">
+            <a id="logo-container" href="/" title="YouTube home"><img id="logo" src="{{ root_macros.pixel }}" alt="YouTube home"></a>
+            <div id="yt-masthead-signin"><button href="#" onclick=";return false;" type="button" class="yt-uix-button yt-uix-button-primary" role="button"><span class="yt-uix-button-content">Sign in</span></button></div>
+            <div id="yt-masthead-content">
+                <span id="masthead-upload-button-group"><a href="#" class="yt-uix-button yt-uix-sessionlink yt-uix-button-default"><span class="yt-uix-button-content">Upload</span></a></span>
+                <form id="masthead-search" class="search-form consolidated-form" action="/results" onsubmit="if (document.getElementById('masthead-search-term').value == '') return false;">
+                    <button dir="ltr" tabindex="2" type="submit" class="search-btn-component search-button yt-uix-button yt-uix-button-default" id="search-btn" role="button"><span class="yt-uix-button-content">Search</span></button>
+                    <div id="masthead-search-terms" class="masthead-search-terms-border" dir="ltr">
+                        <label><input id="masthead-search-term" class="search-term yt-uix-form-input-bidi" name="search_query" value="{{ search_query }}" type="text" tabindex="1" title="Search" autocomplete="off"></label>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {%- endblock %}
+    </div>
+
+    <div id="alerts">{% block alerts %}{% endblock %}</div>
+    <div id="header"></div>
+
+    <div id="page-container">
+        <div id="page" class="{% block page_class %}{% endblock %}">
+            {% block content_container -%}
+            <div id="guide">{% block guide %}{% include '2013/_guide.html.j2' %}{% endblock %}</div>
+            <div id="content">
+                {% block content %}{% endblock %}
+            </div>
+            {%- endblock %}
+        </div>
+    </div>
+</div>
+
+<div id="footer-container">
+    {% block footer -%}
+    {% macro picker(key, label, value) %}
+    <li>
+        <button type="button" onclick=";return false;" id="yt-picker-{{ key }}-button" class="yt-uix-button yt-uix-button-default" data-button-action="yt.www.picker.load" data-button-menu-id="arrow-display" data-button-toggle="true" data-picker-key="{{ key }}" data-picker-position="footer" role="button">
+            {%- if key == 'language' %}<span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-footer-language" src="{{ root_macros.pixel }}" alt="" title=""><span class="yt-uix-button-valign"></span></span>{% endif -%}
+            <span class="yt-uix-button-content"><span class="yt-picker-button-label">{{ label }}:</span> {{ value }}</span><img class="yt-uix-button-arrow" src="{{ root_macros.pixel }}" alt="" title=""></button>
+    </li>
+    {% endmacro %}
+    <div id="footer">
+        <div id="footer-main">
+            <div id="footer-logo"><a href="/" title="YouTube home"><img src="{{ root_macros.pixel }}" alt="YouTube home"></a></div>
+            <ul class="pickers yt-uix-button-group" data-button-toggle-group="optional">
+                {{ picker('language', 'Language', 'English') }}
+                {{ picker('country', 'Country', 'Worldwide') }}
+                {{ picker('safetymode', 'Safety', 'Off') }}
+            </ul>
+            {% for key in ['language', 'country', 'safetymode'] %}
+            <div id="yt-picker-{{ key }}-footer" class="yt-picker" style="display: none">
+                <p class="yt-spinner">
+                    <img src="{{ root_macros.pixel }}" class="yt-spinner-img" alt="Loading icon">
+                    <span class="yt-spinner-message">Loading...</span>
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+        <div id="footer-links">
+            <ul id="footer-links-primary">
+                <li><a href="/t/about_youtube">About</a></li>
+                <li><a href="/t/press">Press &amp; Blogs</a></li>
+                <li><a href="/t/copyright_center">Copyright</a></li>
+                <li><a href="/creators">Creators &amp; Partners</a></li>
+                <li><a href="/t/advertising_overview">Advertising</a></li>
+                <li><a href="/dev">Developers</a></li>
+            </ul>
+            <ul id="footer-links-secondary">
+                <li><a href="/t/terms">Terms</a></li>
+                <li><a href="/t/privacy_at_youtube">Privacy</a></li>
+                <li><a href="/t/safety">Policy &amp; Safety</a></li>
+                <li><a href="/backtube" title="Change BackTube Settings">BackTube Settings</a></li>
+                <li><a href="/backtube/reportbug" id="reportbug">Report a bug</a></li>
+                <li><span class="copyright" dir="ltr">&copy; 2013 YouTube, LLC</span></li>
+            </ul>
+        </div>
+    </div>
+    {%- endblock %}
+</div>
+
+{% block page_overlays -%}
+<div id="shared-addto-watch-later-login" class="hid"><a href="#" class="sign-in-link">Sign in</a> to add this to Watch Later</div>
+<div id="shared-addto-menu" style="display: none;" class="hid sign-in"></div>
+{%- endblock %}
+
+{# See docs/core-script-patches.md for BackTube's changes to this script. #}
+{% block core_js -%}
+<script src="/site_assets/2013/js_src/www-core-vflvRYyqy.js"></script>
+{%- endblock %}
+{% block body_js %}{% endblock %}
+<script>
+yt.setConfig({
+    'PAGE_NAME': {{ (page_name or 'index') | tojson }},
+    'LOGGED_IN': false,
+    'SESSION_INDEX': null,
+    {% if guide_selected %}'GUIDE_SELECTED_ITEM': {{ guide_selected | tojson }},{% endif %}
+    'JS_COMMON_MODULE': '//s.ytimg.com/yts/jsbin/www_common_mod-vflHrOuOH.js',
+    'SAFETY_MODE_PENDING': false,
+    'SBOX_JS_URL': '//s.ytimg.com/yts/jsbin/www-searchbox-vflKxhTky.js',
+    'SBOX_SETTINGS': {
+        'REQUEST_DOMAIN': 'us',
+        'REQUEST_LANGUAGE': 'en',
+        'EXPERIMENT_ID': -1,
+        'HAS_ON_SCREEN_KEYBOARD': false,
+        'SESSION_INDEX': null,
+        'CLOSE_ICON_URL': '//s.ytimg.com/yts/img/icons/close-vflrEJzIW.png',
+        'USE_HTTPS': false,
+        'SHOW_CHIP': false,
+        'CHIP_PARAMETERS': {},
+        'PSUGGEST_TOKEN': null
+    },
+    'SBOX_LABELS': {
+        'SUGGESTION_DISMISS_LABEL': 'Dismiss',
+        'SUGGESTION_DISMISSED_LABEL': 'Suggestion dismissed',
+        'WATCH_NOW_LABEL': 'Watch now',
+        'VIEW_CHANNEL_LABEL': 'View channel'
+    },
+    'XSRF_TOKEN': '',
+    'XSRF_FIELD_NAME': 'session_token',
+    'THUMB_DELAY_LOAD_BUFFER': 300
+});
+yt.setMsg({
+    'ADDTO_WATCH_LATER_ADDED': 'Added',
+    'ADDTO_WATCH_LATER_ERROR': 'Error'
+});
+</script>
+{%- endblock %}
+</body>
+
+</html>

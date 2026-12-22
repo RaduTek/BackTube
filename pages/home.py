@@ -131,6 +131,98 @@ def _home_2009():
     )
 
 
+# How many of the "Browse" shelves of 2013 fit in the page's width, in videos.
+SHELF_ROW_SIZE = 3
+
+
+def _shelf_rows(modules: list[dict]) -> list[list[dict]]:
+    """Lay shelves of one to three videos out in rows of three videos, as in 2013."""
+
+    rows: list[list[dict]] = []
+    used = SHELF_ROW_SIZE
+    for module in modules:
+        size = len(module['videos'])
+        if used + size > SHELF_ROW_SIZE:
+            rows.append([])
+            used = 0
+        rows[-1].append(module)
+        used += size
+    return rows
+
+
+def _feed_context_2013(videos: list[dict], title: str) -> dict:
+    """Lay a list of videos out like the 2013 home page: four large videos, shelves
+    below them, and lists on the side."""
+
+    lead = [video for video in videos if video.get('module_view') == 'lead'][:4] or videos[:4]
+    rest = [video for video in videos if not any(video is used for used in lead)]
+    side = _group_by_section([v for v in rest if v.get('module_view') == 'side'], title)
+    shelves = _group_by_section([v for v in rest if v.get('module_view') != 'side'], title)
+
+    if not side:
+        # Late 2013 captures and flat lists have no side column. Fill it with
+        # what doesn't fit in the shelves.
+        side = [
+            {**module, 'videos': module['videos'][SHELF_ROW_SIZE:SHELF_ROW_SIZE + 4]}
+            for module in shelves[:3] if len(module['videos']) > SHELF_ROW_SIZE
+        ]
+    return {
+        'lead': lead,
+        'shelf_rows': _shelf_rows([
+            {**module, 'videos': module['videos'][:SHELF_ROW_SIZE]} for module in shelves
+        ]),
+        'side_modules': side,
+    }
+
+
+def _home_2013():
+    """Render the 2013 version of the home page"""
+
+    videos = _current_frontpage()['videos']
+    if not any(video.get('section') for video in videos):
+        # A flat list (playlist fallback): add shelves of the categories.
+        videos = videos[:4] + [
+            {**video, 'section': category['display_name']}
+            for category in get_homepage_categories()
+            for video in get_homepage_videos(category['feed_id'], limit=SHELF_ROW_SIZE + 4)
+        ]
+    return render_template(
+        get_preferred_template('home'),
+        homepage=True,
+        guide_selected='youtube',
+        **_feed_context_2013(videos, 'Most Popular'),
+    )
+
+
+def feed_page(feed_name: str):
+    """A category's page, which the 2013 guide links to."""
+
+    if get_flag('preferred_version') != '2013':
+        return redirect('/')
+    category = next((c for c in get_homepage_categories() if c['feed_id'] == feed_name), None)
+    if category is None:
+        abort(404)
+    return render_template(
+        get_preferred_template('home'),
+        guide_selected=feed_name,
+        **_feed_context_2013(get_homepage_videos(feed_name, limit=30), category['display_name']),
+    )
+
+
+def guide_feeds() -> list[dict]:
+    """The items of the 2013 guide, for its template."""
+
+    feeds = [{'feed_id': 'youtube', 'display_name': 'Popular on YouTube', 'url': '/', 'thumbnail_url': ''}]
+    for category in get_homepage_categories():
+        first = get_homepage_videos(category['feed_id'], limit=1)
+        feeds.append({
+            **category,
+            'url': f"/feed/{category['feed_id']}",
+            'thumbnail_url': f"//i.ytimg.com/vi/{first[0]['id']}/default.jpg" if first else '',
+        })
+    return feeds
+
+
 def home_page():
     """Home page handler
 
@@ -147,6 +239,8 @@ def home_page():
         return response
 
     match get_flag('preferred_version'):
+        case '2013':
+            return _home_2013()
         case '2012':
             return _home_2012()
         case '2011':
@@ -172,15 +266,22 @@ def guide_ajax():
         feed_name,
         feed_name.replace('-', ' ').title(),
     )
+    videos = (
+        _current_frontpage()['videos']
+        if feed_name == 'youtube'
+        else get_homepage_videos(feed_name)
+    )
+    context = (
+        _feed_context_2013(videos, display_name)
+        if get_flag('preferred_version') == '2013'
+        else {}
+    )
     feed_html = render_template(
         get_preferred_template('home_feed'),
         feed_name=feed_name,
         feed_display_name=display_name,
-        videos=(
-            _current_frontpage()['videos']
-            if feed_name == 'youtube'
-            else get_homepage_videos(feed_name)
-        ),
+        videos=videos,
+        **context,
     )
     return {
         'paging': None,

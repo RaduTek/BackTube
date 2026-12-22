@@ -1,0 +1,47 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{# The channel guide on the left of every page. #}
+{% macro item(url, name, channel_id, thumbnail_url) %}
+<li class="guide-channel">
+    <a class="guide-item yt-uix-sessionlink{{ ' guide-item-selected' if channel_id == guide_selected else '' }}" href="{{ url }}" title="{{ name }}" data-channel-id="{{ channel_id }}">
+        <span class="thumb">{{ macros.thumb(thumbnail_url, 18, square=true) }}</span>
+        <span class="display-name"><span>{{ name }}</span></span>
+    </a>
+</li>
+{% endmacro %}
+{# YouTube's own pictures for these feeds, where it had one. #}
+{% set icons = {
+    'youtube': 'tnHdj3df7iM',
+    'music': 'p-Rdqh3z4Uc',
+    'gadgets': 'hfZhJdhTqX8',
+} %}
+<div id="guide-container"{% if guide_collapsed %} class="collapsible-guide"{% endif %}>
+    <div id="guide-main" class="guide-module {{ 'collapsed' if guide_collapsed else '' }} spf-nolink">
+        <div class="guide-module-toggle">
+            <span class="guide-module-toggle-icon">
+                <span class="guide-module-toggle-arrow"></span>
+                <img src="{{ macros.pixel }}" alt="">
+                <img src="{{ macros.pixel }}" alt="" id="collapsed-notification-icon">
+            </span>
+            <div class="guide-module-toggle-label"><h3><span>Guide</span></h3></div>
+        </div>
+        <div class="guide-module-content yt-scrollbar">
+            <ul class="guide-toplevel">
+                <li id="guide-subscriptions-section" class="guide-section without-filter guide-section-no-counts">
+                    <div id="guide-subs-footer-container">
+                        <div id="guide-subscriptions-container">
+                            <div class="guide-channels-content yt-scrollbar">
+                                <ul id="guide-channels" class="guide-channels-list guide-item-container yt-uix-scroller filter-has-matches">
+                                    {% for feed in guide_feeds() %}
+                                    {{ item(feed.url, feed.display_name, feed.feed_id, '//i1.ytimg.com/li/' ~ icons[feed.feed_id] ~ '/default.jpg' if feed.feed_id in icons else feed.thumbnail_url) }}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        </div>
+                        <hr class="guide-section-separator">
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
+    {% if guide_collapsed %}<div id="watch-context-container" class="guide-module collapsed hid"></div>{% endif %}
+</div>

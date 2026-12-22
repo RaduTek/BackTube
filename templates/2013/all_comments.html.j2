@@ -1,0 +1,45 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/_root.html.j2" %}
+{% set page_name = 'all_comments' %}
+
+{% block title %}Comments for {{ data.video.title }} - YouTube{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-channels4-vfldtfCWB.css">
+{% endblock %}
+
+{% block content %}
+{% set video = data.video %}
+{% set lockup = {'id': video_id, 'url': '/watch?v=' ~ video_id, 'length_text': video.duration} %}
+<div id="watch-response" class="yt-grid-box">
+    <div id="watch-response-header" class="yt-grid-box">
+        <div id="watch-response-header-thumb">{{ macros.video_thumb(lockup, 160) }}</div>
+        <div id="watch-response-header-content">
+            <h3 class="yt"><a href="/watch?v={{ video_id }}" dir="ltr">{{ video.title }}</a></h3>
+            <p>by {{ macros.user_link(video.channel_url, video.channel_name) }} &bull; {{ video.view_count }} views</p>
+            <p dir="ltr">{{ format_string_limit_words(video.description, 35) }}</p>
+        </div>
+    </div>
+    <div id="watch-response-content">
+        <div id="watch-discussion">
+            <div id="comments-view" data-type="everything">
+                <h4><strong>All Comments</strong> ({{ video.comments_count_text }})</h4>
+                <ul id="all-comments">
+                    {% for comment in comments.comments %}
+                    {{ macros.watch_comment(comment, pager.current) }}
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="comments-pagination">{{ macros.create_pager(pager) }}</div>
+            <div id="comments-loading" class="hid">Loading...</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block body_js %}
+<script>
+yt.setConfig('VIDEO_ID', {{ video_id | tojson }});
+yt.pubsub.subscribe('init', yt.www.comments.init);
+</script>
+{% endblock %}

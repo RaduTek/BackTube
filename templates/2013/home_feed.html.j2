@@ -1,0 +1,93 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+
+{% macro video_link(video, lines) %}
+<a class="lohp-video-link max-line-{{ lines }} yt-uix-sessionlink" href="{{ video.url }}" title="{{ video.title }}">{{ video.title }}</a>
+{% endmacro %}
+
+{% macro uploader(video) %}
+<div class="lohp-video-metadata attached">
+    <span class="content-uploader">{% if video.channel_name %}<span class="username-prepend">by</span> {{ macros.user_link(video.channel_url, video.channel_name) }}{% endif %}</span>
+</div>
+{% endmacro %}
+
+{% macro headline(video) %}
+{% if video.description %}
+<p title="{{ video.description }}" class="lohp-blog-headline">{{ video.description | truncate(140) }}</p>
+{% endif %}
+{% endmacro %}
+
+{% macro shelf_title(module) %}
+<h2 class="branded-page-module-title">
+    {%- if module.url %}<a class="yt-uix-sessionlink" href="{{ module.url }}" title="{{ module.title }}">{{ module.title }}</a>{% else %}{{ module.title }}{% endif -%}
+</h2>
+{% endmacro %}
+
+<div class="context-data-container">
+    {% if lead %}
+    <div class="lohp-newspaper-shelf">
+        <div class="lohp-large-shelf-container">
+            {{ macros.video_thumb(lead[0], 370, 'lohp-thumb-wrap') }}
+            {{ video_link(lead[0], 2) }}
+            {{ uploader(lead[0]) }}
+            {{ headline(lead[0]) }}
+        </div>
+        <div class="lohp-medium-shelves-container">
+            {% for video in lead[1:4] %}
+            <div class="lohp-medium-shelf">
+                <div class="lohp-media-object">{{ macros.video_thumb(video, 128, 'lohp-thumb-wrap') }}</div>
+                <div class="lohp-media-object-content lohp-medium-shelf-content">
+                    {{ video_link(video, 1) }}
+                    {{ uploader(video) }}
+                    {{ headline(video) }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <p class="branded-page-box-padding">No videos are available in this category.</p>
+    {% endif %}
+
+    {% set widths = {1: 165, 2: 182, 3: 189} %}
+    <div class="lohp-vbox-list lohp-left-vbox-list">
+        {% for row in shelf_rows %}
+        <div>
+            {% for module in row %}
+            {% set size = module.videos | length %}
+            <div class="lohp-shelf-cell-container lohp-category-shelf{{ ' last-shelf-in-line' if loop.last else '' }}">
+                <div class="lohp-category-shelf-item-list lohp-shelf-size-{{ size }}">
+                    {{ shelf_title(module) }}
+                    {% for video in module.videos %}
+                    <div class="lohp-category-shelf-item{{ ' first-shelf-item' if loop.first else '' }}{{ ' last-shelf-item' if loop.last else '' }}">
+                        {{ macros.video_thumb(video, widths[size], 'lohp-thumb-wrap') }}
+                        {{ video_link(video, 2) }}
+                        <div class="lohp-video-metadata">
+                            <span class="view-count">{{ macros.view_count(video) }}</span>
+                            <span class="content-item-time-created">{{ macros.published(video) }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="lohp-vbox-list lohp-right-vbox-list">
+        {% for module in side_modules %}
+        <div class="lohp-vertical-shelf">
+            {{ shelf_title(module) }}
+            {% for video in module.videos %}
+            <div class="lohp-vertical-shelf-item">
+                <div class="lohp-media-object">{{ macros.video_thumb(video, 64, 'lohp-thumb-wrap') }}</div>
+                <div class="lohp-vertical-shelf-item-content lohp-media-object-content">
+                    {{ video_link(video, 3) }}
+                    {{ uploader(video) }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+</div>

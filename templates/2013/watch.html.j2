@@ -1,0 +1,319 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/_root.html.j2" %}
+{% set page_name = 'watch' %}
+{% set guide_collapsed = true %}
+{% set video = data.video %}
+
+{% block title %}{{ data.video.title }} - YouTube{% endblock %}
+{% block body_class %}guide-collapsed sidebar-expanded{% endblock %}
+{% block page_class %}watch clearfix{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-guide-vflHdgLV7.css">
+<style>
+/* Ruffle puts its own element in place of <embed> or <object>, which YouTube's
+   stylesheet stretches to fill the player. */
+#player-api ruffle-embed,
+#player-api ruffle-object {
+    width: 100% !important;
+    height: 100% !important;
+}
+</style>
+{% endblock %}
+
+{% macro action_button(panel, label='', icon='', selected=false, tooltip='') %}
+<span><button onclick=";return false;" title="{{ tooltip }}" type="button" class="action-panel-trigger{{ ' yt-uix-button-toggled' if selected else '' }} yt-uix-button yt-uix-button-text yt-uix-tooltip{{ '' if label else ' yt-uix-button-empty' }}" data-button-toggle="true" data-trigger-for="action-panel-{{ panel }}" role="button">
+    {%- if icon %}<span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-action-panel-{{ icon }}" src="{{ macros.pixel }}" alt="{{ tooltip }}" title=""><span class="yt-uix-button-valign"></span></span>{% endif -%}
+    {%- if label %}<span class="yt-uix-button-content">{{ label }} </span>{% endif -%}
+</button></span>
+{% endmacro %}
+
+{% macro loading() %}
+<div class="action-panel-loading">
+    <p class="yt-spinner">
+        <img src="{{ macros.pixel }}" class="yt-spinner-img" alt="Loading icon">
+        <span class="yt-spinner-message">Loading...</span>
+    </p>
+</div>
+{% endmacro %}
+
+{% macro like_button(id, icon, tooltip, label='') %}
+<button onclick=";return false;" title="{{ tooltip }}" class="yt-uix-button yt-uix-button-text yt-uix-tooltip{{ '' if label else ' yt-uix-button-empty' }}" type="button" id="{{ id }}" data-button-toggle="true" data-orientation="vertical" data-position="bottomright" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-{{ icon }}" src="{{ macros.pixel }}" alt="{{ tooltip }}" title=""><span class="yt-uix-button-valign"></span></span>{% if label %}<span class="yt-uix-button-content">{{ label }} </span>{% endif %}</button>
+{% endmacro %}
+
+{% macro playlist_button(id, icon, tooltip, toggled=false, toggle=true) %}
+<button onclick=";return false;" title="{{ tooltip }}" id="{{ id }}" type="button" class="yt-uix-tooltip{{ ' yt-uix-button-toggled' if toggled else '' }} yt-uix-button yt-uix-button-empty"{% if toggle %} data-button-toggle="true"{% endif %} role="button" aria-label="{{ tooltip }}"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-playlist-bar-{{ icon }}" src="{{ macros.pixel }}" alt="{{ tooltip }}" title=""><span class="yt-uix-button-valign"></span></span></button>
+{% endmacro %}
+
+{% macro playlist_title(playlist) %}
+<div class="watch7-playlist-bar-left">
+    <a class="title" href="/playlist?list={{ playlist.playlist_id }}">{{ playlist.title }}</a>
+    {% if playlist.owner_name %}<span class="stat attribution">by {{ macros.user_link(playlist.owner_url, playlist.owner_name) }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro playlist_link(playlist, entry, id, icon, tooltip) %}
+<a href="{{ entry.url if entry else '#' }}" class="yt-uix-button yt-uix-tooltip yt-uix-button-empty" id="{{ id }}" title="{{ tooltip }}"><img class="yt-uix-button-icon yt-uix-button-icon-playlist-bar-{{ icon }}" src="{{ macros.pixel }}" alt="" title=""></a>
+{% endmacro %}
+
+{# The bar above the player, and the list of videos on its right. #}
+{% macro playlist_tray(playlist) %}
+{% set entries = playlist.entries %}
+{% set position = playlist.playing_index if playlist.playing_index is not none else 0 %}
+<div id="playlist">
+    <div id="watch7-playlist-scrollfloater" class="watch7-playlist">
+        <div class="watch7-playlist-bar">
+            <div class="watch7-playlist-bar-right watch7-playlist-bar-secondary-controls">
+                <span id="watch7-playlist-scrollfloater-autoplay-toggle">
+                    <span id="scrollfloater-pause-text">Pause</span>
+                    <span id="scrollfloater-resume-text">Resume</span>
+                </span>
+            </div>
+            <div class="watch7-playlist-bar-notifications hid">
+                {% for seconds in range(1, 6) %}
+                <span class="autoplay-notification-{{ seconds }}">Next video in {{ seconds }}</span>
+                {% endfor %}
+            </div>
+            {{ playlist_title(playlist) }}
+        </div>
+    </div>
+    <div id="watch7-playlist-data" class="watch7-playlist" data-list-title="{{ playlist.title }}" data-full-list-id="{{ playlist.playlist_id }}" data-shareable="True">
+        <div class="watch7-playlist-bar">
+            <div class="watch7-playlist-bar-right yt-uix-button-panel">
+                <div class="watch7-playlist-bar-secondary-controls">
+                    {{ playlist_button('watch7-playlist-bar-autoplay-button', 'autoplay', 'Autoplay', toggled=true) }}
+                    {{ playlist_button('watch7-playlist-bar-shuffle-button', 'shuffle', 'Shuffle') }}
+                    {{ playlist_button('watch7-playlist-bar-toggle-button', 'toggle', '', toggle=false) }}
+                </div>
+                <div id="watch7-playlist-bar-controls" class="yt-uix-button-panel">
+                    {{ playlist_link(playlist, entries[position - 1] if entries else none, 'watch7-playlist-bar-prev-button', 'prev', 'Previous video') }}
+                    <span id="watch7-playlist-current-index">{{ playlist.current_position }}</span>/<span id="watch7-playlist-length">{{ playlist.list_length }}</span>
+                    {{ playlist_link(playlist, entries[(position + 1) % (entries | length)] if entries else none, 'watch7-playlist-bar-next-button', 'next', 'Next video') }}
+                </div>
+                <div id="watch7-playlist-tray-container">
+                    <ol id="watch7-playlist-tray" class="yt-uix-scroller" data-scroll-action="yt.www.watch.lists.loadThumbnails">
+                        {% for entry in entries %}
+                        <li class="video-list-item yt-uix-scroller-scroll-unit{{ ' playlist-bar-item-playing' if loop.index0 == playlist.playing_index else '' }}" data-index="{{ entry.index }}" data-video-id="{{ entry.video_id }}" data-video-username="{{ entry.channel_name }}" data-video-title="{{ entry.title }}" data-video-clip-start="None" data-video-clip-end="None"><a class="yt-uix-contextlink" href="{{ entry.url }}" title="{{ entry.title }}" role="button"><span class="stat count">{{ '▶' if loop.index0 == playlist.playing_index else entry.index }}</span><span class="ux-thumb-wrap">{{ macros.thumb(macros.small_thumbnail(entry.video_id, 64), 64) }}</span><span dir="ltr" class="title">{{ entry.title }}</span> <span class="stat attribution">{% if entry.channel_name %}by {{ entry.channel_name }}{% endif %}</span></a></li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            </div>
+            {{ playlist_title(playlist) }}
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% block content_container %}
+<div id="guide">{% set guide_collapsed = true %}{% include '2013/_guide.html.j2' %}</div>
+{% set video = data.video %}
+<div id="watch7-container" class="transition-content{{ ' watch-playlist' if playlist_hud else '' }}" itemscope itemtype="http://schema.org/VideoObject">
+    <link itemprop="url" href="http://www.youtube.com/watch?v={{ video.video_id }}">
+    <meta itemprop="name" content="{{ video.title }}">
+    <meta itemprop="description" content="{{ video.description }}">
+
+    <div id="player">
+        {% if playlist_hud %}{{ playlist_tray(playlist_hud) }}{% endif %}
+        <div id="player-api"></div>
+    </div>
+
+    <div id="watch7-main-container">
+        <div id="watch7-main" class="clearfix">
+            <div id="watch7-content">
+                <div class="yt-uix-button-panel">
+                    <div id="watch7-headline" class="clearfix yt-uix-expander yt-uix-expander-collapsed">
+                        <h1 id="watch-headline-title"><span id="eow-title" class="watch-title yt-uix-expander-head" dir="ltr" title="{{ video.title }}">{{ video.title }}</span></h1>
+                    </div>
+
+                    <div id="watch7-user-header">
+                        <a href="{{ video.channel_url }}" class="yt-user-photo">{{ macros.thumb(profile_image_url(video.channel_thumbnail_url), 48, video.channel_name, square=true) }}</a>
+                        {%- for owner in video.collaborators if video.collaborators | length > 1 -%}
+                        {{ '' if loop.first else ' and ' if loop.last else ', ' }}{{ macros.user_link(owner.channel_url, owner.channel_name) }}
+                        {%- else -%}
+                        {{ macros.user_link(video.channel_url, video.channel_name) }}
+                        {%- endfor -%}
+                        <span class="yt-user-separator">&middot;</span><a class="yt-uix-sessionlink yt-user-videos" href="{{ video.channel_url }}/videos">Videos</a><br>
+                        <span id="watch7-subscription-container">{{ macros.subscribe_button(video.channel_id, format_remove_suffix(video.subscriber_count or '')) }}</span>
+                        <div id="watch7-views-info">
+                            <span class="watch-view-count">{{ video.view_count }}</span>
+                            {% set ratings = data.rydratings %}
+                            {% set known = ratings and not ratings.deleted %}
+                            <div class="video-extras-sparkbars">
+                                <div class="video-extras-sparkbar-likes" style="width: {{ ratings.rating * 20 if known else 0 }}%"></div>
+                                <div class="video-extras-sparkbar-dislikes" style="width: {{ (5 - ratings.rating) * 20 if known and ratings.dislikes else 0 }}%"></div>
+                            </div>
+                            <span class="video-extras-likes-dislikes">
+                                <img class="icon-watch-stats-like" src="{{ macros.pixel }}" alt="Like">
+                                <span class="likes-count">{{ format_number(ratings.likes) if known else video.like_count }}</span>
+                                {% if known or video.dislike_count %}
+                                &nbsp;&nbsp;&nbsp; <img class="icon-watch-stats-dislike" src="{{ macros.pixel }}" alt="Dislike">
+                                <span class="dislikes-count">{{ format_number(ratings.dislikes) if known else video.dislike_count }}</span>
+                                {% endif %}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div id="watch7-action-buttons" class="clearfix">
+                        <div id="watch7-sentiment-actions">
+                            <span id="watch-like-dislike-buttons" class="yt-uix-button-group" data-button-toggle-group="optional">
+                                {{- like_button('watch-like', 'watch-like', 'I like this', 'Like') }}
+                                {{- like_button('watch-dislike', 'watch-dislike', 'I dislike this') -}}
+                            </span>
+                        </div>
+                        <div id="watch7-secondary-actions" class="yt-uix-button-group" data-button-toggle-group="required">
+                            {{ action_button('details', 'About', selected=true) }}
+                            {{ action_button('share', 'Share') }}
+                            {{ action_button('addto', 'Add to') }}
+                            {{ action_button('stats', icon='stats', tooltip='Statistics') }}
+                            {{ action_button('report', icon='report', tooltip='Report') }}
+                        </div>
+                    </div>
+                </div>
+
+                <div id="watch7-action-panels" class="yt-uix-button-panel">
+                    <div id="action-panel-details" class="action-panel-content">
+                        <div id="watch-description" class="yt-uix-expander yt-uix-expander-collapsed yt-uix-button-panel">
+                            <div id="watch-description-content">
+                                <div id="watch-description-clip">
+                                    <p id="watch-uploader-info"><strong>Published on <span id="eow-date" class="watch-video-date">{{ video.published_date }}</span></strong></p>
+                                    <div id="watch-description-text"><p id="eow-description">{{ macros.multiline(video.description) }}</p></div>
+                                    <div id="watch-description-extras">
+                                        <ul class="watch-extras-section">
+                                            {% if video.tags %}
+                                            <li>
+                                                <h4 class="title">Tags</h4>
+                                                <div class="content"><p id="eow-tags">
+                                                    {%- for tag in video.tags %}<a href="/results?search_query={{ tag | urlencode }}">{{ tag }}</a>{{ '' if loop.last else ', ' }}{% endfor -%}
+                                                </p></div>
+                                            </li>
+                                            {% endif %}
+                                            <li>
+                                                <h4 class="title">License</h4>
+                                                <div class="content"><p id="eow-reuse">Standard YouTube License</p></div>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <ul id="watch-description-extra-info">
+                                    {% if video.featured_music %}
+                                    <li>
+                                        <span class="metadata-info"><span class="metadata-info-title">Artist<br></span>{{ video.featured_music[0].artist }}</span>
+                                        <span class="metadata-info"><span class="metadata-info-title">Song<br></span>{{ video.featured_music[0].track }}</span>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                            <div id="watch-description-toggle" class="yt-uix-expander-head yt-uix-button-panel">
+                                <div id="watch-description-expand" class="expand"><button onclick=";return false;" type="button" class="metadata-inline yt-uix-button yt-uix-button-text" role="button"><span class="yt-uix-button-content">Show more </span></button></div>
+                                <div id="watch-description-collapse" class="collapse"><button onclick=";return false;" type="button" class="metadata-inline yt-uix-button yt-uix-button-text" role="button"><span class="yt-uix-button-content">Show less </span></button></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="action-panel-share" class="action-panel-content hid">
+                        <div id="watch-actions-share-loading">{{ loading() }}</div>
+                        <div id="watch-actions-share-panel"></div>
+                    </div>
+                    <div id="action-panel-addto" class="action-panel-content hid" data-auth-required="true">{{ loading() }}</div>
+                    <div id="action-panel-stats" class="action-panel-content hid">{{ loading() }}</div>
+                    <div id="action-panel-report" class="action-panel-content hid" data-auth-required="true">{{ loading() }}</div>
+                    <div id="action-panel-login" class="action-panel-content hid">
+                        <div class="action-panel-login"><a href="#" class="yt-uix-button yt-uix-sessionlink yt-uix-button-default"><span class="yt-uix-button-content">Sign in</span></a></div>
+                    </div>
+                    <div id="action-panel-ratings-disabled" class="action-panel-content hid"><div id="watch-actions-ratings-disabled" class="watch-actions-panel"><em>Ratings have been disabled for this video.</em></div></div>
+                    <div id="action-panel-rental-required" class="action-panel-content hid"><div id="watch-actions-rental-required" class="watch-actions-panel"><strong>Rating is available when the video has been rented.</strong></div></div>
+                    <div id="action-panel-error" class="action-panel-content hid"><div class="action-panel-error">This feature is not available right now. Please try again later.</div></div>
+                    <div id="watch7-action-panel-footer"><hr class="yt-horizontal-rule"></div>
+                </div>
+
+                <div id="watch-discussion">
+                    {% if comments.comments %}
+                    <div id="comments-view" data-type="highlights">
+                        <h4><strong>Top Comments</strong></h4>
+                        <ul class="comment-list">
+                            {% for comment in comments.comments %}
+                            {{ macros.watch_comment(comment, 1) }}
+                            {% endfor %}
+                        </ul>
+                        <h4><a class="comments-section-see-all" href="/all_comments?v={{ video.video_id }}">See all</a></h4>
+                    </div>
+                    {% if comments_pager.next_link %}
+                    <div class="comments-pagination" data-ajax-enabled="true"><button onclick=";return false;" type="button" class="yt-uix-pager-button yt-uix-pager-show-more yt-uix-button yt-uix-button-default" role="button"><span class="yt-uix-button-content">Show more </span></button></div>
+                    {% endif %}
+                    {% else %}
+                    <div id="comments-view"><div class="comments-disabled-message">{{ 'No comments yet.' if video.comments_enabled else 'Comments are disabled for this video.' }}</div></div>
+                    {% endif %}
+                    <div id="comments-loading" class="hid">Loading...</div>
+                </div>
+            </div>
+
+            <div id="watch7-sidebar">
+                <div class="watch-sidebar-section">
+                    <div class="watch-sidebar-body">
+                        <ul id="watch-related" class="video-list">
+                            {% for item in related.related %}
+                            {{ macros.watch_sidebar_item(item) }}
+                            {% endfor %}
+                        </ul>
+                        <ul id="watch-more-related" class="video-list hid"><li id="watch-more-related-loading">Loading more suggestions...</li></ul>
+                    </div>
+                    <div class="watch-sidebar-foot"><button class="yt-uix-button yt-uix-button-default" onclick=";return false;" type="button" id="watch-more-related-button" data-button-action="yt.www.watch.related.loadMore" role="button"><span class="yt-uix-button-content">Load more suggestions </span></button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block core_js %}
+<script class="www-watch-core" src="//s.ytimg.com/yts/jsbin/www-watch-core-vfla8VHv4.js"></script>
+{% endblock %}
+
+{% block body_js %}
+<script>
+yt.setConfig({
+    'WATCH_DELAY_LOAD_MS': 0,
+    'WATCH_EXTRA_JS': '/site_assets/2013/js_src/www-watch-extra-vflmh6M8X.js',
+    'THUMB_INIT_DELAY_MS': 0,
+    'THUMB_INIT_IN_CORE': false,
+    'WATCH_GUIDE_CSS': '//s.ytimg.com/yts/cssbin/www-guide-vflHdgLV7.css',
+    'WATCH_CONTEXT_GEN204': false,
+    'WATCH_SPF_PRELOAD': false,
+    'GUIDE_ENABLED': true,
+    'TIMING_WFF': true
+});
+yt.setConfig({
+    'VIDEO_ID': {{ video_id | tojson }},
+    'JS_PAGE_MODULES': {
+        '//s.ytimg.com/yts/jsbin/www_watch_mod-vflZaHmxd.js': ['']
+    },
+    'ENABLE_AUTO_LARGE': true,
+    'EMBED_HTML_TEMPLATE': '\u003ciframe width="__width__" height="__height__" src="__url__" frameborder="0" allowfullscreen\u003e\u003c/iframe\u003e',
+    'EMBED_HTML_URL': 'http://www.youtube.com/embed/__videoid__',
+    'IS_OWNER_VIEWING': null,
+    'IS_WIDESCREEN': false,
+    'PREFER_LOW_QUALITY': false,
+    'ALLOW_EMBED': true,
+    'ALLOW_RATINGS': true,
+    'PLAY_ALL_MAX': 480,
+    {% if playlist_hud %}
+    'LIST_AUTO_PLAY_VALUE': 1,
+    'SHUFFLE_VALUE': 0,
+    {% endif %}
+    'COMMENTS_THRESHHOLD': -5,
+    'COMMENTS_PAGE_SIZE': 20,
+    'COMMENTS_COUNT': {{ comments.comments | length }},
+    'COMMENTS_YPC_CAN_POST_OR_REACT_TO_COMMENT': true,
+    'COMMENT_SOURCE': 'w',
+    'COMMENT_OPEN_REPLY_BOX': false
+});
+yt.setMsg({
+    'LOADING': 'Loading...',
+    'FLASH_UPGRADE': 'You need to upgrade your Adobe Flash Player to watch this video.',
+    'PLAYER_FALLBACK': 'The Adobe Flash Player or an HTML5 supported browser is required for video playback.',
+    'QUICKTIME_FALLBACK': 'The Adobe Flash Player or QuickTime is required for video playback.',
+    'WATCH_CONTEXT_MORE_FROM': 'More from',
+    'WATCH_CONTEXT_MORE_RESULTS': 'More results'
+});
+</script>
+{{ macros.player_js(player) }}
+{% endblock %}

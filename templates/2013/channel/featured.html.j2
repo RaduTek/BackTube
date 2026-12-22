@@ -1,0 +1,80 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/channel/_root.html.j2" %}
+
+{% block extra_css %}{{ super() }}
+<style>
+.c4-player-container #player-api {
+    width: 100%;
+    height: 294px;
+}
+#player-api ruffle-embed,
+#player-api ruffle-object {
+    width: 100% !important;
+    height: 100% !important;
+}
+</style>
+{% endblock %}
+
+{# A row of videos or playlists that scrolls sideways. #}
+{% macro shelf(feed, url) %}
+<div class="compact-shelf shelf-item yt-uix-shelfslider yt-uix-shelfslider-at-head c4-box">
+    <h2 class="branded-page-module-title"><a class="yt-uix-sessionlink" href="{{ url }}">{{ feed.title }}</a></h2>
+    <div class="yt-uix-shelfslider-body context-data-container">
+        <ul class="yt-uix-shelfslider-list">
+            {% for item in feed['items'][:15] if item.type in ['video', 'playlist'] %}
+            <li class="channels-content-item yt-uix-shelfslider-item">
+                {%- if item.type == 'playlist' %}{{ grid_playlist(item, item.url, item.playlist_items | map(attribute='thumbnail_url') | list if item.playlist_items else [item.thumbnail_url]) }}
+                {%- else %}{{ grid_video(item, fluid=false) }}{% endif -%}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <button type="button" class="yt-uix-shelfslider-prev yt-uix-button yt-uix-button-shelf-slider-pager" onclick=";return false;" role="button"><span class="yt-uix-button-content"><img class="yt-uix-shelfslider-prev-arrow" src="{{ macros.pixel }}" alt="Previous"></span></button>
+    <button type="button" class="yt-uix-shelfslider-next yt-uix-button yt-uix-button-shelf-slider-pager" onclick=";return false;" role="button"><span class="yt-uix-button-content"><img class="yt-uix-shelfslider-next-arrow" src="{{ macros.pixel }}" alt="Next"></span></button>
+</div>
+{% endmacro %}
+
+{% block channel_tab_content %}
+<div id="c4-overview-tab">
+    {% if featured_video %}
+    <div class="c4-spotlight-module">
+        <div class="video-player-view-component branded-page-box c4-box clearfix">
+            <div class="c4-player-container c4-flexible-player-container">
+                <div id="player-api"></div>
+            </div>
+            <div class="video-content-info">
+                <div class="video-detail">
+                    <h3 class="title"><a href="{{ featured_video.url }}" class="yt-uix-sessionlink" title="{{ featured_video.title }}">{{ featured_video.title }}</a></h3>
+                    <div class="view-count"><span class="count">{{ macros.view_count(featured_video) }}</span> <span class="content-item-time-created">{{ macros.published(featured_video) }}</span></div>
+                    {% if featured_video.description %}
+                    <div class="description yt-uix-expander-body">{{ format_string_limit_words(featured_video.description, 60) }}</div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div id="c4-shelves-container" class="context-data-container">
+        {% if videos_feed %}{{ shelf(videos_feed, base_url ~ '/videos') }}{% endif %}
+        {% for feed in playlist_feeds %}
+        {{ shelf(feed, '/playlist?list=' ~ feed.feed_id if feed.feed_type == 'playlist' else base_url ~ '/videos?view=pl') }}
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block body_js %}
+{% if featured_video and featured_player %}
+{{ macros.player_js(featured_player) }}
+{% endif %}
+{{ super() }}
+<script>
+{% if featured_video and featured_player %}
+yt.pubsub.subscribe('init', function() {
+    yt.player.embed('player-api', ytplayer.config);
+});
+{% endif %}
+yt.pubsub.subscribe('init', yt.www.brandedpage.channels4init.overviewTabInit);
+</script>
+{% endblock %}

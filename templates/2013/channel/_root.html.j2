@@ -1,0 +1,137 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/_root.html.j2" %}
+{% set page_name = 'channel' %}
+{% set selected_tab = tab or (horiz_menu | selectattr('selected') | map(attribute='id') | first) %}
+
+{% block title %}{{ channel.channel_name }} - YouTube{% endblock %}
+{% block body_class %}guide-expanded flex-width-enabled{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-channels4-vfldtfCWB.css">
+<style>
+#c4-header-bg-container {
+    background-image: url(//s.ytimg.com/yts/img/channels/c4/default_banner_hq-vflH3uXns.jpg);
+}
+</style>
+{% endblock %}
+
+{% macro menu_link(url, label) %}
+<li><a class="yt-uix-button-menu-item" href="{{ url }}">{{ label }}</a></li>
+{% endmacro %}
+
+{% macro tab_item(id, label) %}
+<li>
+    {%- if selected_tab == id %}<h2 class="epic-nav-item-heading">{{ label }}</h2>
+    {%- else %}<a href="{{ base_url }}/{{ id }}" class="yt-uix-button yt-uix-sessionlink yt-uix-button-epic-nav-item"><span class="yt-uix-button-content">{{ label }}</span></a>
+    {%- endif -%}
+</li>
+{% endmacro %}
+
+{# A button that opens a menu of links, like the ones to sort and filter videos. #}
+{% macro select_button(id, label, options) %}
+<button type="button" id="{{ id }}" class="yt-uix-button yt-uix-button-default" onclick=";return false;" data-button-menu-indicate-selected="true" role="button" aria-pressed="false" aria-expanded="false" aria-haspopup="true" aria-activedescendant=""><span class="yt-uix-button-content">{{ label }} </span><img class="yt-uix-button-arrow" src="{{ macros.pixel }}" alt="" title=""><ul class="yt-uix-button-menu yt-uix-button-menu-default" role="menu" aria-haspopup="true" style="display: none;">
+    {%- for option_label, url in options -%}
+    <li role="menuitem"><span class="yt-uix-button-menu-item" onclick=";window.location.href=this.getAttribute('href');return false;" href="{{ url }}">{{ option_label }}</span></li>
+    {%- endfor -%}
+</ul></button>
+{% endmacro %}
+
+{# A video in the grid of the "Videos" tab and in the rows of the "Browse" view. #}
+{% macro grid_video(video, fluid=true) %}
+<span class="context-data-item" data-context-item-type="video" data-context-item-id="{{ video.id }}" data-context-item-title="{{ video.title }}">
+    <div class="channel-video-thumb-container">{{ macros.video_thumb(video, 185, thumbClass='yt-thumb-fluid' if fluid else '') }}</div>
+    <span class="content-item-detail">
+        <a href="{{ video.url }}" title="{{ video.title }}" class="content-item-title yt-uix-sessionlink yt-uix-contextlink yt-ui-ellipsis yt-ui-ellipsis-2" dir="ltr">{{ video.title }}</a>
+        <span class="content-item-metadata">
+            {% set views = macros.view_count(video) %}
+            {% if views %}<span class="content-item-view-count">{{ views }}</span>{% endif %}
+            {% if views and video.published_text %}<span class="metadata-separator">|</span>{% endif %}
+            {% if video.published_text %}<span class="content-item-time-created">{{ video.published_text }}</span>{% endif %}
+        </span>
+    </span>
+</span>
+{% endmacro %}
+
+{# A playlist in the grid of the "Videos" tab and in the rows of the "Browse" view. #}
+{% macro grid_playlist(playlist, thumb_url, thumbnail_urls) %}
+<span class="context-data-item" data-context-item-type="playlist" data-context-item-id="{{ playlist.id }}" data-context-item-title="{{ playlist.title }}">
+    {{ macros.playlist_thumb(thumb_url, thumbnail_urls, playlist.video_count, 185, 104) }}
+    <span class="content-item-detail">
+        <a href="{{ playlist.url }}" title="{{ playlist.title }}" class="content-item-title yt-uix-sessionlink yt-uix-contextlink yt-ui-ellipsis yt-ui-ellipsis-2" dir="ltr">{{ playlist.title }}</a>
+    </span>
+</span>
+{% endmacro %}
+
+{% macro social_link(link) %}
+<li class="custom-links-item">
+    <a href="{{ link.url }}" rel="me nofollow" target="_blank" title="{{ link.platform }}" class="yt-uix-redirect-link about-custom-link about-custom-link-with-icon">
+        <img src="//s2.googleusercontent.com/s2/favicons?domain={{ get_domain(link.url) }}&amp;feature=youtube_channel" class="about-custom-link-favicon" alt="">
+        <span class="about-custom-link-text">{{ link.platform }}</span>
+    </a>
+</li>
+{% endmacro %}
+
+{% block content %}
+<div class="branded-page-v2-container branded-page-v2-flex-width branded-page-v2-secondary-column-hidden">
+    <div class="branded-page-v2-col-container clearfix">
+        <div class="branded-page-v2-primary-col">
+            <div class="branded-page-v2-primary-col-header-container">
+                <div class="branded-page-v2-header channel-header">
+                    <div id="gh-banner">
+                        <div id="c4-header-bg-container">
+                            <div class="c4-header-color-overlay"></div>
+                            <div class="c4-header-content">
+                                {% if channel.featured_socials %}
+                                <div id="header-links">
+                                    <ul class="about-custom-links">
+                                        {% for link in channel.featured_socials[:4] %}
+                                        {{ social_link(link) }}
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                                {% endif %}
+                                <a class="channel-header-profile-image-container" href="{{ base_url }}"><img class="channel-header-profile-image" src="{{ profile_image_url(channel.thumbnail_url) }}" title="{{ channel.channel_name }}" alt="{{ channel.channel_name }}"></a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="primary-header-contents" id="c4-primary-header-contents">
+                        <div class="primary-header-actions clearfix">{{ macros.subscribe_button(channel.channel_id, format_remove_suffix(channel.subscriber_count), className='channel-header-subscription-button-container') }}</div>
+                        <h1 class="branded-page-header-title"><a class="spf-link" href="{{ base_url }}"><span class="qualified-channel-title ellipsized{{ ' has-badge' if channel.is_verified else '' }}" title="{{ channel.channel_name }}"><span class="qualified-channel-title-wrapper"><span class="qualified-channel-title-text">{{ channel.channel_name }}</span></span>
+                            {%- if channel.is_verified %} <span class="qualified-channel-title-badge"><img src="{{ macros.pixel }}" class="yt-uix-tooltip yt-channel-title-icon-verified" alt="" title="Verified name"></span>{% endif -%}
+                        </span></a></h1>
+                    </div>
+                </div>
+                <div id="channel-subheader" class="clearfix branded-page-gutter-padding">
+                    <ul id="channel-navigation-menu" class="clearfix">
+                        <li>
+                            <button type="button" class="epic-nav-item-empty{{ ' selected' if selected_tab in ['featured', 'feed'] else '' }} yt-uix-button yt-uix-button-epic-nav-item yt-uix-button-empty" onclick=";return false;" data-button-menu-id="channel-navigation-menu-dropdown" role="button" aria-label="Select view:"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-c4-home{{ '-feed' if selected_tab == 'feed' else '' }}" src="{{ macros.pixel }}" alt="" title=""><span class="yt-uix-button-valign"></span></span><img class="yt-uix-button-arrow" src="{{ macros.pixel }}" alt="" title=""></button>
+                            <div id="channel-navigation-menu-dropdown" class="hid epic-nav-item-dropdown">
+                                <ul>
+                                    {{ menu_link(base_url ~ '/featured', 'Browse') }}
+                                    {{ menu_link(base_url ~ '/feed', 'Feed') }}
+                                </ul>
+                            </div>
+                        </li>
+                        {{ tab_item('videos', 'Videos') }}
+                        {{ tab_item('about', 'About') }}
+                    </ul>
+                </div>
+            </div>
+            <div class="branded-page-v2-body" id="gh-overviewtab">
+                {% block channel_tab_content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+
+{% block body_js %}
+<script src="//s.ytimg.com/yts/jsbin/www-channels4-vfl01M_GX.js"></script>
+<script>
+yt.setConfig('CHANNEL_ID', {{ channel.channel_id | tojson }});
+yt.pubsub.subscribe('init', yt.www.brandedpage.channels4init.generalInit);
+yt.pubsub.subscribe('dispose', yt.www.brandedpage.channels4init.generalDispose);
+</script>
+{% endblock %}

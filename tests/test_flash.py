@@ -219,7 +219,7 @@ def test_stream_args_use_the_servers_own_urls():
     assert streams_2009 == [[stream['itag'], stream['url']] for stream in streams]
 
 
-@pytest.mark.parametrize('layout', ['2009', '2010', '2011', '2012'])
+@pytest.mark.parametrize('layout', ['2009', '2010', '2011', '2012', '2013'])
 @pytest.mark.parametrize('use_flash', [False, True])
 def test_player_data_offers_flash_as_the_fallback(use_flash, layout):
     with mock.patch.object(player, 'get_media_formats', return_value=[
@@ -232,6 +232,8 @@ def test_player_data_offers_flash_as_the_fallback(use_flash, layout):
     flash_config = data['player_config' if use_flash else 'fallback_config']
     assert flash_config['url'] == flash.SWF_URLS[layout]
     assert flash_config['html5'] is False
+    # The 2013 stylesheet sizes the player
+    assert ('width' in flash_config['attrs']) is (layout != '2013')
     assert flash_config['args']['fmt_list'] == '34/640x360/9/0/115'
     assert flash_config['args']['list'] == 'PL1'
     assert not set(flash.MODULE_ARGS) & set(flash_config['args'])

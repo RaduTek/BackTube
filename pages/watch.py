@@ -136,6 +136,29 @@ def related_ajax():
     }
 
 
+def comments_ajax():
+    """The next comments, for "Show more" on the 2013 watch page.
+
+    Its script doesn't say which page it wants, only the data-id of the last comment
+    shown, so the layout starts those with the page number: "<page>.<comment ID>".
+    """
+
+    video_id = request.args.get('v', '')
+    last_page = request.args.get('last_comment_id', '').split('.')[0]
+    if not video_id or not last_page.isdigit():
+        return _xml_ajax_response('')
+
+    page = int(last_page) + 1
+    try:
+        comments = get_watch_comments(video_id, page)
+    except IndexError:
+        return _xml_ajax_response('')
+    return _xml_ajax_response(
+        render_template('2013/comments_ajax.html.j2', comments=comments, page=page)
+        if comments['comments'] else ''
+    )
+
+
 def channel_videos_ajax():
     channel_id = request.args.get('user_id', '').strip()
     current_video_id = request.args.get('video_id', '').strip()

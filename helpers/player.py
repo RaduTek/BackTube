@@ -8,6 +8,7 @@ from yt_dlp import YoutubeDL
 
 from config import config
 from . import flash, flv
+from .flags import get_flag
 from .innertube import FeedItem
 from .innertube.watch import WatchPageData
 from .store import media as media_store
@@ -51,12 +52,24 @@ AUDIO_QUALITY_FORMAT_MAP: dict[str, str] = {
 AUDIO_QUALITY_ORDER = list(AUDIO_QUALITY_FORMAT_MAP)
 
 
-# The 2012 HTML5 player
+# The 2012 HTML5 player, for the layouts up to 2012
 PLAYER_ASSETS = {
     'html': '/html5_player_template',
     'css': 'https://s.ytimg.com/yt/cssbin/www-player-vfl0xKiwZ.css',
     'js': 'https://s.ytimg.com/yt/jsbin/html5player-vflJXrXGC.js',
 }
+
+# The HTML5 player of May 2013. The template comes from the layout.
+PLAYER_ASSETS_2013 = {
+    'html': '/html5_player_template',
+    'css': 'https://s.ytimg.com/yts/cssbin/www-player-vflrQzcum.css',
+    'js': 'https://s.ytimg.com/yts/jsbin/html5player-vflVIZGSn.js',
+}
+
+
+def _player_assets() -> dict[str, str]:
+    is_2013 = get_flag('preferred_version') == '2013'
+    return dict(PLAYER_ASSETS_2013 if is_2013 else PLAYER_ASSETS)
 
 
 class StreamFormat(TypedDict):
@@ -493,7 +506,7 @@ def get_player_data(
     related_video_map = build_related_video_map(related_videos or [])
 
     player_config_final = {
-        'assets': dict(PLAYER_ASSETS),
+        'assets': _player_assets(),
         'url': 'https://s.ytimg.com/yt/swfbin/watch_as3-vflqsO0OE.swf',
         'url_v8': 'https://s.ytimg.com/yt/swfbin/cps-vflMfscHD.swf',
         'url_v9as2': 'https://s.ytimg.com/yt/swfbin/cps-vflMfscHD.swf',
@@ -559,6 +572,9 @@ def get_player_data(
             'flash': False,
         }
     }
+    if get_flag('preferred_version') == '2013':
+        # The 2013 stylesheet sizes the player, also after "Large player".
+        del player_config_final['attrs']['width'], player_config_final['attrs']['height']
     if related_video_map:
         player_config_final['args']['rvs'] = related_video_map
 

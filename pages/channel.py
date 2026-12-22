@@ -1,11 +1,12 @@
 import math
 from typing import cast
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, redirect, render_template, request
 from werkzeug.exceptions import NotFound
 
 from . import channel_navigator, get_preferred_template
 from helpers import flash, links, player
+from helpers.flags import get_flag
 from helpers.innertube import FeedCollection
 from helpers.innertube.channel import (
     CHANNEL_VIDEOS_PAGE_SIZE,
@@ -119,9 +120,22 @@ def channel_featured_page(channel_id: str | None = None, user_id: str | None = N
         get_preferred_template('channel/featured'),
         **common_context,
         videos_feed=videos_feed,
+        # Single playlists, and rows of several, that the channel has on its home page
+        playlist_feeds=[feed for feed in data['feeds'] if feed.get('feed_type') in ('playlist', 'playlists')],
         featured_video=featured_video,
         featured_player=featured_player
     )
+
+
+@bp.get('/channel/<channel_id>/about')
+@bp.get('/user/<user_id>/about')
+def channel_about_page(channel_id: str | None = None, user_id: str | None = None):
+    """The "About" tab of 2013. The older layouts have this on the channel's main page."""
+
+    channel_id, data, common_context = _get_channel_data(channel_id=channel_id, user_id=user_id)
+    if get_flag('preferred_version') != '2013':
+        return redirect(common_context['base_url'])
+    return render_template(get_preferred_template('channel/about'), **common_context, tab='about')
 
 
 @bp.get('/channel/<channel_id>/feed')

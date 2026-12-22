@@ -56,7 +56,7 @@ def test_store_failures_are_swallowed(layout_stats):
     layout_stats.update_one.side_effect = RuntimeError('mongo down')
     layout_stats.aggregate.side_effect = RuntimeError('mongo down')
     layouts_store.record_view('2010')
-    assert [row['views_all'] for row in layouts_store.popularity()] == [0, 0, 0, 0]
+    assert [row['views_all'] for row in layouts_store.popularity()] == [0, 0, 0, 0, 0]
 
 
 def test_popularity_lists_every_layout_most_viewed_first(layout_stats):
@@ -66,7 +66,7 @@ def test_popularity_lists_every_layout_most_viewed_first(layout_stats):
     ]
     rows = layouts_store.popularity(now=NOW)
     assert [(row['layout'], row['views_all'], row['share']) for row in rows] == [
-        ('2009', 3, 75), ('2012', 1, 25), ('2010', 0, 0), ('2011', 0, 0)]
+        ('2009', 3, 75), ('2012', 1, 25), ('2010', 0, 0), ('2011', 0, 0), ('2013', 0, 0)]
 
 
 @pytest.mark.parametrize('cookie, counted', [(None, '2012'), ('2009', '2009')])

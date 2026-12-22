@@ -1,7 +1,8 @@
 # Changes to YouTube's core script
 
-All layouts load BackTube's own copy of YouTube's 2012 page script, `www-core`. This
-page lists every change made to it, and why.
+The layouts from 2009 to 2012 load BackTube's own copy of YouTube's 2012 page script,
+`www-core`. This page lists every change made to it, and why. The 2013 layout has
+[its own scripts](#the-2013-scripts).
 
 | File, in `static/site_assets/2012/` | What it is |
 | --- | --- |
@@ -83,3 +84,30 @@ formatting changed `params["delete"]` to `params.delete`.
 
 The same goes for any new code in this script: it must be valid ES3, so no reserved
 words as property names, and no trailing commas in arrays or objects.
+
+## The 2013 scripts
+
+The 2013 layout loads YouTube's scripts of May 1, 2013. Most come from `s.ytimg.com`
+unchanged. These two are changed, so BackTube serves its own copies of them:
+
+| File, in `static/site_assets/2013/` | Used by |
+| --- | --- |
+| `js_src/www-core-vflvRYyqy.js` | Every page but the watch page |
+| `js_src/www-watch-extra-vflmh6M8X.js` | The watch page, after the small `www-watch-core` |
+
+The originals are in `js_raw/`. The copies in `js_src/` were formatted, but still have
+YouTube's short names. To list the changes:
+
+```sh
+grep -n 'backtube' static/site_assets/2013/js_src/*.js
+```
+
+- **Older Flash players** (both scripts): the same change as in the 2012 script, for the
+  players without `getApiInterface()`. It is in the function that connects a player
+  that is ready, `um()` or `pu()`, and in the one that waits for it, which looked for
+  that method too.
+- **Create the player** (`www-watch-extra`, `yu()`): YouTube's page wrote the player into
+  its HTML, and this script then called `yt.player.update()` to connect to it. BackTube's
+  page has no player yet, so the script calls `yt.player.embed()` instead. That also
+  chooses between HTML5 and Flash.
+- **Reserved words** (both scripts): put back in quotes, for IE8.

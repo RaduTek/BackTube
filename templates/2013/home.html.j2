@@ -1,0 +1,19 @@
+{% extends "2013/_root.html.j2" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-channels4-vfldtfCWB.css">
+<link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-home-vflv9hpdW.css">
+{% endblock %}
+
+{% block content %}
+<div class="branded-page-v2-container branded-page-v2-secondary-column-hidden">
+    <div class="branded-page-v2-col-container clearfix">
+        <div class="branded-page-v2-primary-col">
+            <div class="branded-page-v2-primary-col-header-container"></div>
+            <div class="branded-page-v2-body" id="gh-activityfeed">
+                {% include '2013/home_feed.html.j2' %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

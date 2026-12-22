@@ -23,6 +23,7 @@ LAYOUTS = {
     '2010': '2010',
     '2011': '2011',
     '2012': '2012',
+    '2013': '2013',
 }
 
 # Video players the user can choose from, by preferred_player value.

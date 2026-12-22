@@ -1,0 +1,39 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/channel/_root.html.j2" %}
+
+{% block channel_tab_content %}
+<div id="video-page-subnav" class="branded-page-v2-subnav-container branded-page-gutter-padding clearfix">
+    {{ select_button('videos-filter-select', 'Playlists' if view == 'pl' else 'Uploads', [
+        ('Uploads', base_url ~ '/videos?view=u'),
+        ('Playlists', base_url ~ '/videos?view=pl'),
+    ]) }}
+    {% if view == 'pl' %}
+    {{ select_button('videos-sort-menu', playlist_sort_label, [
+        ('Playlist name', base_url ~ '/videos?sort=pn&view=pl'),
+        ('Last video added', base_url ~ '/videos?sort=lad&view=pl'),
+    ]) }}
+    {% else %}
+    {{ select_button('videos-sort-menu', video_sort_label, [
+        ('Most popular', base_url ~ '/videos?sort=p&view=u'),
+        ('Date added (oldest - newest)', base_url ~ '/videos?sort=da&view=u'),
+        ('Date added (newest - oldest)', base_url ~ '/videos?sort=dd&view=u'),
+    ]) }}
+    {% endif %}
+</div>
+<div id="video-page-content" class="branded-page-box-padding clearfix">
+    <ul id="channels-browse-content-grid" class="channels-browse-content-grid context-data-container">
+        {% if view == 'pl' %}
+        {% for playlist in playlists_page.entries %}
+        <li class="channels-content-item">{{ grid_playlist(playlist, playlist.play_all_url, playlist.thumbnail_urls) }}</li>
+        {% endfor %}
+        {% else %}
+        {% for video in videos_page.entries %}
+        <li class="channels-content-item">{{ grid_video(video) }}</li>
+        {% endfor %}
+        {% endif %}
+    </ul>
+</div>
+{% if pager.total > 1 %}
+<div class="branded-page-box-padding clearfix">{{ macros.create_pager(pager) }}</div>
+{% endif %}
+{% endblock %}

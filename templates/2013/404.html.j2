@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{{ error_code|default(404) }} {{ error_name|default('Not Found') }}</title>
+    <base target="_top">
+    <link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-core-vfl8iz0yT.css">
+    <link rel="shortcut icon" href="//s.ytimg.com/yts/img/favicon-vfldLzJxy.ico" type="image/x-icon">
+    <style>html, body { height: 100%; }</style>
+</head>
+
+<body dir="ltr" class="ltr hitchhiker-enabled">
+    <div id="error-page">
+        <div id="error-page-content">
+            <img id="error-page-illustration" src="//s.ytimg.com/yt/img/image-404-vfl1vwmey.png" alt="">
+            <p>
+                {%- if error_message %}
+                {{ error_message }}
+                {%- elif error_code|default(404) == 404 %}
+                This page isn't available. Sorry about that.<br>Try searching for something else.
+                {%- else %}
+                We're sorry, something went wrong. Please try again later.
+                {%- endif %}
+            </p>
+            <div id="yt-masthead">
+                <a id="logo-container" href="/" title="YouTube home"><img id="logo" src="//s.ytimg.com/yts/img/pixel-vfl3z5WfW.gif" alt="YouTube home"></a>
+                <form id="masthead-search" class="search-form consolidated-form" action="/results" onsubmit="if (document.getElementById('masthead-search-term').value == '') return false;">
+                    <button class="search-btn-component search-button yt-uix-button yt-uix-button-default" type="submit" id="search-btn" dir="ltr" tabindex="2" role="button"><span class="yt-uix-button-content">Search</span></button>
+                    <div id="masthead-search-terms" class="masthead-search-terms-border" dir="ltr">
+                        <label><input id="masthead-search-term" autocomplete="off" class="search-term yt-uix-form-input-bidi" name="search_query" value="" type="text" tabindex="1" title="Search"></label>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <span id="error-page-vertical-align"></span>
+    </div>
+</body>
+
+</html>

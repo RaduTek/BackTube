@@ -51,11 +51,15 @@ def http_error(error: HTTPException):
 
 @app.context_processor
 def formatters():
-    return get_all_formatters()
+    return {**get_all_formatters(), 'guide_feeds': home.guide_feeds}
 
 @app.get("/")
 def home_route():
     return home.home_page()
+
+@app.get("/feed/<feed_name>")
+def feed_route(feed_name):
+    return home.feed_page(feed_name)
 
 @app.route("/backtube_test")
 def backtube_test():
@@ -95,6 +99,8 @@ def related_ajax_route():
 def watch_ajax_route():
     if request.args.get('action_channel_videos', '') == '1':
         return watch.channel_videos_ajax()
+    if request.args.get('action_get_comments', '') == '1':
+        return watch.comments_ajax()
 
     return "Invalid request", 400
 

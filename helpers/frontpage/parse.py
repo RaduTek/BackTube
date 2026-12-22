@@ -14,6 +14,9 @@ layout (``.context-data-item`` cards) rolled out late in the year.
 layout replaced them in December. Module videos carry their title in
 ``section`` so the template can rebuild the page.
 
+2013 kept the shelf layout. Its videos carry their shelf's title in ``section``,
+and its place on the page in ``module_view``.
+
 2009 and 2010 used titled modules too (``#feedmodule-*``), each with its own way
 of showing videos, kept in ``module_view``. Until mid-2009 there were only two
 lists, the promoted and the featured videos.
@@ -61,7 +64,7 @@ _REL_UNITS: dict[str, tuple[str, timedelta]] = {}
 for _names, _unit, _delta in (
     (('minute', 'minutes', 'minuto', 'minutos', 'minuut', 'minuten'), 'minute', timedelta(minutes=1)),
     (('hour', 'hours', 'uur', 'hora', 'horas'), 'hour', timedelta(hours=1)),
-    (('day', 'days', 'dag', 'dagen', 'dia', 'dias'), 'day', timedelta(days=1)),
+    (('day', 'days', 'dag', 'dagen', 'dia', 'dias', 'día', 'días'), 'day', timedelta(days=1)),
     (('week', 'weeks', 'semana', 'semanas', 'weken'), 'week', timedelta(weeks=1)),
     (('month', 'months', 'mes', 'meses', 'maand', 'maanden'), 'month', timedelta(days=30)),
     (('year', 'years', 'ano', 'anos', 'jaar'), 'year', timedelta(days=365)),
@@ -78,7 +81,7 @@ def parse_rel_date(s: str | None, base: datetime) -> tuple[datetime | None, str]
     """
 
     text = clean_str(s)
-    tokens = [t for t in text.split(' ') if t not in ('há', 'ago', 'geleden', 'hace')]
+    tokens = [t for t in text.rstrip('.').split(' ') if t.lower() not in ('há', 'ago', 'geleden', 'hace')]
     if len(tokens) < 2 or not tokens[0].isdigit():
         return None, text
     unit = _REL_UNITS.get(tokens[1].lower())
@@ -242,7 +245,7 @@ def _lohp_feed_videos(soup: BeautifulSoup, capture: datetime) -> list[dict[str, 
 
         user = item.find(class_='yt-user-name')
         username = clean_str(str(item.get('data-context-item-user') or ''))
-        time_created = item.find(class_='content-item-time-created')
+        time_created = item.find(class_='content-item-time-created') or item.find(class_='yt-lockup-deemphasized-text')
         description = item.find(class_='lohp-blog-headline')
 
         videos.append(_video(
@@ -260,6 +263,43 @@ def _lohp_feed_videos(soup: BeautifulSoup, capture: datetime) -> list[dict[str, 
             description=clean_str(description.get_text()) if description else '',
         ))
     return videos
+
+
+# The title of each 2013 shelf, and where the shelf is on the page.
+_SHELVES_2013 = (
+    ('lohp-newspaper-shelf', 'lead'),
+    ('lohp-category-shelf', 'shelf'),
+    ('lohp-vertical-shelf', 'side'),
+    ('compact-shelf', 'shelf'),  # From late 2013
+)
+
+
+def _shelf_of(item: Tag) -> tuple[str, str]:
+    """The title of the shelf a card is in ('' for the lead one), and its place."""
+
+    for class_name, place in _SHELVES_2013:
+        shelf = item.find_parent(class_=class_name)
+        if shelf is None:
+            continue
+        title = shelf.select_one('.branded-page-module-title .shelf-title, .branded-page-module-title a')
+        return clean_str(title.get_text()) if title and place != 'lead' else '', place
+    return '', 'shelf'
+
+
+def parse_2013(html: str, capture: datetime) -> ParsedFrontpage:
+    """Parse the front pages of 2013: the cards of late 2012, in titled shelves."""
+
+    soup = BeautifulSoup(html, features='html.parser')
+    videos = _lohp_feed_videos(soup, capture)
+    cards: dict[str, Tag] = {}
+    for item in soup.find_all(class_='context-data-item'):
+        cards.setdefault(str(item.get('data-context-item-id') or ''), item)
+    for video in videos:
+        section, place = _shelf_of(cards[video['id']])
+        video['module_view'] = place
+        if section:
+            video['section'] = section
+    return ParsedFrontpage(feed_videos=videos, spotlight=None, featured=[])
 
 
 def parse_2012(html: str, capture: datetime) -> ParsedFrontpage:
@@ -484,6 +524,7 @@ PARSERS: dict[int, Callable[[str, datetime], ParsedFrontpage]] = {
     2010: parse_2009,
     2011: parse_2011,
     2012: parse_2012,
+    2013: parse_2013,
 }
 
 

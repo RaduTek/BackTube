@@ -8,6 +8,7 @@
 
 | Version | What you get |
 | --- | --- |
+| **2013** | The white design of May 2013: the guide beside every page, the watch page with its tabs, and channels with a large banner |
 | **2012** (default) | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
 | **2011** | The same pages in the style of mid-2011, including the old channel design and home page |
 | **2010** | The pages of late 2010, with the playlist bar at the bottom of the watch page |
@@ -15,7 +16,7 @@
 
 - **Switch in the browser**: open `/backtube`, browse the screenshots and pick a
   version. There is nothing to restart or configure on the server.
-- **Switch with a link**: `/?version=2009` (or `2010`, `2011`, `2012`) saves that
+- **Switch with a link**: `/?version=2009` (or `2010` to `2013`) saves that
   version and opens its home page, which is handy for bookmarks.
 - **Everyone gets their own**: the choice is saved in that browser's cookies, so
   people sharing a server can each use a different version.
@@ -181,8 +182,10 @@ how to patch other player versions.
 
 ### YouTube's page script
 
-All layouts use a readable copy of YouTube's 2012 core script,
-`static/site_assets/2012/js_src/www-core-vflWYkZkj.js`, with a few changes.
+The layouts up to 2012 use a readable copy of YouTube's 2012 core script,
+`static/site_assets/2012/js_src/www-core-vflWYkZkj.js`, with a few changes. The 2013
+layout has YouTube's scripts of May 2013; the two that are changed are in
+`static/site_assets/2013/js_src/`, and the others load from YouTube.
 [docs/core-script-patches.md](docs/core-script-patches.md) lists them.
 
 ## Tests

@@ -1,0 +1,153 @@
+{% set pixel = '//s.ytimg.com/yts/img/pixel-vfl3z5WfW.gif' %}
+
+{% macro alert(text, className) %}
+    <div class="yt-alert yt-alert-default {{ className }}">
+        <div class="yt-alert-icon"><img src="{{ pixel }}" class="icon master-sprite" alt="Alert icon"></div>
+        <div class="yt-alert-buttons"><button type="button" class="close yt-uix-close yt-uix-button yt-uix-button-close" onclick=";return false;" data-close-parent-class="yt-alert" role="button"><span class="yt-uix-button-content">Close</span></button></div>
+        <div class="yt-alert-content" role="alert">
+            <span class="yt-alert-vertical-trick"></span>
+            <div class="yt-alert-message">{{ text }}</div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro create_pager(pager) %}
+    <div class="yt-uix-pager" role="navigation">
+        {% if pager.prev_link %}
+        <a href="{{ pager.prev_link }}" class="yt-uix-button yt-uix-pager-button yt-uix-button-default"><span class="yt-uix-button-content">« Previous</span></a>
+        {% endif %}
+        {% if pager.total > 1 %}
+        {% for page, url in pager.links %}
+        <a href="{{ url }}" class="yt-uix-button yt-uix-pager-button {{ 'yt-uix-button-toggled ' if page == pager.current else '' }}yt-uix-button-default" data-page="{{ page }}" aria-label="Go to page {{ page }}"><span class="yt-uix-button-content">{{ page }}</span></a>
+        {% endfor %}
+        {% endif %}
+        {% if pager.next_link %}
+        <a href="{{ pager.next_link }}" class="yt-uix-button yt-uix-pager-button yt-uix-button-default"><span class="yt-uix-button-content">Next »</span></a>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{# "square" thumbnails are profile pictures. #}
+{% macro thumb(url, width, alt='', square=false, className='') -%}
+<span class="video-thumb {{ className }} yt-thumb yt-thumb-{{ width }}"><span class="{{ 'yt-thumb-square' if square else 'yt-thumb-default' }}"><span class="yt-thumb-clip"><span class="yt-thumb-clip-inner"><img src="{{ url }}" alt="{{ alt }}" width="{{ width }}"><span class="vertical-align"></span></span></span></span></span>
+{%- endmacro %}
+
+{% macro watch_later_button(video_id) -%}
+<button class="addto-button video-actions spf-nolink addto-watch-later-button-sign-in yt-uix-button yt-uix-button-default yt-uix-button-short yt-uix-tooltip" title="Watch Later" type="button" onclick=";return false;" data-button-menu-id="shared-addto-watch-later-login" data-video-ids="{{ video_id }}" role="button"><span class="yt-uix-button-content"><img src="{{ pixel }}" alt="Watch Later"></span><img class="yt-uix-button-arrow" src="{{ pixel }}" alt="" title=""></button>
+{%- endmacro %}
+
+{# A video's thumbnail with its length and "Watch Later" button. #}
+{% macro video_thumb(video, width, className='', thumbClass='') -%}
+<a href="{{ video.url }}" class="ux-thumb-wrap yt-uix-sessionlink yt-uix-contextlink contains-addto {{ className }}">{{ thumb(small_thumbnail(video.id, width), width, 'Thumbnail', className=thumbClass) }}
+{%- if video.length_text %}<span class="video-time">{{ video.length_text }}</span>{% endif %}
+{{- watch_later_button(video.id) }}</a>
+{%- endmacro %}
+
+{# The page crops the black bars that default.jpg and hqdefault.jpg have. #}
+{% macro small_thumbnail(video_id, width) -%}
+//i.ytimg.com/vi/{{ video_id }}/{{ 'hqdefault' if width > 320 else 'mqdefault' if width > 128 else 'default' }}.jpg
+{%- endmacro %}
+
+{# A playlist's thumbnail, with a sidebar showing its length and further videos. #}
+{% macro playlist_thumb(url, thumbnail_urls, count_text, width, height) -%}
+{% set count = (count_text or '') | string %}
+<a href="{{ url }}" class="yt-pl-thumb-link yt-uix-contextlink yt-uix-sessionlink">
+    <span class="yt-pl-thumb">
+        {{ thumb(thumbnail_urls[0] if thumbnail_urls else pixel, width, 'Thumbnail') }}
+        <span class="sidebar sidebar-height-{{ height }}">
+            <span class="video-count-wrapper"><span class="video-count-block">
+                <span class="count-label">{{ count.split(' ')[0] }}</span>
+                <span class="text-label">videos</span>
+            </span></span>
+            <span class="side-thumbs">
+                {% for thumbnail_url in thumbnail_urls[1:4] %}
+                <span class="sidethumb">{{ thumb(thumbnail_url, 43) }}</span>
+                {% endfor %}
+            </span>
+        </span>
+        <span class="yt-pl-thumb-overlay"><span class="yt-pl-thumb-overlay-content"><img src="{{ pixel }}" alt=""> Play all</span></span>
+    </span>
+</a>
+{%- endmacro %}
+
+{# "branded" is the red button, "unbranded" the small grey one. #}
+{% macro subscribe_button(channel_id, subscriber_count='', style='branded', className='') -%}
+<span class="{{ className }} yt-uix-button-subscription-container"><button class="yt-uix-subscription-button yt-uix-button yt-uix-button-subscribe-{{ style }}" onclick=";return false;" type="button" aria-live="polite" aria-busy="false" data-style-type="{{ style }}" data-channel-external-id="{{ channel_id }}" data-href="#" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-subscribe" src="{{ pixel }}" alt="" title=""><span class="yt-uix-button-valign"></span></span><span class="yt-uix-button-content"><span class="subscribe-label" aria-label="Subscribe">Subscribe</span><span class="subscribed-label" aria-label="Unsubscribe">Subscribed</span><span class="unsubscribe-label" aria-label="Unsubscribe">Unsubscribe</span></span></button>
+{%- if subscriber_count %}<span class="yt-subscription-button-subscriber-count-{{ style }}-horizontal">{{ subscriber_count }}</span>{% endif -%}
+<span class="yt-subscription-button-disabled-mask" title=""></span></span>
+{%- endmacro %}
+
+{# Text of others' making: escape it, but keep its line breaks. #}
+{% macro multiline(text) -%}
+{{ (text or '') | e | replace('\n', '<br>'|safe) }}
+{%- endmacro %}
+
+{# Search result descriptions: only their <strong> tags are ours. #}
+{% macro bold(text) -%}
+{{ (text or '') | e | replace('&lt;strong&gt;'|safe, '<strong>'|safe) | replace('&lt;/strong&gt;'|safe, '</strong>'|safe) }}
+{%- endmacro %}
+
+{% macro view_count(video) -%}
+{% if video.view_count %}{{ format_number(video.view_count) }} views{% else %}{{ video.viewcount_text or '' }}{% endif %}
+{%- endmacro %}
+
+{% macro published(video) -%}
+{% if video.published_text %}{{ video.published_text }}{% elif video.published_at %}{{ format_relative_date(video.published_at) }}{% endif %}
+{%- endmacro %}
+
+{% macro user_link(url, name) -%}
+<a href="{{ url }}" class="yt-uix-sessionlink yt-user-name" dir="ltr">{{ name }}</a>
+{%- endmacro %}
+
+{% macro watch_sidebar_item(data) -%}
+{% if data.type == "video" -%}
+    <li class="video-list-item"><a href="{{ data.url }}" class="related-video yt-uix-contextlink yt-uix-sessionlink"><span class="ux-thumb-wrap contains-addto">
+        {{- thumb(small_thumbnail(data.id, 120), 120) }}
+        {%- if data.length_text %}<span class="video-time">{{ data.length_text }}</span>{% endif %}
+        {{- watch_later_button(data.id) }}</span><span dir="ltr" class="title" title="{{ data.title }}">{{ data.title }}</span>
+        <span class="stat attribution">by <span class="yt-user-name" dir="ltr">{{ data.channel_name }}</span></span>
+        <span class="stat view-count">{{ view_count(data) }}</span>
+    </a></li>
+{%- elif data.type == "playlist" -%}
+    <li class="video-list-item"><a href="{{ data.url }}" class="related-playlist yt-uix-contextlink yt-uix-sessionlink"><span class="ux-thumb-wrap">
+        {{- thumb(data.thumbnail_url, 120) }}
+        {%- if data.video_count %}<span class="video-time">{{ data.video_count }}</span>{% endif -%}
+        </span><span dir="ltr" class="title" title="{{ data.title }}">{{ data.title }}</span>
+        <span class="stat attribution">by <span class="yt-user-name" dir="ltr">{{ data.channel_name }}</span></span>
+    </a></li>
+{%- endif %}
+{%- endmacro %}
+
+{# The page script sends the last comment's data-id to get the next ones, so it starts with the page number. #}
+{% macro watch_comment(data, page=1) %}
+    <li class="comment" data-author-id="{{ data.author_channel_id }}" data-id="{{ page }}.{{ data.id }}">
+        <a href="{{ data.author_channel_url }}" class="yt-user-photo">{{ thumb(profile_image_url(data.author_avatar_url), 48, data.author_name, square=true) }}</a>
+        <div class="content">
+            <p class="metadata">
+                <span class="author">{{ user_link(data.author_channel_url, data.author_name) }}</span>
+                <span class="time" dir="ltr">{{ data.published_text }}</span>
+            </p>
+            <div class="comment-text" dir="ltr"><p>{{ multiline(data.text) }}</p></div>
+            <div class="comment-actions">
+                <button class="start comment-action yt-uix-button yt-uix-button-link" type="button" onclick=";return false;" role="button"><span class="yt-uix-button-content">Reply</span></button>
+                <span class="separator">&middot;</span>
+                {% if data.like_count %}<span class="comments-rating-positive">{{ data.like_count }}</span>{% endif %}
+                <button class="start comment-action-vote-up comment-action yt-uix-button yt-uix-button-link yt-uix-button-empty" type="button" onclick=";return false;" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-watch-comment-vote-up" src="{{ pixel }}" alt=""><span class="yt-uix-button-valign"></span></span></button>
+                <button class="end comment-action-vote-down comment-action yt-uix-button yt-uix-button-link yt-uix-button-empty" type="button" onclick=";return false;" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-watch-comment-vote-down" src="{{ pixel }}" alt=""><span class="yt-uix-button-valign"></span></span></button>
+            </div>
+        </div>
+    </li>
+{% endmacro %}
+
+{# The configuration of the player, which the page script puts in #player-api. #}
+{% macro player_js(player) %}
+{% include "_player_fix.html.j2" %}
+<script>
+yt.setConfig({{ player.config_vars | tojson }});
+
+{% include "_player_config.html.j2" %}
+
+var ytplayer = ytplayer || {};
+ytplayer.config = yt.playerConfig;
+</script>
+{% endmacro %}

@@ -1,0 +1,7 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+
+<ul class="comment-list">
+{% for comment in comments.comments %}
+    {{ macros.watch_comment(comment, page) }}
+{% endfor %}
+</ul>

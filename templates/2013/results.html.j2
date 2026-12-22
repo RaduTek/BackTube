@@ -1,0 +1,112 @@
+{% import '2013/_macros.html.j2' as macros with context %}
+{% extends "2013/_root.html.j2" %}
+{% set page_name = 'results' %}
+
+{% block title %}{{ search_query }} - YouTube{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yts/cssbin/www-results-vfl6HGXuJ.css">
+{% endblock %}
+
+{% block alerts %}
+<noscript>
+{{ macros.alert('Hello, you seem to have JavaScript turned off. Please enable it to see search results properly.', 'yt-alert-error') }}
+</noscript>
+{% endblock %}
+
+{% macro lockup(item, type) %}
+<li class="yt-lockup2 clearfix yt-uix-tile result-item-padding has-hover-effects yt-lockup2-{{ type }} yt-lockup2-tile">
+    <div class="yt-lockup2-thumbnail">
+        {%- if type == 'video' %}{{ macros.video_thumb(item, 185) }}
+        {%- elif type == 'channel' %}<a href="{{ item.channel_url }}" class="ux-thumb-wrap yt-uix-sessionlink">{{ macros.thumb(profile_image_url(item.thumbnail_url), 104, 'Thumbnail', square=true) }}</a>
+        {%- else %}{{ macros.playlist_thumb(item.url, item.playlist_items | map(attribute='thumbnail_url') | list if item.playlist_items else [item.thumbnail_url], item.video_count, 185, 104) }}
+        {%- endif -%}
+    </div>
+    <div class="yt-lockup2-content">
+        <h3 class="yt-lockup2-title"><a class="yt-uix-sessionlink yt-uix-tile-link yt-uix-contextlink" dir="ltr" title="{{ item.title }}" href="{{ item.channel_url if type == 'channel' else item.url }}">{{ item.title }}</a></h3>
+        <div class="yt-lockup2-meta">
+            <ul class="yt-lockup2-meta-info">{{ caller() }}</ul>
+        </div>
+        {% if type == 'playlist' and item.playlist_items %}
+        <ol class="yt-lockup2-playlist-items">
+            {% for video in item.playlist_items[:2] %}
+            <li class="yt-lockup2-playlist-item clearfix">
+                <a class="yt-lockup2-playlist-item-title yt-uix-sessionlink" href="{{ video.url }}" title="{{ video.title }}">{{ video.title }}</a>
+                {% if video.length_text %}<span class="yt-lockup2-playlist-item-length">{{ video.length_text }}</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ol>
+        {% elif item.description_formatted or item.description %}
+        <p class="yt-lockup2-description yt-ui-ellipsis yt-ui-ellipsis-2" dir="ltr">{{ macros.bold(item.description_formatted or item.description) }}</p>
+        {% endif %}
+        {% if type != 'video' %}
+        <div class="yt-lockup2-badges">
+            <ul class="item-badge-line"><li class="yt-lockup2-badge-item"><span class="yt-badge">{{ type | upper }}</span></li></ul>
+            {% if type == 'channel' %}{{ macros.subscribe_button(item.channel_id, format_remove_suffix(item.subscriber_count or ''), 'unbranded') }}{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</li>
+{% endmacro %}
+
+{% block content %}
+<div class="primary-col">
+    <div class="search-header yt-uix-expander{{ '' if search_filters_active else ' yt-uix-expander-collapsed' }}">
+        <div class="filter-top">
+            <div class="filter-bar-container">
+                <button onclick=";return false;" class="filter-button yt-uix-expander-head yt-uix-button yt-uix-button-default yt-uix-button-short" type="button" data-button-toggle="true" data-button-action="" data-button-menu-id="some-nonexistent-menu" role="button"><span class="yt-uix-button-content">Filters</span><img class="yt-uix-button-arrow" src="{{ macros.pixel }}" alt="" title=""></button>
+                <ul class="filter-crumb-list"></ul>
+                <p class="num-results">About <strong>{{ format_number(search_results['estimated_results']) }}</strong> results</p>
+            </div>
+        </div>
+        <div id="filter-dropdown" class="yt-uix-expander-body">
+            {%- for group in search_filter_groups -%}
+            <div class="filter-col">
+                <h4 class="filter-col-title">{{ group.label }}</h4>
+                <ul>
+                    {% for option in group.options %}
+                    <li>
+                        {%- if option.selected %}<span class="filter filter-selected"><span class="filter-text">{{ option.label }}</span></span>
+                        {%- else %}<a class="filter" title="{{ option.label }}" href="{{ option.url }}"><span class="filter-text">{{ option.label }}</span></a>
+                        {%- endif -%}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {%- endfor -%}
+        </div>
+    </div>
+
+    <div id="results">
+        <ol class="context-data-container result-list">
+            {% for item in search_results['entries'] %}
+            {% if item.type == 'video' %}
+            {% call lockup(item, 'video') %}
+                <li>by {{ macros.user_link(item.channel_url, item.channel_name) }}</li>
+                {%- if item.published_text %}<li>{{ item.published_text }}</li>{% endif %}
+                {%- if item.viewcount_text %}<li>{{ item.viewcount_text }}</li>{% endif %}
+            {% endcall %}
+            {% elif item.type == 'channel' %}
+            {% call lockup(item, 'channel') %}
+                <li>by {{ macros.user_link(item.channel_url, item.channel_name or item.title) }}</li>
+                {%- if item.video_count %}<li>{{ item.video_count }}</li>{% endif %}
+            {% endcall %}
+            {% elif item.type == 'playlist' %}
+            {% call lockup(item, 'playlist') %}
+                <li>by {{ macros.user_link(item.channel_url, item.channel_name) }}</li>
+                {%- if item.video_count %}<li>{{ item.video_count }}</li>{% endif %}
+            {% endcall %}
+            {% endif %}
+            {% endfor %}
+        </ol>
+    </div>
+
+    <div class="search-footer">{{ macros.create_pager(pager) }}</div>
+</div>
+{% endblock %}
+
+{% block body_js %}
+<script>
+yt.pubsub.subscribe('init', yt.www.search.init);
+</script>
+{% endblock %}
