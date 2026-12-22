@@ -134,6 +134,20 @@ def test_wants_flash(configured, query, expected):
         assert flash.wants_flash() is expected
 
 
+@pytest.mark.parametrize('configured, query, cookie, expected', [
+    ('html5', '', 'flash', True),
+    ('flash', '', 'html5', False),
+    ('flash', '', 'auto', True),
+    ('html5', '', 'auto', False),
+    ('flash', '', 'other', True),
+    ('html5', '?player=html5', 'flash', False),
+])
+def test_wants_flash_follows_the_users_setting(configured, query, cookie, expected):
+    with mock.patch.object(flash, 'config', dataclasses.replace(config, player=configured)), \
+         app.test_request_context(f'/watch{query}', headers={'Cookie': f'backtube_preferred_player={cookie}'}):
+        assert flash.wants_flash() is expected
+
+
 def test_stream_args_use_the_servers_own_urls():
     with app.test_request_context('/watch', base_url='http://tube.lan:8080'):
         args = flash.stream_args('abc', ['medium', 'hd720', 'light'])

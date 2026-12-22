@@ -14,6 +14,7 @@ from urllib.parse import quote, urlencode
 from flask import request
 
 from config import config
+from .flags import get_flag
 
 SWF_URL = '/site_assets/2012/watch_as3-vfl9enKfv-backtube.swf'
 
@@ -37,13 +38,23 @@ _NO_TAG_STREAMING = '904448'
 PLAYERS = ('html5', 'flash')
 
 
-def wants_flash() -> bool:
-    """Whether to serve the Flash player: ``?player=``, else the configured default."""
+def default_player() -> str:
+    """The server's player, used when the user has no preference."""
 
-    choice = request.args.get('player', '').strip().lower()
-    if choice not in PLAYERS:
-        choice = config.player.strip().lower()
-    return choice == 'flash'
+    return 'flash' if config.player.strip().lower() == 'flash' else 'html5'
+
+
+def wants_flash() -> bool:
+    """Whether to serve the Flash player.
+
+    ``?player=`` wins, then the user's setting, then the server's default.
+    """
+
+    for choice in (request.args.get('player', ''), get_flag('preferred_player')):
+        choice = choice.strip().lower()
+        if choice in PLAYERS:
+            return choice == 'flash'
+    return default_player() == 'flash'
 
 
 def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
