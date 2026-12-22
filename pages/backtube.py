@@ -10,6 +10,7 @@ from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, get_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
 from helpers.store import views as views_store
+from helpers.useragent import browser_name, os_name
 
 backtube_pages = Blueprint("backtube", __name__, url_prefix="/backtube")
 
@@ -111,13 +112,17 @@ def _nav_context():
     return {'nav_links': NAV_LINKS}
 
 
+def _current_layout() -> str:
+    layout = get_flag('preferred_version')
+    return layout if layout in LAYOUTS else DEFAULT_FLAGS['preferred_version']
+
+
 @backtube_pages.get("/", strict_slashes=False)
 def settings_page():
-    layout = get_flag('preferred_version')
     return render_template(
         'backtube/settings.html.j2',
         layouts=LAYOUTS,
-        layout=layout if layout in LAYOUTS else DEFAULT_FLAGS['preferred_version'],
+        layout=_current_layout(),
     )
 
 
@@ -134,6 +139,26 @@ def save_settings():
         max_age=SETTINGS_MAX_AGE, path='/', samesite='Lax',
     )
     return response
+
+
+@backtube_pages.get("/about")
+def about_page():
+    return render_template('backtube/about.html.j2', version=config.version)
+
+
+@backtube_pages.get("/reportbug")
+def report_bug_page():
+    user_agent = request.headers.get('User-Agent', '')
+    return render_template(
+        'backtube/reportbug.html.j2',
+        details=[
+            ('BackTube version', config.version),
+            ('Layout', LAYOUTS[_current_layout()]),
+            ('Browser', browser_name(user_agent)),
+            ('Operating system', os_name(user_agent)),
+            ('User agent', user_agent or 'Not sent'),
+        ],
+    )
 
 
 @backtube_pages.get("/stats")
