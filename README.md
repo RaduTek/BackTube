@@ -1,28 +1,41 @@
 # BackTube
 
-BackTube is a self-hosted YouTube front end that serves today's YouTube content through a flexible and extensible template system, allowing multiple versions of the old YouTube website to be served from a single server. The 2012 layout is the default; a mid-2011 layout is also available.
+**One server, many versions of the old YouTube.** BackTube is a self-hosted YouTube front end that serves today's YouTube content through the YouTube websites of the past. Pick the version you want, and switch whenever you like.
 
-![The 2012 front page served by BackTube](docs/screenshots/frontpage-2012.png)
+![The BackTube version switcher, with the 2012 layout selected and mid-2011 beside it](docs/screenshots/version-switcher.png)
+
+## Choose your YouTube
+
+| Version | What you get |
+| --- | --- |
+| **2012** (default) | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
+| **Mid-2011** | The same pages in the style of mid-2011, including the old channel design and home page |
+
+- **Switch in the browser**: open `/backtube`, browse the screenshots and pick a
+  version. There is nothing to restart or configure on the server.
+- **Everyone gets their own**: the choice is saved in that browser's cookies, so
+  people sharing a server can each use a different version.
+- **Made for old browsers too**: the switcher is written with IE8-era browsers in
+  mind, and falls back to a plain form without JavaScript.
+- **Built to grow**: each version is a separate set of templates on top of shared
+  data code, so more can be easily added.
 
 ## What it does
 
-- **2012 web interface**: home page, search results, watch pages, comments,
-  channels and playlists, rendered with 2012-era templates and assets. Data
-  comes from YouTube's InnerTube API.
-- **2011 layout**: the same pages in the style of mid-2011, including the classic
-  channel design and the archived front page. Choose the layout at
-  `/backtube`; the choice is saved in that browser's cookies.
+- **Period web interface**: every version is rendered with templates and assets
+  from its era. Data comes from YouTube's InnerTube API.
 - **Historical front page**: each hour, the home page shows the youtube.com
-  front page that the Wayback Machine archived on the same date and hour of
-  2012 (or 2011, in that layout). When no capture is usable, it samples videos from a fallback playlist.
+  front page that the Wayback Machine archived on the same date and hour in
+  the year of your chosen version. When no capture is usable, it samples videos
+  from a fallback playlist.
 - **Video playback**: videos are downloaded with yt-dlp, cached on disk and
   played in the HTML5 player.
 - **Legacy GData v2 API**: Atom XML feeds under `/feeds/api/...` (videos,
   search, related, comments, standard feeds, playlists, channels and user
   uploads) for old apps and devices. A GData-style YouTube Music API lives under
   `/feeds/api/music/...`.
-- **Dashboard**: `/backtube` shows local view counts, the most-watched videos
-  and the videos cached on disk.
+- **Dashboard**: besides the version switcher, `/backtube` has local view counts,
+  the most-watched videos and the videos cached on disk.
 
 ## Running with Docker
 
