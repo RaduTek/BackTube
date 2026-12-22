@@ -36,7 +36,8 @@
 
 {% macro view_count(video) -%}
 {%- if video.view_count -%}{{ format_number(video.view_count) }} views
-{%- elif video.viewcount_text -%}{{ video.viewcount_text }}
+{#- Texts from the watch page are bare numbers. #}
+{%- elif video.viewcount_text -%}{{ video.viewcount_text }}{{ ' views' if video.viewcount_text.replace(',', '').isdigit() }}
 {%- endif -%}
 {%- endmacro %}
 
