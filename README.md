@@ -107,7 +107,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_MONGO_URI` | `mongodb://localhost:27017` | MongoDB connection string |
 | `BACKTUBE_MONGO_DB` | `backtube` | MongoDB database name |
 | `BACKTUBE_CACHE_DIR` | `cache` | Directory for downloaded media and cached files |
-| `BACKTUBE_PLAYER` | `html5` | Watch page player: `html5`, `flash`, or a specific version such as `flash-2010` |
+| `BACKTUBE_PLAYER` | `html5` | Default video player: `html5`, `flash`, or a specific version such as `flash-2010` |
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
 | `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com` | Hosts the proxy may fetch from |
@@ -143,10 +143,14 @@ python -m helpers.cleanup
 
 ### Flash player
 
-Set `BACKTUBE_PLAYER=flash`, or add `&player=flash` to a watch page URL, to use
-the layout's Flash player. `flash-2010`, `flash-2011`, `flash-2012` and
-`flash-2013` pick a specific version. The browser needs the Ruffle extension or a
-Flash Player plugin. `&player=html5` switches a single page back.
+Choose Flash under "Advanced settings" on the settings page (`/backtube`) to use
+the layout's Flash player in that browser. The browser needs the Ruffle extension
+or a Flash Player plugin. The Auto setting uses the server's default, which
+`BACKTUBE_PLAYER=flash` changes for everyone. Adding `&player=flash` or
+`&player=html5` to a watch page URL overrides both for a single page.
+
+In the URL and in `BACKTUBE_PLAYER`, `flash-2010`, `flash-2011`, `flash-2012` and
+`flash-2013` pick a specific version of the Flash player.
 
 With the HTML5 player selected, browsers that can't play H.264 MP4 video, such as
 IE8, get the Flash player automatically.

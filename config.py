@@ -14,9 +14,10 @@ class Config:
     allowed_proxy_hosts: str = os.getenv('BACKTUBE_ALLOWED_PROXY_HOSTS', 'youtube.com,ytimg.com')
     mongo_uri: str = os.getenv('BACKTUBE_MONGO_URI', 'mongodb://localhost:27017')
     mongo_db: str = os.getenv('BACKTUBE_MONGO_DB', 'backtube')
-    # Player on the watch page: "html5", or "flash" for the layout's original SWF
+    # Default video player: "html5", or "flash" for the layout's original SWF
     # (needs Flash Player or Ruffle). "flash-2010" to "flash-2013" pick a specific
-    # version. ``?player=`` overrides it per page view.
+    # version. Users can choose another player on the settings page, and
+    # ``?player=`` overrides both per page view.
     player: str = os.getenv('BACKTUBE_PLAYER', 'html5')
     # Single per-read freshness window for every data store (search, related,
     # comments, watch, channel, playlist feeds, and the video/channel/RYD

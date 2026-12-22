@@ -192,6 +192,32 @@ def test_settings_page_renders():
     assert '<li><a href="/backtube/popular">Popular videos</a></li>' in body
 
 
+def test_player_setting_is_saved():
+    client = app.test_client()
+    body = client.get('/backtube').get_data(as_text=True)
+    assert 'name="player" value="auto" checked' in body
+
+    response = client.post('/backtube', data={'player': 'flash'})
+    assert response.status_code == 303
+    assert client.get_cookie('backtube_preferred_player').value == 'flash'
+    assert client.get_cookie('backtube_preferred_version') is None
+    body = client.get(response.location).get_data(as_text=True)
+    assert 'name="player" value="flash" checked' in body
+    assert 'Settings saved' in body
+
+
+def test_version_setting_is_saved():
+    client = app.test_client()
+    response = client.post('/backtube', data={'layout': '2011'})
+    assert (response.status_code, response.location) == (303, '/')
+    assert client.get_cookie('backtube_preferred_version').value == '2011'
+
+
+@pytest.mark.parametrize('data', [{}, {'player': 'other'}, {'layout': 'other'}])
+def test_invalid_settings_are_rejected(data):
+    assert app.test_client().post('/backtube', data=data).status_code == 400
+
+
 def test_stats_page_renders(media_file):
     with mock.patch.object(views_store, 'count_cached', return_value=1), \
          mock.patch.object(views_store, 'views_since', return_value=3), \

@@ -156,6 +156,36 @@ def test_swf_url(query, layout, version):
     assert response.data[:3] == b'CWS'
 
 
+@pytest.mark.parametrize('configured, query, cookie, expected', [
+    ('html5', '', 'flash', True),
+    ('flash', '', 'html5', False),
+    ('flash', '', 'auto', True),
+    ('html5', '', 'auto', False),
+    ('flash', '', 'other', True),
+    ('html5', '?player=html5', 'flash', False),
+])
+def test_wants_flash_follows_the_users_setting(configured, query, cookie, expected):
+    with mock.patch.object(flash, 'config', dataclasses.replace(config, player=configured)), \
+         app.test_request_context(f'/watch{query}', headers={'Cookie': f'backtube_preferred_player={cookie}'}):
+        assert flash.wants_flash() is expected
+
+
+@pytest.mark.parametrize('configured, expected', [
+    ('html5', 'html5'), ('flash', 'flash'), ('flash-2010', 'flash'), ('other', 'html5'),
+])
+def test_default_player(configured, expected):
+    with mock.patch.object(flash, 'config', dataclasses.replace(config, player=configured)):
+        assert flash.default_player() == expected
+
+
+@pytest.mark.parametrize('cookie, version', [('auto', '2010'), ('flash', '2011')])
+def test_server_version_applies_unless_the_user_chose_flash(cookie, version):
+    headers = {'Cookie': f'backtube_preferred_player={cookie}; backtube_preferred_version=2011'}
+    with mock.patch.object(flash, 'config', dataclasses.replace(config, player='flash-2010')), \
+         app.test_request_context('/watch', headers=headers):
+        assert flash.swf_url() == flash.SWF_URLS[version]
+
+
 def test_stream_args_use_the_servers_own_urls():
     with app.test_request_context('/watch', base_url='http://tube.lan:8080'):
         args = flash.stream_args('abc', ['medium', 'hd720', 'light'])

@@ -46,16 +46,31 @@ _NO_TAG_STREAMING = '904448'
 PLAYERS = ('html5', 'flash', *(f'flash-{version}' for version in SWF_URLS))
 
 
-def _choice() -> str:
-    """The player to use: ``?player=``, else the configured default."""
+def _server_choice() -> str:
+    choice = config.player.strip().lower()
+    return choice if choice in PLAYERS else 'html5'
 
-    choice = request.args.get('player', '').strip().lower()
-    return choice if choice in PLAYERS else config.player.strip().lower()
+
+def default_player() -> str:
+    """The server's player, "html5" or "flash", used when the user has no preference."""
+
+    return 'html5' if _server_choice() == 'html5' else 'flash'
+
+
+def _choice() -> str:
+    """``?player=`` wins, then the user's setting, then the server's default."""
+
+    for choice in (request.args.get('player', ''), get_flag('preferred_player')):
+        choice = choice.strip().lower()
+        if choice in PLAYERS:
+            return choice
+    return _server_choice()
 
 
 def wants_flash() -> bool:
-    choice = _choice()
-    return choice in PLAYERS and choice != 'html5'
+    """Whether to serve the Flash player."""
+
+    return _choice() != 'html5'
 
 
 def swf_url() -> str:
