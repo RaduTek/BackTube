@@ -62,3 +62,24 @@ The list holds every name the two SWFs pass to `addCallback()` or
 In Ruffle the button also needs a style rule, which is in each layout's
 `watch.html.j2`: Ruffle's `<ruffle-embed>` element isn't covered by YouTube's rule that
 stretches `<embed>` and `<object>` to the size of the player.
+
+### Let IE8 parse the script
+
+**Where:** `yt$www$watch$videoannotation$save_()` and `yt$www$addto$addTo()`.
+
+**Problem:** IE8 stopped with "Expected identifier" and ran none of the script, so
+the Flash player didn't load. IE8 doesn't allow reserved words such as `delete` as
+property names after a dot. YouTube's original has them in quotes, but restoring the
+formatting changed `params["delete"]` to `params.delete`.
+
+**Change:** put the two names back in quotes. A test checks that there are no others.
+
+```diff
+-                params.delete = 1;
++                params["delete"] = 1; // backtube: IE8 rejects params.delete
+-            urlParams.private = options.privacy;
++            urlParams["private"] = options.privacy; // backtube: IE8 rejects .private
+```
+
+The same goes for any new code in this script: it must be valid ES3, so no reserved
+words as property names, and no trailing commas in arrays or objects.

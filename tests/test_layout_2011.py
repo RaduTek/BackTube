@@ -1,5 +1,6 @@
 """The 2011 layout: front page parser and page rendering. No network, no database."""
 
+import re
 from datetime import datetime
 from unittest import mock
 
@@ -93,6 +94,18 @@ def test_layouts_load_the_patched_core_script(layout):
     assert f'src="{url}"' in source
     # See docs/core-script-patches.md
     assert b'backtube$legacyFlashApi' in _get(url).data
+
+
+def test_core_script_has_no_reserved_word_properties():
+    # IE8 can't parse "params.delete" and then runs none of the script.
+    words = ('abstract boolean break byte case catch char class const continue debugger default delete do double '
+             'else enum export extends false final finally float for function goto if implements import in '
+             'instanceof int interface long native new null package private protected public return short static '
+             'super switch synchronized this throw throws transient true try typeof var void volatile while with')
+    source = _get('/site_assets/2012/js_src/www-core-vflWYkZkj.js').get_data(as_text=True)
+    code = re.sub(r'//.*', '', source)
+    assert re.findall(rf'[\w$)\]]\s*\.\s*(?:{words.replace(" ", "|")})\b.*', code) == []
+    assert re.findall(rf'[{{,]\s*(?:{words.replace(" ", "|")})\s*:.*', code) == []
 
 
 def test_search_snippets_keep_only_highlights():

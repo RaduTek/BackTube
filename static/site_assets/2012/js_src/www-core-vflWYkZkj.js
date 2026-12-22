@@ -9997,7 +9997,7 @@
         };
         var urlParams = {};
         if (options.privacy) {
-            urlParams.private = options.privacy;
+            urlParams["private"] = options.privacy; // backtube: IE8 rejects .private
         }
         if (options.trackingFeature) {
             urlParams.feature = options.trackingFeature;
@@ -13363,7 +13363,7 @@
             var text = goog$string$trim(textarea.value);
             var params = {};
             if (!text) {
-                params.delete = 1;
+                params["delete"] = 1; // backtube: IE8 rejects params.delete
             }
             yt$net$ajax$send(form.action, {
                 format: "JSON",
