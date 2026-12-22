@@ -6,6 +6,7 @@ from unittest import mock
 import pytest
 
 from app import app
+from helpers.flags import LAYOUTS
 from helpers.frontpage.parse import parse_frontpage
 from pages import home
 
@@ -100,6 +101,7 @@ def test_settings_save_layout():
 
     response = client.post('/backtube', data={'layout': '2011'})
     assert response.status_code == 303
+    assert response.headers['Location'] == '/'
     assert client.get_cookie('backtube_preferred_version').value == '2011'
     assert b'value="2011" checked' in client.get('/backtube').data
     assert b'/site_assets/2011/' in client.get('/no-such-page').data
@@ -109,3 +111,12 @@ def test_settings_reject_unknown_layout():
     response = app.test_client().post('/backtube', data={'layout': '1999'})
     assert response.status_code == 400
     assert 'Set-Cookie' not in response.headers
+
+
+def test_settings_show_a_screenshot_of_every_layout():
+    client = app.test_client()
+    body = client.get('/backtube').get_data(as_text=True)
+    for value in LAYOUTS:
+        url = f'/static/site_assets/backtube/versions/{value}.jpg'
+        assert f'src="{url}"' in body
+        assert client.get(url).status_code == 200

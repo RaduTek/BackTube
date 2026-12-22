@@ -118,18 +118,17 @@ def settings_page():
         'backtube/settings.html.j2',
         layouts=LAYOUTS,
         layout=layout if layout in LAYOUTS else DEFAULT_FLAGS['preferred_version'],
-        saved='saved' in request.args,
     )
 
 
 @backtube_pages.post("/", strict_slashes=False)
 def save_settings():
-    """Store the settings in this browser's cookies."""
+    """Store the settings in this browser's cookies and go to the home page."""
 
     layout = request.form.get('layout', '')
     if layout not in LAYOUTS:
         abort(400)
-    response = redirect('/backtube?saved=1', code=303)
+    response = redirect('/', code=303)
     response.set_cookie(
         COOKIE_PREFIX + 'preferred_version', layout,
         max_age=SETTINGS_MAX_AGE, path='/', samesite='Lax',

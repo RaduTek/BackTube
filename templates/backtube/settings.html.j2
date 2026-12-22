@@ -4,25 +4,96 @@
 
 {% block extra_css %}
 <style>
-    .bt-layout { margin: 10px 0; font-size: 13px; }
-    .bt-layout input { margin: 0 6px 0 0; vertical-align: middle; }
-    .bt-saved { margin: 10px 0; padding: 8px 10px; background: #e6f4e0; border: 1px solid #9fcf8a; }
+    /* Dark stage and caret sprite from the 2012 browse pages (/music). */
+    #bt-versions {
+        min-width: 970px;
+        margin: 0 0 15px;
+        padding: 15px 0;
+        border: 1px solid #444;
+        border-width: 1px 0;
+        color: #eff4fa;
+        text-align: center;
+        background-color: #2c2c2c;
+        background-image: -moz-radial-gradient(50% 50%, rgba(255,255,255,0.15), rgba(0,0,0,.15));
+        background-image: -webkit-gradient(radial, 50% 50%, 0, 50% 50%, 480, from(rgba(255,255,255,0.15)), to(rgba(0,0,0,.15)));
+        background-image: radial-gradient(circle 480px at 50% 50%, rgba(255,255,255,0.15), rgba(0,0,0,.15));
+        -webkit-box-shadow: inset 0 1px 5px rgba(0,0,0,0.5);
+        -moz-box-shadow: inset 0 1px 5px rgba(0,0,0,0.5);
+        box-shadow: inset 0 1px 5px rgba(0,0,0,0.5);
+    }
+    #bt-versions h1 { margin: 0 0 12px; color: #eff4fa; }
+    .bt-versions-note { margin: 8px 0 0; color: #aaa; font-size: 11px; }
+    .bt-versions-inner { position: relative; width: 970px; margin: 0 auto; }
+    .bt-versions-strip { margin: 0; padding: 0; list-style: none; }
+
+    /* Without JavaScript: a plain row of radio buttons with thumbnails. */
+    .bt-versions-strip li { display: inline-block; *display: inline; *zoom: 1; margin: 0 8px 12px; vertical-align: top; }
+    .bt-versions-strip img { display: block; width: 188px; height: 131px; border: 1px solid #000; -ms-interpolation-mode: bicubic; }
+    .bt-versions-name { display: block; margin-top: 8px; font-size: 12px; }
+    .bt-versions-arrow { display: none; }
+
+    /* With JavaScript: a sliding strip with the selected version in the middle.
+       version-switcher.js sets the item sizes. */
+    .bt-versions-js .bt-versions-viewport { position: relative; overflow: hidden; width: 880px; height: 360px; margin: 0 auto; }
+    .bt-versions-js .bt-versions-strip { position: absolute; top: 0; left: 50%; width: 20000px; }
+    .bt-versions-js .bt-versions-strip li { display: block; float: left; width: 190px; margin: 95px 8px 0; cursor: pointer; }
+    .bt-versions-js .bt-versions-strip label { cursor: inherit; }
+    .bt-versions-js .bt-versions-strip input { display: none; }
+    .bt-versions-js .bt-versions-strip img { opacity: 0.6; filter: alpha(opacity=60); -webkit-transition: opacity 0.4s; transition: opacity 0.4s; }
+    .bt-versions-js .bt-versions-strip li:hover img { opacity: 1; filter: none; }
+    .bt-versions-js .bt-versions-strip li.selected { cursor: default; }
+    .bt-versions-js .bt-versions-strip li.selected img {
+        opacity: 1;
+        filter: none;
+        -webkit-box-shadow: 0 1px 8px #000;
+        -moz-box-shadow: 0 1px 8px #000;
+        box-shadow: 0 1px 8px #000;
+    }
+    .bt-versions-js .bt-versions-strip li.selected .bt-versions-name { font-weight: bold; }
+
+    .bt-versions-js .bt-versions-arrow {
+        display: block;
+        position: absolute;
+        top: 131px;
+        width: 32px;
+        height: 60px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        cursor: pointer;
+        background: transparent url(//s.ytimg.com/yt/imgbin/www-refresh-vflbktkLJ.png) no-repeat;
+    }
+    .bt-versions-js .bt-versions-prev { left: 5px; background-position: -24px -116px; }
+    .bt-versions-js .bt-versions-next { right: 5px; background-position: -22px -22px; }
+    .bt-versions-js .bt-versions-arrow.disabled { cursor: default; opacity: 0.2; filter: alpha(opacity=20); }
 </style>
 {% endblock %}
 
-{% block content %}
+{% block content_container %}
 
-<h1>Settings</h1>
-
-{% if saved %}<p class="bt-saved">Settings saved. <a href="/">Go to the home page &raquo;</a></p>{% endif %}
-
-<form action="/backtube" method="post">
-    <h2>Layout</h2>
-    <p class="bt-muted">The version of the YouTube website to show. Saved in this browser only.</p>
-    {% for value, label in layouts.items() %}
-    <p class="bt-layout"><label><input type="radio" name="layout" value="{{ value }}"{% if value == layout %} checked{% endif %}>{{ label }}</label></p>
-    {% endfor %}
-    <button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Save</span></button>
+<form action="/backtube" method="post" id="bt-versions" data-current="{{ layout }}">
+    <h1>Choose your YouTube</h1>
+    <div class="bt-versions-inner">
+        <button type="button" class="bt-versions-arrow bt-versions-prev" title="Previous version" aria-label="Previous version"></button>
+        <button type="button" class="bt-versions-arrow bt-versions-next" title="Next version" aria-label="Next version"></button>
+        <div class="bt-versions-viewport">
+            <ul class="bt-versions-strip">
+                {%- for value, label in layouts.items() %}
+                <li data-label="{{ label }}"><label>
+                    <img src="/static/site_assets/backtube/versions/{{ value }}.jpg" alt="" />
+                    <span class="bt-versions-name"><input type="radio" name="layout" value="{{ value }}"{% if value == layout %} checked{% endif %}> {{ label }}</span>
+                </label></li>
+                {%- endfor %}
+            </ul>
+        </div>
+    </div>
+    <button type="submit" class="bt-versions-submit yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Save</span></button>
+    <p class="bt-versions-note">The version of the YouTube website to show. Saved in this browser only.</p>
 </form>
 
+{% endblock %}
+
+{% block body_js %}
+<script src="/static/site_assets/backtube/jquery-1.12.4.min.js"></script>
+<script src="/static/site_assets/backtube/version-switcher.js"></script>
 {% endblock %}
