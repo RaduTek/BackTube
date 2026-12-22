@@ -118,6 +118,15 @@
    already: link it before the 2009 stylesheets. #}
 {% macro player_css(url) %}
 <link rel="stylesheet" href="{{ url }}">
+<style>
+    #watch-player { width: 640px; height: 385px; }
+    /* The Flash player has the height of later years in its attributes, 5px too much
+       here. The 2009 stylesheet's own size is for #movie_player, but the core script
+       adds "-flash" to that id. Ruffle's replacement element keeps the id. */
+    #watch-player object, #watch-player embed, #watch-player #movie_player-flash { width: 100% !important; height: 100% !important; }
+    /* IE6 can't size this by its edges, and the player takes its height. */
+    * html #watch-player .player-container { width: 100%; height: 100%; }
+</style>
 {% endmacro %}
 
 {% macro player_js(player) %}

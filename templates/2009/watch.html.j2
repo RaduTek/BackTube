@@ -7,13 +7,9 @@
 
 {% block extra_css %}
 <style>
-    #watch-player { width: 640px; height: 385px; }
     /* The core script marks wide mode on #page; 2009 had .watch-wide-mode. */
     #page.watch-wide #watch-this-vid { width: 960px; background-color: #000; margin-bottom: 10px; }
     #page.watch-wide #watch-player { width: 854px; height: 505px; margin: 0 auto; }
-    /* Ruffle puts its own element in place of <embed> or <object>, which YouTube's
-       stylesheet stretches to fill the player. */
-    #watch-player ruffle-embed, #watch-player ruffle-object { width: 100% !important; height: 100% !important; }
     /* The player's stylesheet has expanders of its own, with another sprite. */
     .yt-uix-expander .yt-uix-expander-arrow { background-image: url(/site_assets/2009/master-vfl136487.png); float: none; }
     .watch-playlist-title { padding: 2px 5px; font-weight: bold; }
