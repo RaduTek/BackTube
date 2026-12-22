@@ -1,6 +1,7 @@
-"""Apply BackTube's edits to the decompiled classes of the 2012 watch-page player.
+"""Apply BackTube's edits to the decompiled classes of a watch-page player.
 
-    python apply_patches.py <decompiled scripts dir> <output scripts dir> [--trace-errors]
+    python apply_patches.py <version> <decompiled scripts dir> <output scripts dir> [--trace-errors]
+    python apply_patches.py <version> --info    # SWF path and class names, for build.sh
 
 Writes only the changed classes, ready for JPEXS ``-importScript`` (see build.sh).
 Every edit must match exactly once, so a different player build fails loudly
@@ -16,25 +17,27 @@ REQUEST_LOADER = 'com/google/utils/RequestLoader.as'
 VIDEO_STATS = 'com/google/utils/VideoStats.as'
 HTTP_PLAYER = 'com/google/youtube/players/HTTPVideoPlayer.as'
 SEEKING_STATE = 'com/google/youtube/players/SeekingState.as'
+BASE_STATE = 'com/google/youtube/players/BasePlayerState.as'
+PLAYER_FACTORY = 'com/google/youtube/players/PlayerFactory.as'
+REQUEST_LOADER_2013 = 'com/google/youtube/util/RequestLoader.as'
+VIDEO_STATS_V2 = 'com/google/utils/VideoStatsVersion2.as'
+STREAMING_STATS = 'com/google/youtube/util/StreamingStats.as'
 
-# class file -> [(old, new), ...]
-EDITS: dict[str, list[tuple[str, str]]] = {
-    # The player only accepts stream, base and module URLs on Google hosts. Also
-    # accept the exact origin (scheme, host and port) the SWF was loaded from.
-    URL_VALIDATOR: [
-        (
-            '''   public class UrlValidator
+Edits = list[tuple[str, str]]
+
+# --- Shared by several versions -------------------------------------------------------
+
+OWN_ORIGIN_FIELD = (
+    '''   public class UrlValidator
    {
 ''',
-            '''   public class UrlValidator
+    '''   public class UrlValidator
    {
       protected static var ownOrigin:String = "";
 ''',
-        ),
-        (
-            '''      public static function isTrustedDomain(param1:String) : Boolean
-''',
-            '''      public static function trustOriginOf(param1:String) : void
+)
+
+OWN_ORIGIN_METHODS = '''      public static function trustOriginOf(param1:String) : void
       {
          ownOrigin = getOrigin(param1);
       }
@@ -50,102 +53,274 @@ EDITS: dict[str, list[tuple[str, str]]] = {
          return _loc2_ ? String(_loc2_[0]).toLowerCase() : "";
       }
 
-      public static function isTrustedDomain(param1:String) : Boolean
+'''
+
+
+def trust_own_origin(old: str, new: str) -> Edits:
+    """Also accept the exact origin (scheme, host and port) the SWF was loaded from.
+
+    The player only accepts stream, base and module URLs on Google hosts. ``old`` and
+    ``new`` are the last line of ``isTrustedDomain()``, which ends differently in each version.
+    """
+
+    signature = '''      public static function isTrustedDomain(param1:String) : Boolean
+'''
+    return [OWN_ORIGIN_FIELD, (signature, OWN_ORIGIN_METHODS + signature), (old, new)]
+
+
+# The environment gets the SWF's LoaderInfo before it reads any flashvar.
+LEARN_OWN_ORIGIN: Edits = [
+    (
+        '''   import com.google.youtube.event.ExternalEvent;
 ''',
-        ),
-        (
-            'return isSubdomain(param1,_loc2_) || isEmbedLoadingDomain(param1);',
-            'return isSubdomain(param1,_loc2_) || isEmbedLoadingDomain(param1) || isOwnOrigin(param1);',
-        ),
-    ],
-    # The environment gets the SWF's LoaderInfo before it reads any flashvar.
-    ENVIRONMENT: [
-        (
-            '''   import com.google.youtube.event.ExternalEvent;
-''',
-            '''   import com.google.youtube.event.ExternalEvent;
+        '''   import com.google.youtube.event.ExternalEvent;
    import com.google.youtube.util.UrlValidator;
 ''',
-        ),
-        (
-            '''            this.contextValue = param1;
+    ),
+    (
+        '''            this.contextValue = param1;
 ''',
-            '''            this.contextValue = param1;
+        '''            this.contextValue = param1;
             UrlValidator.trustOriginOf(param1.url);
 ''',
-        ),
-    ],
-    # Background requests (logging, error reports) must not leave BackTube.
-    REQUEST_LOADER: [
-        (
-            '''package com.google.utils
+    ),
+]
+
+# Background requests (logging, error reports) must not leave BackTube.
+IMPORT_URL_VALIDATOR = (
+    '''package com.google.utils
 {
 ''',
-            '''package com.google.utils
+    '''package com.google.utils
 {
    import com.google.youtube.util.UrlValidator;
 ''',
-        ),
-        (
-            '''            sendToURL(request);
+)
+GUARD_SEND = (
+    '''            sendToURL(request);
 ''',
-            '''            if(UrlValidator.isOwnOrigin(request.url))
+    '''            if(UrlValidator.isOwnOrigin(request.url))
             {
                sendToURL(request);
             }
 ''',
-        ),
-        (
-            '''            loader.load(request);
+)
+GUARD_LOAD = (
+    '''            loader.load(request);
 ''',
-            '''            if(UrlValidator.isOwnOrigin(request.url))
+    '''            if(UrlValidator.isOwnOrigin(request.url))
             {
                loader.load(request);
             }
 ''',
-        ),
-    ],
-    # View statistics go to a hard-coded http://s.youtube.com/s.
-    VIDEO_STATS: [
-        (
-            '''         loader.load(param1);
+)
+
+# View statistics go to a hard-coded http://s.youtube.com/s.
+NO_STATS: Edits = [
+    (
+        '''         loader.load(param1);
 ''',
-            '',
-        ),
-    ],
-    HTTP_PLAYER: [
-        # NetStream.close() does nothing in Ruffle: pause, or the old stream plays on.
-        (
-            '''            this.streamValue.close();
+        '',
+    ),
+]
+
+# NetStream.close() does nothing in Ruffle: pause, or the old stream plays on.
+PAUSE_BEFORE_CLOSE = (
+    '''            this.streamValue.close();
 ''',
-            '''            this.streamValue.pause();
+    '''            this.streamValue.pause();
             this.streamValue.close();
 ''',
-        ),
-        # Start every URL on a new NetStream. Calling play() again on one that is
-        # still downloading mixes both downloads in Ruffle.
-        (
-            '''               this.streamTimeLock = this.streamValue.time;
+)
+# Start every URL on a new NetStream. Calling play() again on one that is still
+# downloading mixes both downloads in Ruffle.
+NEW_STREAM = (
+    '''            if(this.streamValue)
+            {
                this.playStream();
 ''',
-            '''               this.connectStream();
+    '''            if(this.streamValue)
+            {
+               this.connectStream();
 ''',
+)
+NEW_STREAM_TIME_LOCK = (
+    '''               this.streamTimeLock = this.streamValue.time;
+               this.playStream();
+''',
+    '''               this.connectStream();
+''',
+)
+
+# JPEXS can't compile a NaN default; the constructor only tests isNaN().
+NAN_DEFAULT = ('param2:Number = NaN', 'param2:* = undefined')
+# When a seek needs a new request, don't request the old URL again first.
+RESET_ONLY = (
+    '''                  videoPlayer.resetStream();
+''',
+    '''                  videoPlayer.resetStream(false);
+''',
+)
+
+
+def also_own_origin(function: str, regexp: str) -> tuple[str, str]:
+    """2013: one function per kind of URL, instead of isTrustedDomain()."""
+
+    head = f'''      public static function {function}(param1:String) : Boolean
+      {{
+'''
+    line = f'         return testRegExp({regexp},param1)'
+    return head + line + ';', head + line + ' || isOwnOrigin(param1);'
+
+
+# --- Versions -----------------------------------------------------------------------
+
+# version -> (original SWF, relative to static/site_assets, {class file: edits})
+VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
+    '2010': ('2010/watch_as3-vfl5PVWS5.swf', {
+        URL_VALIDATOR: trust_own_origin(
+            '''"video.google.com","corp.google.com"];
+         return isSubdomain(param1,_loc2_);''',
+            '''"video.google.com","corp.google.com"];
+         return isSubdomain(param1,_loc2_) || isOwnOrigin(param1);''',
         ),
-    ],
-    # When a seek needs a new request, don't request the old URL again first.
-    SEEKING_STATE: [
-        # JPEXS can't compile a NaN default; the constructor only tests isNaN().
-        ('param2:Number = NaN', 'param2:* = undefined'),
-        (
-            '''                  videoPlayer.resetStream();
+        ENVIRONMENT: LEARN_OWN_ORIGIN,
+        # VideoStats sends through RequestLoader in this version.
+        REQUEST_LOADER: [IMPORT_URL_VALIDATOR, GUARD_LOAD],
+        HTTP_PLAYER: [
+            PAUSE_BEFORE_CLOSE,
+            NEW_STREAM,
+            # Don't report each play to /get_video. This version looks for a misspelt
+            # not_get_video_log argument, which can't be used: YouTube's page script
+            # writes arguments into HTML, where "&not_" turns into a "\u00ac" sign.
+            (
+                '''         if(videoData.isPlaybackLoggable())
+         {
+            dispatchEvent(new LogEvent(LogEvent.PLAYBACK,LogEvent.PLAYBACK));
+         }
 ''',
-            '''                  videoPlayer.resetStream(false);
+                '',
+            ),
+            # This version doesn't know requiresTimeOffset, and expects only MP4
+            # streams to restart their clock at zero. BackTube's FLVs do too.
+            (
+                '''            if(videoData.isMp4)
+            {
+               _loc1_ += videoData.startSeconds;
+            }
 ''',
+                '''            _loc1_ += videoData.startSeconds;
+''',
+            ),
+        ],
+        BASE_STATE: [
+            (
+                '''         if(_loc3_.isMp4)
+         {
+            this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
+         }
+         else
+         {
+            this.videoPlayerValue.stream.seek(param1);
+         }
+''',
+                '''         this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
+''',
+            ),
+        ],
+        SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
+    }),
+    '2011': ('2011/watch_as3-vflYi8Mkr.swf', {
+        URL_VALIDATOR: trust_own_origin(
+            '''"edgesuite.net"];
+         return isSubdomain(param1,_loc2_);''',
+            '''"edgesuite.net"];
+         return isSubdomain(param1,_loc2_) || isOwnOrigin(param1);''',
         ),
-    ],
+        ENVIRONMENT: LEARN_OWN_ORIGIN,
+        REQUEST_LOADER: [IMPORT_URL_VALIDATOR, GUARD_SEND, GUARD_LOAD],
+        VIDEO_STATS: NO_STATS,
+        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM],
+        SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
+    }),
+    '2012': ('2012/watch_as3-vfl9enKfv.swf', {
+        URL_VALIDATOR: trust_own_origin(
+            'return isSubdomain(param1,_loc2_) || isEmbedLoadingDomain(param1);',
+            'return isSubdomain(param1,_loc2_) || isEmbedLoadingDomain(param1) || isOwnOrigin(param1);',
+        ),
+        ENVIRONMENT: LEARN_OWN_ORIGIN,
+        REQUEST_LOADER: [IMPORT_URL_VALIDATOR, GUARD_SEND, GUARD_LOAD],
+        VIDEO_STATS: NO_STATS,
+        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM_TIME_LOCK],
+        SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
+    }),
+    # Archived as player-vfl2bX4Ds/watch_as3.swf
+    '2013': ('2013/watch_as3-vfl2bX4Ds.swf', {
+        URL_VALIDATOR: [
+            OWN_ORIGIN_FIELD,
+            (
+                '''      public static function isTrustedLink(param1:String) : Boolean
+''',
+                OWN_ORIGIN_METHODS + '''      public static function isTrustedLink(param1:String) : Boolean
+''',
+            ),
+            also_own_origin('isTrustedStreamUrl', 'TRUSTED_STREAM_REGEXP'),
+            also_own_origin('isTrustedLoaderUrl', 'TRUSTED_LOADER_REGEXP'),
+            (
+                'return testRegExp(TRUSTED_IMAGE_REGEXP,param1);',
+                'return testRegExp(TRUSTED_IMAGE_REGEXP,param1) || isOwnOrigin(param1);',
+            ),
+            (
+                'return testRegExp(_loc3_,param1);',
+                'return testRegExp(_loc3_,param1) || isOwnOrigin(param1) && param1.split("?")[0].substr(-4) == ".swf";',
+            ),
+            (
+                '''         TRUSTED_BASE_REGEXP.lastIndex = 0;
+''',
+                '''         if(isOwnOrigin(param1))
+         {
+            return getOrigin(param1) + "/";
+         }
+         TRUSTED_BASE_REGEXP.lastIndex = 0;
+''',
+            ),
+        ],
+        ENVIRONMENT: LEARN_OWN_ORIGIN,
+        # Moved to UrlValidator's package, so it needs no import.
+        REQUEST_LOADER_2013: [GUARD_SEND, GUARD_LOAD],
+        VIDEO_STATS: NO_STATS,
+        VIDEO_STATS_V2: NO_STATS,
+        STREAMING_STATS: [
+            (
+                '''         loader.load(_loc3_);
+''',
+                '',
+            ),
+        ],
+        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM_TIME_LOCK],
+        SEEKING_STATE: [
+            NAN_DEFAULT,
+            # play() below makes the request; don't make it twice.
+            (
+                '''                  videoPlayer.initiatePlayback();
+''',
+                '''                  videoPlayer.resetStream(false);
+''',
+            ),
+        ],
+        # No "tag streaming" (see docs): the experiment that turned it off in 2012 is gone.
+        PLAYER_FACTORY: [
+            (
+                'AppendBytesNetStream.isStreamingAvailable() && param2.autoQuality && !param1.partnerId;',
+                'false;',
+            ),
+        ],
+    }),
 }
 
-# Debug builds only: errors the player swallows (and would report to YouTube).
+# Debug builds of 2011 and 2012 only: errors the player swallows (and would report to
+# YouTube). 2013 traces them already and 2010 has no such handler.
+TRACE_ERRORS_IN = ('2011', '2012')
 TRACE_ERRORS = (
     ENVIRONMENT,
     '''      public function handleError(param1:Error, param2:RequestVariables = null) : void
@@ -168,14 +343,23 @@ def patch(source: str, edits: list[tuple[str, str]], name: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('source', type=Path)
-    parser.add_argument('output', type=Path)
+    parser.add_argument('version', choices=VERSIONS)
+    parser.add_argument('source', type=Path, nargs='?')
+    parser.add_argument('output', type=Path, nargs='?')
     parser.add_argument('--trace-errors', action='store_true')
+    parser.add_argument('--info', action='store_true')
     args = parser.parse_args()
 
-    for name, edits in EDITS.items():
+    swf, classes = VERSIONS[args.version]
+    if args.info:
+        print(swf, ','.join(name.removesuffix('.as').replace('/', '.') for name in classes))
+        return
+    if not args.source or not args.output:
+        parser.error('source and output directories are required')
+
+    for name, edits in classes.items():
         edits = list(edits)
-        if args.trace_errors and name == TRACE_ERRORS[0]:
+        if args.trace_errors and args.version in TRACE_ERRORS_IN and name == TRACE_ERRORS[0]:
             edits.append(TRACE_ERRORS[1:])
         text = (args.source / name).read_text('utf-8').replace('\r\n', '\n')
         target = args.output / name

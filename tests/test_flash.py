@@ -1,4 +1,4 @@
-"""The 2012 Flash player: FLV streams, player arguments and /get_video_info."""
+"""The Flash players: FLV streams, player arguments and /get_video_info."""
 
 import dataclasses
 import shutil
@@ -127,11 +127,33 @@ def test_video_response_containers(cached):
     ('flash', '', True),
     ('flash', '?player=html5', False),
     ('flash', '?player=other', True),
+    ('html5', '?player=flash-2010', True),
+    ('html5', '?player=flash-1999', False),
 ])
 def test_wants_flash(configured, query, expected):
     with mock.patch.object(flash, 'config', dataclasses.replace(config, player=configured)), \
          app.test_request_context(f'/watch{query}'):
         assert flash.wants_flash() is expected
+
+
+@pytest.mark.parametrize('query, layout, version', [
+    ('?player=flash', '2011', '2011'),
+    ('?player=flash', '2012', '2012'),
+    ('?player=flash', None, '2012'),
+    ('?player=flash', 'unknown', '2012'),
+    ('?player=flash-2010', '2011', '2010'),
+    ('?player=flash-2013', None, '2013'),
+    ('', '2011', '2011'),  # the fallback of the HTML5 player
+])
+def test_swf_url(query, layout, version):
+    headers = {'Cookie': f'backtube_preferred_version={layout}'} if layout else {}
+    with app.test_request_context(f'/watch{query}', headers=headers):
+        url = flash.swf_url()
+    assert url == flash.SWF_URLS[version]
+    assert f'/{version}/' in url
+    response = app.test_client().get(url)
+    assert response.status_code == 200
+    assert response.data[:3] == b'CWS'
 
 
 def test_stream_args_use_the_servers_own_urls():
@@ -141,6 +163,9 @@ def test_stream_args_use_the_servers_own_urls():
     streams = [dict(parse_qsl(part)) for part in args['url_encoded_fmt_stream_map'].split(',')]
     assert [stream['itag'] for stream in streams] == ['22', '34']
     assert streams[1]['url'] == 'http://tube.lan:8080/get_video?v=abc&q=medium&container=flv'
+    # 2010 and 2011 split this at "," and "|"
+    old_streams = [part.split('|') for part in args['fmt_stream_map'].split(',')]
+    assert old_streams == [[stream['itag'], stream['url'], '', ''] for stream in streams]
 
 
 @pytest.mark.parametrize('layout', ['2011', '2012'])
@@ -148,12 +173,13 @@ def test_stream_args_use_the_servers_own_urls():
 def test_player_data_offers_flash_as_the_fallback(use_flash, layout):
     with mock.patch.object(player, 'get_media_formats', return_value=[
              {'format_id': '134'}, {'format_id': '140'}]), \
-         app.test_request_context('/watch', base_url='http://tube.lan:8080'):
+         app.test_request_context('/watch', base_url='http://tube.lan:8080',
+                                  headers={'Cookie': f'backtube_preferred_version={layout}'}):
         data = player.get_player_data('abc', player_args={'list': 'PL1'}, use_flash=use_flash)
         page = app.jinja_env.get_template(f'{layout}/_macros.html.j2').module.player_js(data)
 
     flash_config = data['player_config' if use_flash else 'fallback_config']
-    assert flash_config['url'] == flash.SWF_URL
+    assert flash_config['url'] == flash.SWF_URLS[layout]
     assert flash_config['html5'] is False
     assert flash_config['args']['fmt_list'] == '34/640x360/9/0/115'
     assert flash_config['args']['list'] == 'PL1'

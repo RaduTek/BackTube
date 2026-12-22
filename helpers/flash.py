@@ -1,9 +1,9 @@
-"""Settings for the original 2012 Flash watch-page player (``watch_as3``).
+"""Settings for the original Flash watch-page players (``watch_as3``).
 
-The SWF is YouTube's own, rebuilt by ``tools/flash_player`` to accept streams from
-the server that hosts it. This module speaks its 2012 dialect: ``fmt_list`` and
-``url_encoded_fmt_stream_map`` keyed by the itags of the time, and the
-``get_video_info`` reply it asks for once its stream URLs count as expired.
+The SWFs are YouTube's own, rebuilt by ``tools/flash_player`` to accept streams from
+the server that hosts them. This module speaks their dialect: ``fmt_list`` and the
+stream maps keyed by the itags of the time, and the ``get_video_info`` reply they ask
+for once their stream URLs count as expired. All versions take the same arguments.
 """
 
 from __future__ import annotations
@@ -14,8 +14,16 @@ from urllib.parse import quote, urlencode
 from flask import request
 
 from config import config
+from .flags import get_flag
 
-SWF_URL = '/site_assets/2012/watch_as3-vfl9enKfv-backtube.swf'
+# Player version -> SWF. A layout uses the version of the same name, if there is one.
+SWF_URLS = {
+    '2010': '/site_assets/2010/watch_as3-vfl5PVWS5-backtube.swf',
+    '2011': '/site_assets/2011/watch_as3-vflYi8Mkr-backtube.swf',
+    '2012': '/site_assets/2012/watch_as3-vfl9enKfv-backtube.swf',
+    '2013': '/site_assets/2013/watch_as3-vfl2bX4Ds-backtube.swf',
+}
+_DEFAULT_VERSION = '2012'
 
 # Quality tag -> (itag, frame size) the player knows it by, best first. Every
 # stream is really FLV; for 720p and 1080p the player only knows MP4 itags, but it
@@ -34,40 +42,59 @@ _MINIMUM_FLASH = '9/0/115'
 # MP4 into byte ranges and feeds it to NetStream.appendBytes, which Ruffle lacks.
 _NO_TAG_STREAMING = '904448'
 
-PLAYERS = ('html5', 'flash')
+# "flash" is the layout's own version, "flash-2010" a specific one.
+PLAYERS = ('html5', 'flash', *(f'flash-{version}' for version in SWF_URLS))
+
+
+def _choice() -> str:
+    """The player to use: ``?player=``, else the configured default."""
+
+    choice = request.args.get('player', '').strip().lower()
+    return choice if choice in PLAYERS else config.player.strip().lower()
 
 
 def wants_flash() -> bool:
-    """Whether to serve the Flash player: ``?player=``, else the configured default."""
+    choice = _choice()
+    return choice in PLAYERS and choice != 'html5'
 
-    choice = request.args.get('player', '').strip().lower()
-    if choice not in PLAYERS:
-        choice = config.player.strip().lower()
-    return choice == 'flash'
+
+def swf_url() -> str:
+    """The SWF of the chosen version, else of the user's layout."""
+
+    version = _choice().removeprefix('flash-')
+    if version not in SWF_URLS:
+        version = get_flag('preferred_version')
+    return SWF_URLS.get(version, SWF_URLS[_DEFAULT_VERSION])
 
 
 def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
     """The player arguments that list a video's streams."""
 
     base_url = request.url_root
-    formats, streams = [], []
+    formats, streams, old_streams = [], [], []
     for quality, (itag, size) in _FORMATS.items():
         if quality not in qualities:
             continue
         formats.append(f'{itag}/{size}/{_MINIMUM_FLASH}')
+        url = f'{base_url}get_video?' + urlencode(
+            {'v': video_id, 'q': quality, 'container': 'flv'})
+        old_streams.append(f'{itag}|{url}||')
         streams.append(urlencode({
-            'url': f'{base_url}get_video?' + urlencode(
-                {'v': video_id, 'q': quality, 'container': 'flv'}),
+            'url': url,
             'type': 'video/x-flv',
             'quality': quality,
             'itag': itag,
         }, quote_via=quote))
     return {
         'fmt_list': ','.join(formats),
+        # "itag|URL|RTMP server|fallback host", the only list 2010 and 2011 know
+        'fmt_stream_map': ','.join(old_streams),
         'url_encoded_fmt_stream_map': ','.join(streams),
         # The player only uses the streams while it holds a token younger than five hours.
         'token': '1',
         'timestamp': str(int(datetime.now().timestamp())),
+        # Don't report each play to /get_video
+        'no_get_video_log': '1',
     }
 
 
@@ -98,7 +125,6 @@ def video_info(video_id: str, qualities: list[str], title: str, author: str, len
         'title': title,
         'author': author,
         'length_seconds': length_seconds,
-        'no_get_video_log': '1',
         **stream_args(video_id, qualities),
     })
 

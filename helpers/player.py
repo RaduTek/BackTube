@@ -449,7 +449,7 @@ def _flash_player_config(player_config: dict, video_id: str, watch_data: WatchPa
     ))
     return {
         **player_config,
-        'url': flash.SWF_URL,
+        'url': flash.swf_url(),
         'url_v8': '',
         'url_v9as2': '',
         'min_version': '9.0.115',

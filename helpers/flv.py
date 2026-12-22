@@ -1,4 +1,4 @@
-"""FLV copies of downloaded videos, for the 2012 Flash player.
+"""FLV copies of downloaded videos, for the Flash players.
 
 The player streams plain FLV over HTTP. The downloads are H.264/AAC MP4s, which
 FLV can hold as they are, so an FLV is a quick remux (no transcoding) stored next
