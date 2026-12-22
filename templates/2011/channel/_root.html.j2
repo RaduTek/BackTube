@@ -1,0 +1,92 @@
+{% extends "2011/_root.html.j2" %}
+
+{% block title %}{{ channel.channel_name }}'s Channel - YouTube{% endblock %}
+{% block page_class %}channel{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-the-rest-vflZri8xy.css">
+<link rel="stylesheet" href="/site_assets/2011/www-channel_new-vflDzFUto.css">
+{# Channels had per-user colors generated into the page; these are the defaults. #}
+<style id="channel-theme-css">
+    #page #masthead-container { border-bottom: none; margin-bottom: 0; }
+    #channel-body, .channel-bg-color { background-color: #cccccc; }
+    #channel-body { font-family: arial, sans-serif; }
+    .outer-box, .outer-box-bg-color { background-color: #999999; color: #000000; }
+    .outer-box-bg-as-border { border-color: #999999; }
+    #playnav-chevron { border-left-color: #999999; }
+    .outer-box-color, .outer-box-color a { color: #000000; }
+    .outer-box-color-as-border-color { border-color: #000000; }
+    .title-text-color, .title-text-color a { color: #000000 !important; }
+    .inner-box, .inner-box-colors, .inner-box-bg-color { background-color: #eeeeff; color: #333333; }
+    .outer-box .inner-box a, .outer-box .inner-box-colors a, .outer-box .inner-box-bg-color a { color: #0000cc; }
+    .link-as-border-color, .box-outline-color { border-color: #0000cc; }
+    #channel-body .video-thumb { border-color: #0000cc; }
+    #playnav-navbar a.navbar-tab-selected, #playnav-navbar a.navbar-tab:hover { background-color: #0000cc; color: #eeeeff !important; }
+    .view-button .a { background-color: #0000cc; }
+    .view-button .tri { border-color: #0000cc #0000cc #0000cc #eeeeff; background-color: #0000cc; }
+    a.view-button-selected, a.view-button:hover { background-color: #0000cc; }
+    a.view-button-selected .a, .view-button:hover .a { background-color: #eeeeff; }
+    a.view-button-selected .tri, .view-button:hover .tri { border-color: #eeeeff #eeeeff #eeeeff #0000cc; background-color: #eeeeff; }
+    .playnav-item-playing .selector { background-color: #999999; }
+</style>
+<style>
+    /* Channel pages that list things show them at full height instead of in the
+       fixed-height scrolling panel the original script filled. */
+    .playnav-static #playnav-body { height: auto; overflow: visible; }
+    .playnav-static .scrollbox-wrapper { height: auto; padding: 10px; }
+    .playnav-static .playnav-item { float: left; }
+    .playnav-static .playnav-item-title { display: block; }
+    #playnav-playview #playnav-play-content, #playnav-playview .scrollbox-content { height: 100%; }
+    #playnav-play-uploads-items { height: 510px; overflow-y: auto; overflow-x: hidden; }
+    .channel-pager { padding: 10px 5px; clear: both; }
+    .channel-description { height: auto; line-height: 1.4em; word-wrap: break-word; }
+</style>
+{% endblock %}
+
+{% block content_container %}
+{% set current_view = view | default('') %}
+{% set page_id = (horiz_menu | selectattr('selected') | first).id %}
+{% set tabs = [
+    ('All', base_url ~ '/featured', page_id == 'featured'),
+    ('Uploads', base_url ~ '/videos?view=u', page_id == 'videos' and current_view != 'pl'),
+    ('Playlists', base_url ~ '/videos?view=pl', current_view == 'pl'),
+    ('Recent Activity', base_url ~ '/feed', page_id == 'feed'),
+] %}
+<div id="baseDiv" class="date-20110608 video-info"><div id="alerts"></div></div>
+<div id="channel-body"><div id="channel-base-div">
+    <div id="user_playlist_navigator" class="outer-box yt-rounded {% block navigator_class %}playnav-static{% endblock %}">
+        <div id="playnav-channel-header" class="inner-box-bg-color">
+            <div id="playnav-navbar-toggle">
+                <a class="view-button {{ 'view-button-selected' if page_id == 'videos' }}" id="gridview-icon" href="{{ base_url }}/videos" title="Switch to Grid View"><div class="contents">
+                    <div class="a yt xl"></div><div class="a yt xc"></div><div class="a yt xr"></div>
+                    <div class="a yc xl"></div><div class="a yc xc"></div><div class="a yc xr"></div>
+                    <div class="a yb xl"></div><div class="a yb xc"></div><div class="a yb xr"></div>
+                </div></a>
+                <a class="view-button {{ 'view-button-selected' if page_id == 'featured' }}" id="playview-icon" href="{{ base_url }}/featured" title="Switch to Player View"><div class="contents">
+                    <div class="a box"></div><div class="a tri"></div><div class="a yt"></div><div class="a yc"></div><div class="a yb"></div>
+                </div></a>
+            </div>
+            <div id="playnav-title-bar">
+                <div id="playnav-channel-name" class="outer-box-bg-color">
+                    <div class="channel-thumb-holder outer-box-color-as-border-color"><div class="user-thumb-semismall"><div><img src="{{ channel.thumbnail_url }}" alt=""></div></div></div>
+                    <div class="channel-title-container">
+                        <div class="channel-title outer-box-color" id="channel_title" dir="ltr">{{ channel.channel_name }}</div>
+                        <div class="channel-title outer-box-color" id="channel_base_title" style="font-size:11px">{{ channel.channel_handle }}'s Channel</div>
+                    </div>
+                    <div id="subscribe-buttons">{{ m.subscribe_button('yt-uix-button-urgent') }}</div>
+                </div>
+                <div id="playnav-chevron">&nbsp;</div>
+            </div>
+            <div id="playnav-navbar"><table><tr>
+                {% for label, url, selected in tabs %}
+                <td><a class="navbar-tab inner-box-link-color {{ 'navbar-tab-selected' if selected }}" href="{{ url }}">{{ label }}</a></td>
+                {% endfor %}
+            </tr></table></div>
+            <div class="cb"></div>
+        </div>
+        <div id="playnav-body">{% block channel_body %}{% endblock %}</div>
+        <div class="cb"></div>
+    </div>
+    {% block below_navigator %}{% endblock %}
+</div></div>
+{% endblock %}

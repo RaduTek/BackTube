@@ -1,0 +1,41 @@
+{% import '2011/_macros.html.j2' as m with context %}
+{% set pixel = m.pixel %}
+{% macro bar_button(name, title, classes='', wrapper_id='') -%}
+<button type="button" id="playlist-bar-{{ name }}-button" class="yt-uix-tooltip yt-uix-tooltip-masked {{ classes }} yt-uix-button yt-uix-button-empty" onclick="return false;" title="{{ title }}" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-playlist-bar-{{ name }}" src="{{ pixel }}" alt=""></button>
+{%- endmacro %}
+<div id="playlist-bar" class="hid active autoplay-on shuffle-off"
+    data-list-id="{{ playlist_hud.list_id }}"
+    data-list-type="{{ playlist_hud.list_type }}"
+    data-index-offset="{{ playlist_hud.index_offset }}"
+    data-video-ids="{{ playlist_hud.video_ids|join(',') }}"
+    data-list-length="{{ playlist_hud.list_length }}"
+    data-masked="True"
+    data-video-url="/watch?v=&amp;feature=BFa&amp;list={{ playlist_hud.playlist_id }}">
+    <div id="playlist-bar-bar-container"><div id="playlist-bar-bar">
+        <div id="playlist-bar-notifications" class="yt-alert yt-alert-success yt-alert-small yt-alert-naked yt-rounded" style="display: none;"><img src="{{ pixel }}" class="icon master-sprite" alt=""><div class="yt-alert-content"></div></div>
+        <span id="playlist-bar-info"><span class="playlist-bar-active yt-uix-button-group">{{ bar_button('prev', 'Previous video', 'start start-edge') }}{{ bar_button('next', 'Next video', 'end') }}</span><span class="playlist-bar-passive">{{ bar_button('play', 'Play videos') }}</span><span id="playlist-bar-title"><span><a href="/playlist?list={{ playlist_hud.playlist_id }}">{{ playlist_hud.title }}</a>{% if playlist_hud.owner_name %} by <a href="{{ playlist_hud.owner_url }}">{{ playlist_hud.owner_name }}</a>{% endif %} (<span class="playing-index">{{ playlist_hud.current_position }}</span>/<span class="item-count">{{ playlist_hud.list_length }}</span>)</span></span></span>
+        <a id="playlist-bar-lists-back" href="#">Return to active list</a>
+        <span id="playlist-bar-controls" class="yt-uix-button-group">{{ bar_button('autoplay', 'Turn autoplay off', 'start playlist-bar-active yt-uix-button-toggle yt-uix-button-toggled') }}{{ bar_button('shuffle', 'Turn shuffle on', 'start playlist-bar-active yt-uix-button-toggle') }}{{ bar_button('toggle', 'Show playlist', 'end end-edge') }}</span>
+    </div></div>
+    <div id="playlist-bar-tray-container">
+        <div id="playlist-bar-tray" class="yt-uix-slider yt-uix-slider-fluid">
+            <button class="yt-uix-button playlist-bar-tray-button yt-uix-slider-prev" onclick="return false;"><img class="yt-uix-slider-prev-arrow" src="{{ pixel }}" alt="Previous"></button>
+            <button class="yt-uix-button playlist-bar-tray-button yt-uix-slider-next" onclick="return false;"><img class="yt-uix-slider-next-arrow" src="{{ pixel }}" alt="Next"></button>
+            <div class="yt-uix-slider-body">
+                <div id="playlist-bar-tray-content" class="yt-uix-slider-slide">
+                    <ol class="video-list"></ol>
+                    <ol id="playlist-bar-help"><li class="empty playlist-bar-help-message">Your queue is empty.</li></ol>
+                </div>
+                <div class="yt-uix-slider-shade-left"></div>
+                <div class="yt-uix-slider-shade-right"></div>
+            </div>
+        </div>
+        <div id="playlist-bar-save"></div>
+        <div id="playlist-bar-lists" class="dark-lolz"></div>
+        <div id="playlist-bar-loading"><img src="{{ pixel }}" alt=""><span id="playlist-bar-loading-message">Loading...</span><span id="playlist-bar-saving-message" class="hid">Saving...</span></div>
+        {# The script reads these templates from the HTML comments. #}
+        <div id="playlist-bar-template" style="display: none;" data-video-thumb-url="//i4.ytimg.com/vi/__video_encrypted_id__/default.jpg"><!--<li class="playlist-bar-item yt-uix-slider-slide-unit __classes__" data-video-id="__video_encrypted_id__"><a href="__video_url__" title="__video_title__"><span class="video-thumb ux-thumb-96"><span class="clip"><img src="__video_thumb_url__" alt="__video_title__"></span></span><span class="screen"></span><span class="count"><strong>__list_position__</strong></span><span class="play"><img src="{{ pixel }}"></span></a><span dir="ltr" class="title yt-uix-slider-title"><span>__video_title__<span class="uploader">by __video_display_name__</span></span></span></li>--></div>
+        <div id="playlist-bar-next-up-template" style="display: none;"><!--<div class="playlist-bar-next-thumb"><span class="video-thumb ux-thumb-64"><span class="clip"><img src="//i4.ytimg.com/vi/__video_encrypted_id__/default.jpg" alt="Thumbnail"></span></span></div>--></div>
+    </div>
+    <div id="playlist-bar-options-menu" class="hid active"><div id="playlist-bar-extras-menu"></div></div>
+</div>

@@ -1,0 +1,68 @@
+{% extends "2011/_root.html.j2" %}
+{# No 2011 capture of this page was available: it is rebuilt from the list and
+   sidebar styles the other 2011 pages use. #}
+
+{% block title %}{{ data.playlist.title }} - YouTube{% endblock %}
+
+{% block extra_css %}
+<style>
+    #playlist-header { padding: 5px 0 10px; margin-bottom: 5px; border-bottom: 1px solid #ccc; overflow: hidden; }
+    #playlist-header h1 { font-size: 24px; font-weight: normal; line-height: 1.2em; }
+    #playlist-header .playlist-actions { float: right; margin-top: 5px; }
+    #playlist-header p { color: #666; margin-top: 4px; }
+    .playlist-index { float: left; width: 34px; padding: 30px 6px 0 0; color: #666; text-align: right; font-weight: bold; }
+    .list-view .video-main-content { width: 440px; }
+    .playlist-info-block p, .playlist-info-block li { margin: 6px 0; line-height: 1.3em; }
+    .playlist-info-block .user-thumb-xlarge { float: left; margin: 0 10px 10px 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set playlist = data.playlist %}
+<div id="playlist-header">
+    <div class="playlist-actions"><a href="{{ playlist.play_all_url }}" class="yt-uix-button"><span class="yt-uix-button-content">Play all</span></a></div>
+    <h1 title="{{ playlist.title }}">{{ playlist.title }}</h1>
+    <p>{% if playlist.owner_name %}by <a href="{{ playlist.owner_url }}">{{ playlist.owner_name }}</a> | {% endif %}<strong>{{ format_number(playlist.video_count) }}</strong> videos{% if playlist.view_count_text %} | {{ playlist.view_count_text }}{% endif %}</p>
+</div>
+
+<div class="ytg-4col">
+    <div class="list-view">
+        {% for video in data.entries %}
+        <div class="video-cell"><div class="video-entry video-entry-dark-border">
+            <span class="playlist-index">{{ video.index }}</span>
+            <a href="{{ video.url }}" class="ux-thumb-wrap contains-addto">{{ m.thumb_contents(video, 128, video.video_id) }}</a>
+            <div class="video-main-content">
+                <div class="video-title" dir="ltr"><div class="video-long-title"><a href="{{ video.url }}" title="{{ video.title }}">{{ video.title }}</a></div></div>
+                <div class="video-facets">
+                    {% if video.channel_name %}<span class="video-username">by <a href="{{ video.channel_url }}">{{ video.channel_name }}</a></span>{% endif %}
+                    {% if video.viewcount_text %}<span class="video-view-count">{{ video.viewcount_text }}</span>{% endif %}
+                </div>
+            </div>
+            <div class="video-clear-list-left"></div>
+        </div></div>
+        {% else %}
+        <p>This playlist has no videos.</p>
+        {% endfor %}
+    </div>
+    {% if pager.total > 1 %}<div class="searchFooterBox">{{ m.create_pager(pager) }}</div>{% endif %}
+</div>
+
+<div class="ytg-2col ytg-last">
+    <div class="homepage-side-block playlist-info-block">
+        <div class="module-title">Playlist information</div>
+        {% if playlist.owner_thumbnail_url %}
+        <a href="{{ playlist.owner_url }}"><span class="user-thumb-xlarge"><img src="{{ playlist.owner_thumbnail_url }}" alt="{{ playlist.owner_name }}"></span></a>
+        {% endif %}
+        {% if playlist.owner_url %}
+        <ul>
+            <li><a href="{{ playlist.owner_url }}"><strong>{{ playlist.owner_name }}</strong></a></li>
+            <li><a href="{{ playlist.owner_url }}/videos?view=u">Uploads</a></li>
+            <li><a href="{{ playlist.owner_url }}/videos?view=pl">Playlists</a></li>
+        </ul>
+        <div class="clear"></div>
+        {{ m.subscribe_button() }}
+        {% endif %}
+        {% if playlist.description %}<p>{{ m.multiline(playlist.description) }}</p>{% endif %}
+    </div>
+</div>
+{% endblock %}

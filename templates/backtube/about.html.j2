@@ -1,0 +1,38 @@
+{% extends "backtube/_root.html.j2" %}
+
+{% block title %}About - Backtube{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bt-text { width: 640px; font-size: 13px; line-height: 1.5; }
+    .bt-text h2 { margin: 20px 0 5px; }
+    .bt-text p { margin: 10px 0; }
+    .bt-text ul { margin: 10px 0 10px 20px; }
+    .bt-text li { margin: 5px 0; list-style: disc; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="bt-text">
+    <h1>About BackTube</h1>
+    <p class="bt-muted">Version {{ version }}</p>
+
+    <p>BackTube is a self-hosted YouTube front end. It shows today's YouTube content on the YouTube website of the past, and a single server can offer several versions of the old site.</p>
+
+    <h2>What it does</h2>
+    <ul>
+        <li><strong>Classic layouts:</strong> browse, search and watch in the style of 2012 or mid-2011. <a href="/backtube">Choose your version</a>.</li>
+        <li><strong>Historical front page:</strong> the home page shows what was on youtube.com at this date and hour back then, thanks to the Wayback Machine.</li>
+        <li><strong>Video playback:</strong> videos are downloaded and cached on this server, then played in the HTML5 player.</li>
+        <li><strong>Old apps and devices:</strong> the GData v2 API that they relied on is available again.</li>
+    </ul>
+
+    <h2>Get involved</h2>
+    <p>The source code and setup instructions are on GitHub: <a href="https://github.com/RaduTek/BackTube">https://github.com/RaduTek/BackTube</a></p>
+    <p>Something not working? <a href="/backtube/reportbug">Report a bug</a>.</p>
+
+    <p class="bt-muted">BackTube is not affiliated with YouTube or Google.</p>
+</div>
+
+{% endblock %}
