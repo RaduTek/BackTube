@@ -8777,7 +8777,7 @@
         }
         return referrer;
     };
-    // backtube: every method the 2010 and 2011 Flash players offer to the page. 2010 lacks some.
+    // backtube: every method the 2009 to 2011 Flash players offer to the page. Older ones lack some.
     var backtube$legacyFlashApi = (
         "addCueRange addEventListener clearVideo cuePlaylist cueVideoByFlashvars cueVideoById " +
         "cueVideoByUrl destroy getAvailableQualityLevels getClickToPlayButton getCurrentTime " +
@@ -8791,7 +8791,7 @@
     var ytPlayerOnYouTubePlayerReady = function (playerId) {
         var playerRef = yt$player$playerReferences_[playerId];
         var player = goog$dom$getFirstElementChild(goog$dom$getElement(playerRef.target));
-        // backtube: the 2010 and 2011 Flash players have no getApiInterface().
+        // backtube: the 2009 to 2011 Flash players have no getApiInterface().
         var methods = player.getApiInterface ? player.getApiInterface() : backtube$legacyFlashApi;
         goog$array$forEach(methods, function (method) {
             if (player[method]) {

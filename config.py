@@ -15,7 +15,7 @@ class Config:
     mongo_uri: str = os.getenv('BACKTUBE_MONGO_URI', 'mongodb://localhost:27017')
     mongo_db: str = os.getenv('BACKTUBE_MONGO_DB', 'backtube')
     # Default video player: "html5", or "flash" for the layout's original SWF
-    # (needs Flash Player or Ruffle). "flash-2010" to "flash-2013" pick a specific
+    # (needs Flash Player or Ruffle). "flash-2009" to "flash-2013" pick a specific
     # version. Users can choose another player on the settings page, and
     # ``?player=`` overrides both per page view.
     player: str = os.getenv('BACKTUBE_PLAYER', 'html5')

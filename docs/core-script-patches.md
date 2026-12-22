@@ -22,7 +22,7 @@ grep -n 'backtube' static/site_assets/2012/js_src/www-core-vflWYkZkj.js
 
 ## Patches
 
-### Connect the 2010 and 2011 Flash players to the page
+### Connect the 2009, 2010 and 2011 Flash players to the page
 
 **Where:** `ytPlayerOnYouTubePlayerReady()`, and the new list `backtube$legacyFlashApi`
 above it.
@@ -34,10 +34,10 @@ have that method. With the older ones the call threw an error, so the page never
 received `SIZE_CLICKED`, or any other event, and could not control the player.
 
 **Change:** if the player has no `getApiInterface()`, use a fixed list of names. Names
-the player doesn't have are skipped, because the 2010 player lacks some of them.
+the player doesn't have are skipped, because the 2009 and 2010 players lack some of them.
 
 ```diff
-+    // backtube: every method the 2010 and 2011 Flash players offer to the page. 2010 lacks some.
++    // backtube: every method the 2009 to 2011 Flash players offer to the page. Older ones lack some.
 +    var backtube$legacyFlashApi = (
 +        "addCueRange addEventListener clearVideo cuePlaylist ... stopVideo unMute"
 +    ).split(" ");
@@ -47,7 +47,7 @@ the player doesn't have are skipped, because the 2010 player lacks some of them.
 -        var playerId = player.getApiInterface();
 -        goog$array$forEach(playerId, function (method) {
 -            playerRef.api[method] = goog$bind(player[method], player);
-+        // backtube: the 2010 and 2011 Flash players have no getApiInterface().
++        // backtube: the 2009 to 2011 Flash players have no getApiInterface().
 +        var methods = player.getApiInterface ? player.getApiInterface() : backtube$legacyFlashApi;
 +        goog$array$forEach(methods, function (method) {
 +            if (player[method]) {

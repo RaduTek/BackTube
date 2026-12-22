@@ -142,6 +142,7 @@ def test_wants_flash(configured, query, expected):
     ('?player=flash', None, '2012'),
     ('?player=flash', 'unknown', '2012'),
     ('?player=flash-2010', '2011', '2010'),
+    ('?player=flash-2009', '2011', '2009'),
     ('?player=flash-2013', None, '2013'),
     ('', '2011', '2011'),  # the fallback of the HTML5 player
 ])
@@ -212,6 +213,10 @@ def test_stream_args_use_the_servers_own_urls():
     # 2010 and 2011 split this at "," and "|"
     old_streams = [part.split('|') for part in args['fmt_stream_map'].split(',')]
     assert old_streams == [[stream['itag'], stream['url'], '', ''] for stream in streams]
+    # 2009 has its own lists, and takes a bitrate other than zero for "large"
+    assert args['fmt_map'] == '22/0/9/0/115,34/0/9/0/115'
+    streams_2009 = [part.split('|') for part in args['fmt_url_map'].split(',')]
+    assert streams_2009 == [[stream['itag'], stream['url']] for stream in streams]
 
 
 @pytest.mark.parametrize('layout', ['2011', '2012'])

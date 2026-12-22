@@ -1,7 +1,7 @@
 #!/bin/sh
 # Rebuild a patched Flash player from the original YouTube SWF.
 #
-#   FFDEC="java -jar /path/to/ffdec.jar" tools/flash_player/build.sh <2010|2011|2012|2013> [output.swf] [--trace-errors]
+#   FFDEC="java -jar /path/to/ffdec.jar" tools/flash_player/build.sh <2009|2010|2011|2012|2013> [output.swf] [--trace-errors]
 #
 # Needs Java, Python 3 and JPEXS Free Flash Decompiler (tested with 26.6.0):
 # https://github.com/jindrapetrik/jpexs-decompiler

@@ -234,7 +234,7 @@ def test_version_setting_is_saved():
 
 
 @pytest.mark.parametrize('data', [
-    {}, {'player': 'other', 'flash_version': 'default'}, {'player': 'flash', 'flash_version': '2009'}, {'layout': 'other'}])
+    {}, {'player': 'other', 'flash_version': 'default'}, {'player': 'flash', 'flash_version': '2008'}, {'layout': 'other'}])
 def test_invalid_settings_are_rejected(data):
     assert app.test_client().post('/backtube', data=data).status_code == 400
 

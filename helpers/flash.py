@@ -1,9 +1,10 @@
 """Settings for the original Flash watch-page players (``watch_as3``).
 
 The SWFs are YouTube's own, rebuilt by ``tools/flash_player`` to accept streams from
-the server that hosts them. This module speaks their dialect: ``fmt_list`` and the
-stream maps keyed by the itags of the time, and the ``get_video_info`` reply they ask
-for once their stream URLs count as expired. All versions take the same arguments.
+the server that hosts them. This module speaks their dialect: format and stream
+lists keyed by the itags of the time, and the ``get_video_info`` reply they ask for once
+their stream URLs count as expired. All versions get the same arguments, and ignore the
+lists that only another version knows.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from .flags import get_flag
 
 # Player version -> SWF. A layout uses the version of the same name, if there is one.
 SWF_URLS = {
+    '2009': '/site_assets/2009/watch_as3-vfl138567-backtube.swf',
     '2010': '/site_assets/2010/watch_as3-vfl5PVWS5-backtube.swf',
     '2011': '/site_assets/2011/watch_as3-vflYi8Mkr-backtube.swf',
     '2012': '/site_assets/2012/watch_as3-vfl9enKfv-backtube.swf',
@@ -94,6 +96,7 @@ def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
 
     base_url = request.url_root
     formats, streams, old_streams = [], [], []
+    formats_2009, streams_2009 = [], []
     for quality, (itag, size) in _FORMATS.items():
         if quality not in qualities:
             continue
@@ -101,6 +104,8 @@ def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
         url = f'{base_url}get_video?' + urlencode(
             {'v': video_id, 'q': quality, 'container': 'flv'})
         old_streams.append(f'{itag}|{url}||')
+        formats_2009.append(f'{itag}/0/{_MINIMUM_FLASH}')
+        streams_2009.append(f'{itag}|{url}')
         streams.append(urlencode({
             'url': url,
             'type': 'video/x-flv',
@@ -112,6 +117,10 @@ def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
         # "itag|URL|RTMP server|fallback host", the only list 2010 and 2011 know
         'fmt_stream_map': ','.join(old_streams),
         'url_encoded_fmt_stream_map': ','.join(streams),
+        # The only lists 2009 knows. The second field is a bitrate, not a size, and any
+        # but zero makes the player take 360p for "large".
+        'fmt_map': ','.join(formats_2009),
+        'fmt_url_map': ','.join(streams_2009),
         # The player only uses the streams while it holds a token younger than five hours.
         'token': '1',
         'timestamp': str(int(datetime.now().timestamp())),

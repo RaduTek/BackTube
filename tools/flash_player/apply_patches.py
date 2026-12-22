@@ -162,6 +162,21 @@ RESET_ONLY = (
 ''',
 )
 
+# 2009 and 2010: every stream restarts its clock at zero, not only MP4 ones.
+SEEK_FROM_START = (
+    '''         if(_loc3_.isMp4)
+         {
+            this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
+         }
+         else
+         {
+            this.videoPlayerValue.stream.seek(param1);
+         }
+''',
+    '''         this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
+''',
+)
+
 
 def also_own_origin(function: str, regexp: str) -> tuple[str, str]:
     """2013: one function per kind of URL, instead of isTrustedDomain()."""
@@ -177,6 +192,55 @@ def also_own_origin(function: str, regexp: str) -> tuple[str, str]:
 
 # version -> (original SWF, relative to static/site_assets, {class file: edits})
 VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
+    '2009': ('2009/watch_as3-vfl138567.swf', {
+        URL_VALIDATOR: trust_own_origin(
+            '''"google.org","corp.google.com"];
+         return isSubdomain(param1,_loc2_);''',
+            '''"google.org","corp.google.com"];
+         return isSubdomain(param1,_loc2_) || isOwnOrigin(param1);''',
+        ),
+        ENVIRONMENT: LEARN_OWN_ORIGIN,
+        # VideoStats sends through RequestLoader in this version.
+        REQUEST_LOADER: [IMPORT_URL_VALIDATOR, GUARD_LOAD],
+        HTTP_PLAYER: [
+            PAUSE_BEFORE_CLOSE,
+            NEW_STREAM,
+            # Don't report each play to /get_video. No argument turns this off.
+            (
+                '''         if(this.videoData.isPlaybackLoggable())
+         {
+            dispatchEvent(new LogEvent(LogEvent.PLAYBACK,LogEvent.PLAYBACK));
+         }
+''',
+                '',
+            ),
+            # As in 2010, only MP4 streams were expected to restart their clock at zero.
+            # Also don't add the start time to the time being sought, which includes it.
+            (
+                '''            _loc1_ = SeekingState(this.state).seekTime;
+         }
+         if(Boolean(this.videoData) && this.videoData.isMp4)
+''',
+                '''            _loc1_ = SeekingState(this.state).seekTime;
+         }
+         else if(this.videoData)
+''',
+            ),
+        ],
+        BASE_STATE: [SEEK_FROM_START],
+        SEEKING_STATE: [
+            NAN_DEFAULT,
+            # When a seek needs a new request, don't request the old URL again first.
+            # resetStream() can't be told not to here, but play() starts a new stream.
+            (
+                '''                  videoPlayer.resetStream();
+                  return this.play(videoPlayer.getVideoData());
+''',
+                '''                  return this.play(videoPlayer.getVideoData());
+''',
+            ),
+        ],
+    }),
     '2010': ('2010/watch_as3-vfl5PVWS5.swf', {
         URL_VALIDATOR: trust_own_origin(
             '''"video.google.com","corp.google.com"];
@@ -213,21 +277,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
 ''',
             ),
         ],
-        BASE_STATE: [
-            (
-                '''         if(_loc3_.isMp4)
-         {
-            this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
-         }
-         else
-         {
-            this.videoPlayerValue.stream.seek(param1);
-         }
-''',
-                '''         this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
-''',
-            ),
-        ],
+        BASE_STATE: [SEEK_FROM_START],
         SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
     }),
     '2011': ('2011/watch_as3-vflYi8Mkr.swf', {
@@ -319,7 +369,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
 }
 
 # Debug builds of 2011 and 2012 only: errors the player swallows (and would report to
-# YouTube). 2013 traces them already and 2010 has no such handler.
+# YouTube). 2013 traces them already, and 2009 and 2010 have no such handler.
 TRACE_ERRORS_IN = ('2011', '2012')
 TRACE_ERRORS = (
     ENVIRONMENT,

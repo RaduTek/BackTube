@@ -31,7 +31,7 @@
 - **Video playback**: videos are downloaded with yt-dlp, cached on disk and
   played in the HTML5 player.
 - **Original Flash player** (optional): the watch page can use YouTube's own
-  player SWF from 2010 to 2013 instead, in Flash Player or [Ruffle](https://ruffle.rs).
+  player SWF from 2009 to 2013 instead, in Flash Player or [Ruffle](https://ruffle.rs).
 - **Legacy GData v2 API**: Atom XML feeds under `/feeds/api/...` (videos,
   search, related, comments, standard feeds, playlists, channels and user
   uploads) for old apps and devices. A GData-style YouTube Music API lives under
@@ -151,7 +151,7 @@ or a Flash Player plugin. The Auto setting uses the server's default, which
 
 The "Flash player version" setting, also under "Advanced settings", picks another
 year's Flash player. Default uses the one that matches the layout. In the URL and in
-`BACKTUBE_PLAYER`, `flash-2010`, `flash-2011`, `flash-2012` and
+`BACKTUBE_PLAYER`, `flash-2009`, `flash-2010`, `flash-2011`, `flash-2012` and
 `flash-2013` pick a specific version of the Flash player.
 
 With the HTML5 player selected, browsers that can't play H.264 MP4 video, such as
