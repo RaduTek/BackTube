@@ -1,3 +1,4 @@
+import hashlib
 import re
 from datetime import datetime
 from typing import Literal, TypedDict
@@ -15,6 +16,7 @@ from .watch import _parse_channel_badges, _clean_tracked_url, _extract_tracked_u
 
 
 CHANNEL_ABOUT_PARAMS = 'EgVhYm91dPIGBgoCMgBKAA%3D%3D'
+CHANNEL_SEARCH_PARAMS = 'EgZzZWFyY2jyBgQKAloA'
 CHANNEL_VIDEOS_PAGE_SIZE = 30
 CHANNEL_PLAYLISTS_PAGE_SIZE = 10
 
@@ -1025,8 +1027,13 @@ def get_channel_videos_page(
     channel_id: str,
     sort: ChannelVideosSort = 'dd',
     page_number: int = 1,
+    ttl_minutes: int | None = None,
 ) -> ChannelVideosPage:
-    """Get a sorted channel video page from the MongoDB feed store."""
+    """Get a sorted channel video page from the MongoDB feed store.
+
+    The stored feed only grows, unless ``ttl_minutes`` says to start it over when
+    it is older than that.
+    """
 
     if sort not in VIDEO_SORTS:
         raise ValueError(f'Unsupported channel video sort: {sort}')
@@ -1039,7 +1046,7 @@ def get_channel_videos_page(
         page_number,
         CHANNEL_VIDEOS_PAGE_SIZE,
         _channel_videos_fetch_batch(channel_id, sort),
-        ttl_minutes=None,
+        ttl_minutes=ttl_minutes,
     )
     return ChannelVideosPage(
         channel_id=channel_id,
@@ -1048,6 +1055,66 @@ def get_channel_videos_page(
         continuation_token=result.continuation_token or '',
         entries=feed_resolve.resolve_feeditems(result.entries),
     )
+
+
+def _parse_channel_search(response: dict) -> tuple[list[FeedItem], str]:
+    """Videos and continuation token of a search inside a channel."""
+
+    sections: list[dict] = []
+    for tab in _get_browse_tabs(response):
+        sections.extend(
+            tab.get('expandableTabRenderer', {})
+            .get('content', {})
+            .get('sectionListRenderer', {})
+            .get('contents', [])
+        )
+    # Continuations return the same sections as appended items
+    sections = sections or _get_channel_video_items(response)
+
+    items = [
+        item
+        for section in sections
+        for item in section.get('itemSectionRenderer', {}).get('contents', [])
+    ]
+    return _parse_channel_video_items(items), _get_continuation_token(sections)
+
+
+def search_channel_videos(
+    channel_id: str,
+    query: str,
+    page_number: int = 1,
+) -> list[FeedItem]:
+    """Get a page of a channel's videos that match ``query``."""
+
+    query = query.strip()
+
+    def fetch(continuation_token):
+        response = (
+            client.browse(continuation=continuation_token)
+            if continuation_token
+            else client.call('browse', {
+                'browseId': channel_id,
+                'params': CHANNEL_SEARCH_PARAMS,
+                'query': query,
+            })
+        )
+        entries, token = _parse_channel_search(response)
+        video_store.merge_many(entries, source='search')
+        return feed_store.Batch(
+            entries=[{'id': entry['id'], 'type': 'video'} for entry in entries],
+            continuation_token=token or None,
+        )
+
+    query_hash = hashlib.md5(query.lower().encode('utf-8')).hexdigest()
+    result = feed_store.get_page(
+        f'{channel_id}:search:{query_hash}',
+        'channel_search',
+        page_number,
+        CHANNEL_VIDEOS_PAGE_SIZE,
+        fetch,
+        ttl_minutes=config.store_ttl_minutes,
+    )
+    return feed_resolve.resolve_feeditems(result.entries)
 
 
 def get_channel_playlists_innertube(

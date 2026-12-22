@@ -4,7 +4,7 @@ from typing import cast
 from flask import Blueprint, render_template, request
 from werkzeug.exceptions import NotFound
 
-from . import get_preferred_template
+from . import channel_navigator, get_preferred_template
 from helpers import flash, links, player
 from helpers.innertube import FeedCollection
 from helpers.innertube.channel import (
@@ -76,7 +76,7 @@ def _get_channel_data(channel_id: str | None = None, user_id: str | None = None)
             raise NotFound("Channel not found")
 
         data = get_channel_data(channel_id)
-        base_url = links.user_url(data['channel']['channel_handle'])
+        base_url = links.user_url(data['channel']['channel_handle']) or links.channel_url(channel_id)
         
         selected_menu_item = request.path.split('/')[-1] or 'featured'
         horiz_menu = channel_horizontal_menu_items(base_url, selected=selected_menu_item)
@@ -101,6 +101,9 @@ def _get_channel_data(channel_id: str | None = None, user_id: str | None = None)
 @bp.get('/user/<user_id>/featured')
 def channel_featured_page(channel_id: str | None = None, user_id: str | None = None):
     channel_id, data, common_context = _get_channel_data(channel_id=channel_id, user_id=user_id)
+
+    if channel_navigator.is_used():
+        return channel_navigator.channel_page(data, common_context)
 
     videos_feed = find_feed(data['feeds'], 'feed_type', 'videos')
 
@@ -144,6 +147,9 @@ def channel_feed_page(channel_id: str | None = None, user_id: str | None = None)
         minimum=1,
     ) - 1
 
+    if channel_navigator.is_used():
+        common_context.update(channel_navigator.header_context(data, common_context['base_url']))
+
     return render_template(
         get_preferred_template('channel/feed'),
         **common_context,
@@ -157,6 +163,9 @@ def channel_feed_page(channel_id: str | None = None, user_id: str | None = None)
 @bp.get('/user/<user_id>/videos')
 def channel_videos_page(channel_id: str | None = None, user_id: str | None = None):
     channel_id, data, common_context = _get_channel_data(channel_id=channel_id, user_id=user_id)
+
+    if channel_navigator.is_used():
+        return channel_navigator.channel_page(data, common_context, videos_page=True)
 
     page_number = parse_int(request.args.get('page'), 1, minimum=1)
 
@@ -241,3 +250,8 @@ def channel_videos_page(channel_id: str | None = None, user_id: str | None = Non
         video_sort_label=CHANNEL_VIDEO_SORT_LABELS[video_sort],
         pager=pager,
     )
+
+
+@bp.get('/profile_ajax')
+def profile_ajax():
+    return channel_navigator.profile_ajax()

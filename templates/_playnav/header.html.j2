@@ -1,0 +1,35 @@
+{# The navigator's top bar. `state` is undefined on pages without a navigator body. #}
+{% import '_playnav/_macros.html.j2' as p with context %}
+{% import layout ~ '/_macros.html.j2' as m with context %}
+{% set current = state or {} %}
+{% set current_tab = 'playlists' if current.tab == 'user' else current.tab %}
+{% macro view_url(view) %}{{ list_url(view=view, tab=current.tab, list=current.list, sort=current.sort, query=current.query) }}{% endmacro %}
+<div id="playnav-channel-header" class="inner-box-bg-color">
+    <div id="playnav-navbar-toggle">
+        <a class="view-button {{ 'view-button-selected' if current.view == 'grid' }}" id="gridview-icon" href="{{ view_url('grid') }}" title="Switch to Grid View" data-view="grid" onclick="return playnav.selectView(this, event);"><div class="contents">
+            <div class="a yt xl"></div><div class="a yt xc"></div><div class="a yt xr"></div>
+            <div class="a yc xl"></div><div class="a yc xc"></div><div class="a yc xr"></div>
+            <div class="a yb xl"></div><div class="a yb xc"></div><div class="a yb xr"></div>
+        </div></a>
+        <a class="view-button {{ 'view-button-selected' if current.view == 'play' }}" id="playview-icon" href="{{ view_url('play') }}" title="Switch to Player View" data-view="play" onclick="return playnav.selectView(this, event);"><div class="contents">
+            <div class="a box"></div><div class="a tri"></div><div class="a yt"></div><div class="a yc"></div><div class="a yb"></div>
+        </div></a>
+    </div>
+    <div id="playnav-title-bar">
+        <div id="playnav-channel-name" class="outer-box-bg-color">
+            <div class="channel-thumb-holder outer-box-color-as-border-color"><div class="user-thumb-semismall"><div><img src="{{ profile_image_url(channel.thumbnail_url) }}" alt=""></div></div></div>
+            <div class="channel-title-container">
+                <div class="channel-title outer-box-color" id="channel_title" dir="ltr">{{ channel.channel_name }}</div>
+                <div class="channel-title outer-box-color" id="channel_base_title" style="font-size:11px">{{ channel.channel_handle or channel.channel_name }}'s Channel</div>
+            </div>
+            <div id="subscribe-buttons">{{ m.subscribe_button('yt-uix-button-urgent') }}</div>
+        </div>
+        <div id="playnav-chevron">&nbsp;</div>
+    </div>
+    <div id="playnav-navbar"><table><tr>
+        {% for tab, label in [('all', 'All'), ('uploads', 'Uploads'), ('playlists', 'Playlists')] %}
+        <td>{{ p.list_link(label, tab, class='navbar-tab inner-box-link-color' ~ (' navbar-tab-selected' if tab == current_tab else ''), id='playnav-navbar-tab-' ~ tab) }}</td>
+        {% endfor %}
+    </tr></table></div>
+    <div class="cb"></div>
+</div>

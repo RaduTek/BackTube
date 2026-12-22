@@ -1,0 +1,10 @@
+{# Starts the navigator. Comes after the core script, which has the player. #}
+{% include "_player_fix.html.j2" %}
+<script src="/site_assets/backtube/playnav.js"></script>
+<script>
+playnav.init({
+    ajaxUrl: {{ ajax_url | tojson }},
+    state: {{ state | tojson }},
+    videoId: {{ (featured_video.id if featured_video else '') | tojson }}
+});
+</script>

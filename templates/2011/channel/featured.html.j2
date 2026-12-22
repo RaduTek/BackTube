@@ -1,6 +1,6 @@
 {% extends "2011/channel/_root.html.j2" %}
 
-{% block player_css %}{% if featured_video and featured_player %}{{ m.player_css(featured_player) }}{% endif %}{% endblock %}
+{% block player_css %}{{ m.player_css(player_css_url) }}{% endblock %}
 {% block navigator_class %}{% endblock %}
 
 {% macro profile_row(label, value) %}
@@ -13,50 +13,7 @@
 {% endif %}
 {% endmacro %}
 
-{% block channel_body %}
-{% set videos = (videos_feed or {}).get('items', []) | selectattr('type', 'equalto', 'video') | list %}
-<div id="playnav-playview" class="playnav-show">
-    <div id="playnav-left-panel">
-        <div class="playnav-player-container"><div id="watch-player"></div></div>
-        <div id="playnav-video-details">
-            <div class="playnav-video-panel inner-box-colors border-box-sizing"><div id="playnav-video-panel-inner" class="playnav-video-panel-inner border-box-sizing">
-                {% if featured_video %}
-                <h3 class="playnav-item-title"><a href="{{ featured_video.url }}" dir="ltr">{{ featured_video.title }}</a></h3>
-                <div class="metadata">From: <a href="{{ base_url }}">{{ channel.channel_name }}</a>{% if m.view_count(featured_video) %} | {{ m.view_count(featured_video) }}{% endif %}{% if m.published(featured_video) %} | {{ m.published(featured_video) }}{% endif %}</div>
-                <p class="channel-description" dir="ltr" style="margin: 8px 0;">{{ m.multiline(featured_video.description) }}</p>
-                <a href="{{ featured_video.url }}">View comments, related videos, and more</a>
-                {% endif %}
-            </div></div>
-        </div>
-    </div>
-    <div id="playnav-play-panel"><div id="playnav-play-content"><div class="playnav-playlist-holder">
-        <div class="scrollbox-wrapper inner-box-colors"><div class="scrollbox-content playnav-playlist-non-all">
-            <div class="scrollbox-header">
-                <div class="playnav-playlist-header"><div class="sorters">
-                    <strong>Uploads ({{ channel.video_count.split(' ')[0] }})</strong> | <a href="{{ base_url }}/videos?sort=p&amp;view=u">Most Viewed</a>
-                </div></div>
-                <div class="scrollbox-separator"><div class="outer-box-bg-as-border"></div></div>
-            </div>
-            <div class="scrollbox-body"><div class="outer-scrollbox"><div id="playnav-play-uploads-items" class="inner-scrollbox">
-                {% for video in videos %}
-                <div class="playnav-item playnav-video {{ 'playnav-item-playing' if featured_video and featured_video.id == video.id }}">
-                    <div class="content">
-                        <div class="playnav-video-thumb"><a href="{{ video.url }}" class="ux-thumb-wrap contains-addto">{{ m.thumb_contents(video, 96) }}</a></div>
-                        <div class="playnav-video-info">
-                            <a href="{{ video.url }}" class="playnav-item-title ellipsis" title="{{ video.title }}"><span dir="ltr">{{ video.title }}</span></a>
-                            <div class="metadata">{{ m.view_count(video) }}{% if m.published(video) %} - {{ m.published(video) }}{% endif %}</div>
-                        </div>
-                    </div>
-                </div>
-                {% else %}
-                <p>This channel has no videos.</p>
-                {% endfor %}
-                <div class="alignC" style="padding: 8px;"><a href="{{ base_url }}/videos">See all</a></div>
-            </div></div></div>
-        </div></div>
-    </div></div></div>
-</div>
-{% endblock %}
+{% block navigator_body %}{% include '_playnav/body.html.j2' %}{% endblock %}
 
 {% block below_navigator %}
 <div id="main-channel-content" class="outer-box" style="z-index: 0">
@@ -66,7 +23,7 @@
             <div style="float:left;width:170px">
                 <div class="box-title title-text-color" style="float:none;padding-left:4px;margin-top:-2px;width:170px;overflow:hidden;font-size:111%" title="{{ channel.channel_name }}">{{ channel.channel_name }}</div>
                 {{ m.subscribe_button('yt-uix-button-urgent') }}
-                <div style="padding:4px"><a href="{{ base_url }}/videos">Uploads</a> | <a href="{{ base_url }}/videos?view=pl">Playlists</a></div>
+                <div style="padding:4px"><a href="{{ list_url(tab='uploads') }}">Uploads</a> | <a href="{{ list_url(tab='playlists') }}">Playlists</a></div>
             </div>
             <div class="cb"></div>
         </div>
@@ -107,6 +64,4 @@
 </div>
 {% endblock %}
 
-{% block body_js %}
-{% if featured_video and featured_player %}{{ m.player_js(featured_player) }}{% endif %}
-{% endblock %}
+{% block body_js %}{% include '_playnav/script.html.j2' %}{% endblock %}

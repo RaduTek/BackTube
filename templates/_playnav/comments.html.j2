@@ -1,0 +1,6 @@
+{# The Comments panel under the player. #}
+{% import layout ~ '/_macros.html.j2' as m with context %}
+<ul class="comment-list">
+{% for comment in comments %}{{ m.comment(comment, loop.last) }}{% else %}<li>This video has no comments.</li>{% endfor %}
+</ul>
+{% if comments %}<a href="/all_comments?v={{ video_id }}">View all comments</a>{% endif %}

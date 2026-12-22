@@ -1,0 +1,53 @@
+{# A tab's (or playlist's) box, for either view: the contents of a .playnav-playlist-holder. #}
+{% import '_playnav/_macros.html.j2' as p with context %}
+{% macro all_section(title, tab, entries, empty) %}
+<div class="playnav-all-section{{ ' playnav-grid-column-all' if state.view == 'grid' }}">
+    <div class="playnav-playlist-header">{{ p.list_link(title, tab, class='title title-text-color') }}</div>
+    {{ entries or ('<p class="playnav-empty">' ~ empty ~ '</p>') | safe }}
+    {% if entries %}<div class="playnav-play-column-all"><div class="playnav-more">{{ p.list_link('more', tab, class='channel-cmd') }}</div></div>{% endif %}
+    <div class="spacer">&nbsp;</div>
+    {% if state.view == 'play' %}{{ p.separator() }}{% endif %}
+</div>
+{% endmacro %}
+<div class="scrollbox-wrapper inner-box-colors">
+{% if state.tab == 'all' %}
+    <div class="scrollbox-content playnav-playlist-all"><div class="scrollbox-body"><div class="outer-scrollbox"><div class="inner-scrollbox"><div id="playnav-{{ state.view }}-all">
+        {% set count = (channel.video_count or '').split(' ')[0] %}
+        {% set videos %}{% for video in items.videos %}{{ p.video_item(video, 96) }}{% endfor %}{% endset %}
+        {% set playlists %}{% for playlist in items.playlists %}{{ p.playlist_item(playlist, 96) }}{% endfor %}{% endset %}
+        {{ all_section('Uploads' ~ (' (' ~ count ~ ')' if count else ''), 'uploads', videos if items.videos, 'This channel has no videos.') }}
+        {% if items.playlists %}{{ all_section('Playlists', 'playlists', playlists, '') }}{% endif %}
+        <div class="cb"></div>
+    </div></div></div></div></div>
+{% else %}
+    <div class="scrollbox-content playnav-playlist-non-all">
+        <div class="scrollbox-header">
+            <div class="playnav-playlist-header">
+                {% if state.tab == 'user' %}
+                {{ p.list_link('« Back to Playlists', 'playlists', class='back-link channel-cmd') }}
+                <div class="cb"></div>
+                <div class="title title-text-color" dir="ltr"><a class="title-text-color" href="/playlist?list={{ state.list | urlencode }}">{{ items.title }}</a></div>
+                {% if items.description %}<div class="description" dir="ltr">{{ items.description | truncate(200) }}</div>{% endif %}
+                {% elif state.tab == 'uploads' %}
+                <form class="search-box" action="{{ base_url }}" method="get" onsubmit="return playnav.search(this);">
+                    <input type="hidden" name="view" value="{{ state.view }}"><input type="hidden" name="tab" value="uploads">
+                    <input type="text" name="query" class="box-outline-color search-term" value="{{ state.query }}" title="Search this channel">&nbsp;
+                    <button type="submit" class="yt-uix-button"><span class="yt-uix-button-content">Search</span></button>
+                </form>
+                <div class="sorters">
+                    {% if state.query %}{{ p.list_link('« Back to all uploads', 'uploads', class='channel-cmd') }}
+                    {% else %}{{ p.sort_link('Date Added', 'dd', opens='da') }} | {{ p.sort_link('Most Viewed', 'p') }}{% endif %}
+                </div>
+                {% else %}
+                <div class="sorters">{{ p.sort_link('Playlist Name', 'pn') }} | {{ p.sort_link('Last Video Added', 'lad') }}</div>
+                {% endif %}
+                <div class="cb"></div>
+            </div>
+            {{ p.separator() }}
+        </div>
+        <div class="scrollbox-body"><div class="outer-scrollbox"><div class="inner-scrollbox">
+            <div class="scrollbox-page">{% include '_playnav/page.html.j2' %}</div>
+        </div></div></div>
+    </div>
+{% endif %}
+</div>

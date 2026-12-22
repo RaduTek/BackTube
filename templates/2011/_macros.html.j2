@@ -105,8 +105,8 @@
 {# The player adds its stylesheet to the end of the page, where its 2012 button
    styles would replace the 2011 ones, unless it finds it loaded already: link it
    before the 2011 stylesheets. #}
-{% macro player_css(player) %}
-<link rel="stylesheet" href="{{ player.player_config.assets.css }}">
+{% macro player_css(url) %}
+<link rel="stylesheet" href="{{ url }}">
 <style>
     /* The player's stylesheet sets these on every button; the 2011 one does not. */
     .yt-uix-button { font-size: 12px; font-weight: normal; }

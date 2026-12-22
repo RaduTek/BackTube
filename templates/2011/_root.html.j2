@@ -25,7 +25,7 @@
             <a id="logo-container" href="/" title="YouTube home"><img id="logo" src="{{ pixel }}" alt="YouTube home"></a>
             <div id="masthead-utility">
                 <a href="/videos?feature=mh">Browse</a><a href="/movies?feature=mh">Movies</a><a href="/my_videos_upload" class="split">Upload</a>
-                <a class="start" href="#">Create Account</a><a class="end" href="#">Sign In</a>
+                <a class="start" href="#" onclick="return false;">Create Account</a><a class="end" href="#" onclick="return false;">Sign In</a>
             </div>
             <form id="masthead-search" class="search-form" action="/results" onsubmit="if (document.getElementById('masthead-search-term').value == '') return false;">
                 <button class="search-button yt-uix-button" type="submit" id="search-btn" dir="ltr" tabindex="2" role="button"><span class="yt-uix-button-content">Search</span></button><div id="search-input-container"><input id="masthead-search-term" class="search-term" name="search_query" value="{{ search_query }}" type="text" tabindex="1" title="Search" autocomplete="off"></div>

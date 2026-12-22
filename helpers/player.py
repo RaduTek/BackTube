@@ -51,6 +51,14 @@ AUDIO_QUALITY_FORMAT_MAP: dict[str, str] = {
 AUDIO_QUALITY_ORDER = list(AUDIO_QUALITY_FORMAT_MAP)
 
 
+# The 2012 HTML5 player
+PLAYER_ASSETS = {
+    'html': '/html5_player_template',
+    'css': 'https://s.ytimg.com/yt/cssbin/www-player-vfl0xKiwZ.css',
+    'js': 'https://s.ytimg.com/yt/jsbin/html5player-vflJXrXGC.js',
+}
+
+
 class StreamFormat(TypedDict):
     url: str
     type: str
@@ -485,11 +493,7 @@ def get_player_data(
     related_video_map = build_related_video_map(related_videos or [])
 
     player_config_final = {
-        'assets': {
-            'html': '/html5_player_template',
-            'css': 'https://s.ytimg.com/yt/cssbin/www-player-vfl0xKiwZ.css',
-            'js': 'https://s.ytimg.com/yt/jsbin/html5player-vflJXrXGC.js',
-        },
+        'assets': dict(PLAYER_ASSETS),
         'url': 'https://s.ytimg.com/yt/swfbin/watch_as3-vflqsO0OE.swf',
         'url_v8': 'https://s.ytimg.com/yt/swfbin/cps-vflMfscHD.swf',
         'url_v9as2': 'https://s.ytimg.com/yt/swfbin/cps-vflMfscHD.swf',

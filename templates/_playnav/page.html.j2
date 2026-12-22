@@ -1,0 +1,13 @@
+{# One page of a list, ending in a link that playnav.js replaces with the next page. #}
+{% import '_playnav/_macros.html.j2' as p with context %}
+{% set thumb_size = 128 if state.view == 'grid' else 96 %}
+{% for video in items.videos %}{{ p.video_item(video, thumb_size, show_channel=state.tab == 'user') }}{% endfor %}
+{% for playlist in items.playlists %}{{ p.playlist_item(playlist, thumb_size) }}{% endfor %}
+{% if not items.videos and not items.playlists and state.page == 1 %}
+<p class="playnav-empty">{% if state.query %}No videos found.{% elif state.tab == 'playlists' %}This channel has no playlists.{% elif state.tab == 'user' %}This playlist has no videos.{% else %}This channel has no videos.{% endif %}</p>
+{% endif %}
+<div class="cb"></div>
+{% if items.has_more %}
+{% set next_page = state.page + 1 %}
+<div class="playnav-load-more"><a class="yt-uix-button" href="{{ list_url(tab=state.tab, list=state.list, sort=state.sort, query=state.query, page=next_page) }}" data-page="{{ next_page }}" onclick="return playnav.loadMore(this, event);"><span class="yt-uix-button-content">Load more</span></a></div>
+{% endif %}

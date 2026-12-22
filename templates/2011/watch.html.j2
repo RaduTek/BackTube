@@ -4,7 +4,7 @@
 {% block page_class %}watch{% endblock %}
 {% block content_id %}content{% endblock %}
 
-{% block player_css %}{{ m.player_css(player) }}{% endblock %}
+{% block player_css %}{{ m.player_css(player.player_config.assets.css) }}{% endblock %}
 
 {% block extra_css %}
 <style>

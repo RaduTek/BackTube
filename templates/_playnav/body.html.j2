@@ -1,0 +1,48 @@
+{# The navigator's contents: player, panels under it, and the lists of both views. #}
+{% import '_playnav/_macros.html.j2' as p with context %}
+{% set panels = [('info', 'Info'), ('comments', 'Comments'), ('favorite', 'Favorite'), ('share', 'Share'), ('playlists', 'Playlists'), ('flag', 'Flag')] %}
+{% macro holder() %}<div class="playnav-playlist-holder" id="playnav-initial-list">{% include '_playnav/list.html.j2' %}</div>{% endmacro %}
+<div id="playnav-body">
+    <div id="playnav-player" class="playnav-player-container{{ ' playnav-player-away' if state.view != 'play' }}"><div id="watch-player"></div></div>
+    <div id="playnav-playview" class="{{ 'playnav-show' if state.view == 'play' else 'playnav-hide' }}">
+        <div id="playnav-player-restricted" class="inner-box-colors" style="display: none"><h3 id="playnav-restricted-title"></h3></div>
+        <div id="playnav-left-panel">
+            <div class="playnav-player-container"></div>
+            <div id="playnav-video-details"><div id="playnav-bottom-links">
+                <div id="playnav-bottom-links-clip" class="playnav-bottom-links-clip"><table><tr>
+                    {% for name, label in panels %}
+                    <td id="playnav-panel-tab-{{ name }}" class="{{ 'panel-tab-selected' if loop.first }}"><table class="panel-tabs">
+                        <tr><td class="panel-tab-title-cell">
+                            <div class="playnav-panel-tab-icon" id="panel-icon-{{ name }}"></div>
+                            <div class="playnav-bottom-link" id="{{ name }}-bottom-link"><a href="{{ featured_video.url if featured_video else '#' }}" data-panel="{{ name }}" onclick="return playnav.selectPanel(this);">{{ label }}</a></div>
+                            <div class="spacer">&nbsp;</div>
+                        </td></tr>
+                        <tr><td class="panel-tab-indicator-cell inner-box-opacity"><div class="panel-tab-indicator-arrow"></div></td></tr>
+                    </table></td>
+                    {% endfor %}
+                </tr></table></div>
+                <div class="cb"></div>
+                <div class="playnav-video-panel inner-box-colors border-box-sizing"><div id="playnav-video-panel-inner" class="playnav-video-panel-inner border-box-sizing">
+                    <div id="playnav-panel-info">
+                        {% if featured_video %}
+                        {% set video = {'channel_name': channel.channel_name, 'channel_url': base_url} %}
+                        {% for key, value in featured_video.items() if value %}{% set _ = video.update({key: value}) %}{% endfor %}
+                        {% include '_playnav/info.html.j2' %}
+                        {% endif %}
+                    </div>
+                    <div id="playnav-panel-comments" class="hid"></div>
+                    <div id="playnav-panel-share" class="hid"><label for="playnav-share-link">Link to this video:</label><br><input type="text" id="playnav-share-link" readonly onclick="this.select();"></div>
+                    {% for name in ['favorite', 'playlists', 'flag'] %}
+                    <div id="playnav-panel-{{ name }}" class="hid"><strong><a href="#" onclick="return false;">Sign In</a> or <a href="#" onclick="return false;">Sign Up</a> now!</strong></div>
+                    {% endfor %}
+                </div></div>
+            </div></div>
+        </div>
+        <div id="playnav-play-panel"><div id="playnav-play-content">{% if state.view == 'play' %}{{ holder() }}{% endif %}</div></div>
+        {{ p.loading('play') }}
+    </div>
+    <div id="playnav-gridview" class="{{ 'playnav-show' if state.view == 'grid' else 'playnav-hide' }}">
+        <div id="playnav-grid-panel"><div id="playnav-grid-content">{% if state.view == 'grid' %}{{ holder() }}{% endif %}</div></div>
+        {{ p.loading('grid') }}
+    </div>
+</div>

@@ -1,0 +1,59 @@
+{# Pieces of the navigator. The including template imports this with its context, which
+   needs `layout`, whose own macros draw the thumbnails and buttons. #}
+{% import layout ~ '/_macros.html.j2' as m with context %}
+
+{# A link to another list. playnav.js reads the attributes, everything else follows the URL. #}
+{% macro list_link(text, tab, list='', sort='', query='', class='', id='') -%}
+<a {% if id %}id="{{ id }}" {% endif %}class="{{ class }}" href="{{ list_url(tab=tab, list=list, sort=sort, query=query) }}" data-tab="{{ tab }}" data-list="{{ list }}" data-sort="{{ sort }}" data-query="{{ query }}" onclick="return playnav.openList(this, event);">{{ text }}</a>
+{%- endmacro %}
+
+{% macro sort_link(text, sort, opens=none) -%}
+{%- set selected = state.sort == sort or (opens and state.sort == opens) -%}
+{%- set arrow -%}
+<img class="sort-arrow" src="{{ m.pixel }}" alt="">
+{%- endset -%}
+{# Clicking the current sort reverses it, if it has a reverse. #}
+{{ list_link(text ~ ' ' ~ arrow, state.tab, sort=opens if opens and state.sort == sort else sort, class=('sort-asc' if opens and state.sort == opens else 'sort-desc') if selected else 'sort-') }}
+{%- endmacro %}
+
+{% macro separator() -%}
+<div class="scrollbox-separator"><div class="outer-box-bg-as-border"></div></div>
+{%- endmacro %}
+
+{% macro loading(view) -%}
+<div id="playnav-{{ view }}-loading" class="loading">
+    <div class="cover outer-box-bg-color"></div>
+    <div class="image-holder"><div class="image-holder-middle"><div class="image-holder-inner"><img src="//s.ytimg.com/yt/img/icn_loading_animated-vflff1Mjj.gif" alt="Loading..."></div></div></div>
+</div>
+{%- endmacro %}
+
+{% macro video_item(video, thumb_size, show_channel=false) %}
+<div class="playnav-item playnav-video" data-video-id="{{ video.id }}">
+    <div class="selector"></div>
+    <div class="content">
+        <div class="playnav-video-thumb"><a href="{{ video.url }}" class="ux-thumb-wrap contains-addto" data-video-id="{{ video.id }}" onclick="return playnav.playVideo(this, event);">{{ m.thumb_contents(video, thumb_size) }}</a></div>
+        <div class="playnav-video-info">
+            <a href="{{ video.url }}" class="playnav-item-title ellipsis" title="{{ video.title }}" data-video-id="{{ video.id }}" onclick="return playnav.playVideo(this, event);"><span dir="ltr">{{ video.title }}</span></a>
+            <div class="metadata">
+                {%- set views = m.view_count(video) %}
+                {%- set published = m.published(video) %}
+                {%- if show_channel and video.channel_name %}<span class="playnav-video-username" dir="ltr"><a href="{{ video.channel_url }}">{{ video.channel_name }}</a></span>{% if views %} - {% endif %}{% endif -%}
+                <span dir="ltr">{{ views }}{% if views and published and not show_channel %} - {% endif %}{% if not show_channel %}{{ published }}{% endif %}</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro playlist_item(playlist, thumb_size) %}
+<div class="playnav-item playnav-playlist">
+    <div class="content">
+        <div class="playnav-video-thumb"><a href="{{ list_url(tab='user', list=playlist.id) }}" class="ux-thumb-wrap" data-tab="user" data-list="{{ playlist.id }}" onclick="return playnav.openList(this, event);">{{ m.video_thumb('', thumb_size, (playlist.thumbnail_urls or [''])[0], playlist.title) }}</a></div>
+        <div class="playnav-playlist-info">
+            {{ list_link(playlist.title, 'user', list=playlist.id, class='playnav-item-title ellipsis') }}
+            {% if playlist.video_count %}<div class="metadata">{{ playlist.video_count }}</div>{% endif %}
+            {% if playlist.play_all_url %}<div class="playnav-playlist-play-all"><a href="{{ playlist.play_all_url }}"><span class="play-all-icon"></span>Play All</a></div>{% endif %}
+        </div>
+    </div>
+</div>
+{% endmacro %}
