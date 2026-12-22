@@ -1,12 +1,13 @@
 import os
 from datetime import datetime
 from pathlib import Path
-from flask import request, redirect
+from flask import Response, request, redirect
 from typing import TypedDict
 from urllib.parse import urlencode, quote
 from yt_dlp import YoutubeDL
 
 from config import config
+from . import flash, flv
 from .innertube import FeedItem
 from .innertube.watch import WatchPageData
 from .store import media as media_store
@@ -274,6 +275,27 @@ def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
     ]
 
 
+def _video_response(video_id: str, file_name: str):
+    """Send the client to a downloaded video, as FLV with ``container=flv``.
+
+    ``begin=<ms>`` (the Flash player seeking ahead) streams the FLV from there.
+    """
+
+    if request.args.get('container') != 'flv':
+        return redirect(f"/{_media_rel_path(video_id, file_name)}", code=302)
+
+    try:
+        flv_file = flv.ensure(Path(_media_abs_path(video_id, file_name)))
+        begin = request.args.get('begin', 0, type=int)
+        if begin <= 0:
+            return redirect(f"/{_media_rel_path(video_id, flv_file.name)}", code=302)
+        length, chunks = flv.open_at(flv_file, begin)
+    except (flv.FlvError, OSError):
+        logger.exception(f"Could not serve {video_id} ({file_name}) as FLV")
+        return "Could not convert the video to FLV", 500
+    return Response(chunks, mimetype=flv.MIMETYPE, headers={'Content-Length': str(length)})
+
+
 def get_video():
     video_id = request.args.get('v')
     quality = request.args.get('q', 'medium').strip()
@@ -309,8 +331,7 @@ def get_video():
                 logger.info(
                     f"Video {video_id} in quality {quality} available in cache ({file_name})"
                 )
-            file = _media_rel_path(video_id, file_name)
-            return redirect(f"/{file}", code=302)
+            return _video_response(video_id, file_name)
 
         if formats is None:
             formats = get_media_formats(video_id)
@@ -358,8 +379,7 @@ def get_video():
         logger.info(
             f"Downloaded video {video_id} in quality {candidate} ({out_file_name})"
         )
-        file = _media_rel_path(video_id, out_file_name)
-        return redirect(f"/{file}", code=302)
+        return _video_response(video_id, out_file_name)
 
     logger.warning(f"Missing formats for quality {quality}: {last_missing}")
     return f"Missing formats for quality {quality}: {last_missing}", 400
@@ -421,6 +441,7 @@ def get_player_data(
         config_vars: dict | None = None,
         player_config: dict | None = None,
         player_args: dict | None = None,
+        use_flash: bool = False,
     ) -> dict:
     
     config_vars_final = {
@@ -510,6 +531,24 @@ def get_player_data(
     }
     if related_video_map:
         player_config_final['args']['rvs'] = related_video_map
+
+    if use_flash:
+        player_config_final.update({
+            'url': flash.SWF_URL,
+            'url_v8': '',
+            'url_v9as2': '',
+            'min_version': '9.0.115',
+            'html5': False,
+            'disable': {'html5': True, 'flash': False},
+        })
+        for name in flash.MODULE_ARGS:
+            player_config_final['args'].pop(name, None)
+        player_config_final['args'].update(flash.player_args(
+            video_id,
+            available_qualities_from_formats(get_media_formats(video_id)),
+            title=watch_data.get('video', {}).get('title', ''),
+            author=watch_data.get('video', {}).get('channel_name', ''),
+        ))
 
     player_config_final.update(player_config or {})
     if player_args:

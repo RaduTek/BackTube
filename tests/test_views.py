@@ -39,6 +39,7 @@ def test_starts_at_zero(header, counted):
 @pytest.mark.parametrize('method, path, header, expected', [
     ('GET', 'abc123/video_medium.mp4', None, 'abc123'),
     ('GET', 'abc123/audio_high.m4a', 'bytes=0-', 'abc123'),
+    ('GET', 'abc123/video_medium.flv', None, 'abc123'),
     ('GET', 'abc123/video_medium.mp4', 'bytes=1000-', None),
     ('HEAD', 'abc123/video_medium.mp4', None, None),
     ('GET', 'abc123/info.json', None, None),

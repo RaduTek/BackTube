@@ -1,0 +1,107 @@
+"""Settings for the original 2012 Flash watch-page player (``watch_as3``).
+
+The SWF is YouTube's own, rebuilt by ``tools/flash_player`` to accept streams from
+the server that hosts it. This module speaks its 2012 dialect: ``fmt_list`` and
+``url_encoded_fmt_stream_map`` keyed by the itags of the time, and the
+``get_video_info`` reply it asks for once its stream URLs count as expired.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from urllib.parse import quote, urlencode
+
+from flask import request
+
+from config import config
+
+SWF_URL = '/site_assets/2012/watch_as3-vfl9enKfv-backtube.swf'
+
+# Quality tag -> (itag, frame size) the player knows it by, best first. Every
+# stream is really FLV; for 720p and 1080p the player only knows MP4 itags, but it
+# plays whatever container the URL returns.
+_FORMATS = {
+    'hd1080': ('37', '1920x1080'),
+    'hd720': ('22', '1280x720'),
+    'large': ('35', '854x480'),
+    'medium': ('34', '640x360'),
+    'small': ('5', '426x240'),
+}
+# "itag/size/minimum Flash version": H.264 needs Flash Player 9.0.115
+_MINIMUM_FLASH = '9/0/115'
+
+# YouTube's own experiment id for turning "tag streaming" off. That mode splits an
+# MP4 into byte ranges and feeds it to NetStream.appendBytes, which Ruffle lacks.
+_NO_TAG_STREAMING = '904448'
+
+PLAYERS = ('html5', 'flash')
+
+
+def wants_flash() -> bool:
+    """Whether to serve the Flash player: ``?player=``, else the configured default."""
+
+    choice = request.args.get('player', '').strip().lower()
+    if choice not in PLAYERS:
+        choice = config.player.strip().lower()
+    return choice == 'flash'
+
+
+def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
+    """The player arguments that list a video's streams."""
+
+    base_url = request.url_root
+    formats, streams = [], []
+    for quality, (itag, size) in _FORMATS.items():
+        if quality not in qualities:
+            continue
+        formats.append(f'{itag}/{size}/{_MINIMUM_FLASH}')
+        streams.append(urlencode({
+            'url': f'{base_url}get_video?' + urlencode(
+                {'v': video_id, 'q': quality, 'container': 'flv'}),
+            'type': 'video/x-flv',
+            'quality': quality,
+            'itag': itag,
+        }, quote_via=quote))
+    return {
+        'fmt_list': ','.join(formats),
+        'url_encoded_fmt_stream_map': ','.join(streams),
+        # The player only uses the streams while it holds a token younger than five hours.
+        'token': '1',
+        'timestamp': str(int(datetime.now().timestamp())),
+    }
+
+
+def player_args(video_id: str, qualities: list[str], title: str = '', author: str = '') -> dict:
+    """Arguments that differ from, or add to, the HTML5 player's."""
+
+    return {
+        **stream_args(video_id, qualities),
+        'title': title,
+        'author': author,
+        'fexp': _NO_TAG_STREAMING,
+        # Where the player looks for get_video_info, watch pages, channels, ...
+        'BASE_YT_URL': request.url_root,
+        'ssl': '1' if request.is_secure else '0',
+    }
+
+
+# Add-on SWFs that are no longer online; the player would only fail to load them.
+MODULE_ARGS = ('cc_module', 'cc3_module', 'endscreen_module')
+
+
+def video_info(video_id: str, qualities: list[str], title: str, author: str, length_seconds: int) -> str:
+    """Body of a successful ``/get_video_info`` reply."""
+
+    return urlencode({
+        'status': 'ok',
+        'video_id': video_id,
+        'title': title,
+        'author': author,
+        'length_seconds': length_seconds,
+        'no_get_video_log': '1',
+        **stream_args(video_id, qualities),
+    })
+
+
+def video_info_error(reason: str) -> str:
+    return urlencode({'status': 'fail', 'errorcode': 100, 'reason': reason})

@@ -14,6 +14,8 @@ BackTube is a self-hosted YouTube front end that serves today's YouTube content 
   2012. When no capture is usable, it samples videos from a fallback playlist.
 - **Video playback**: videos are downloaded with yt-dlp, cached on disk and
   played in the HTML5 player.
+- **Original Flash player** (optional): the watch page can use YouTube's own 2012
+  player SWF instead, in Flash Player or [Ruffle](https://ruffle.rs).
 - **Legacy GData v2 API**: Atom XML feeds under `/feeds/api/...` (videos,
   search, related, comments, standard feeds, playlists, channels and user
   uploads) for old apps and devices. A GData-style YouTube Music API lives under
@@ -48,7 +50,7 @@ You need:
 - [Deno](https://deno.com), which yt-dlp uses to solve YouTube's JavaScript
   challenges
 - [ffmpeg](https://ffmpeg.org), which yt-dlp uses to merge separate video and
-  audio streams
+  audio streams, and BackTube uses to make FLV copies for the Flash player
 
 If you don't have MongoDB installed, you can start it in a container:
 
@@ -89,6 +91,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_MONGO_URI` | `mongodb://localhost:27017` | MongoDB connection string |
 | `BACKTUBE_MONGO_DB` | `backtube` | MongoDB database name |
 | `BACKTUBE_CACHE_DIR` | `cache` | Directory for downloaded media and cached files |
+| `BACKTUBE_PLAYER` | `html5` | Watch page player: `html5` or `flash` |
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
 | `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com` | Hosts the proxy may fetch from |
@@ -121,6 +124,30 @@ downloads, folders with no document) and proxied responses older than
 python -m helpers.cleanup --dry-run   # report only
 python -m helpers.cleanup
 ```
+
+### Flash player
+
+Set `BACKTUBE_PLAYER=flash`, or add `&player=flash` to a watch page URL, to use
+the 2012 Flash player. The browser needs the Ruffle extension or a Flash Player
+plugin. `&player=html5` switches a single page back.
+
+The first play in each quality makes an FLV copy of the video next to its MP4,
+without transcoding. The 144p quality isn't offered, and captions and the
+suggestions shown after a video don't work, because YouTube no longer hosts the
+SWFs they need.
+
+`static/site_assets/2012/watch_as3-vfl9enKfv-backtube.swf` is YouTube's
+`watch_as3-vfl9enKfv.swf` patched to accept streams from the server that hosts
+it, to send no statistics to YouTube, and to seek correctly in Ruffle. To rebuild
+it, install Java and [JPEXS](https://github.com/jindrapetrik/jpexs-decompiler),
+then run:
+
+```sh
+FFDEC="java -jar /path/to/ffdec.jar" tools/flash_player/build.sh
+```
+
+[docs/flash-player-patches.md](docs/flash-player-patches.md) explains each patch and
+how to patch other player versions.
 
 ## Tests
 

@@ -1,10 +1,11 @@
 """Decide whether a ``/media/<video_id>/<file>`` request is a new view.
 
 ``/get_video`` only redirects to ``/media/...``, where the file is served with
-Range support, so a play is counted there: a GET for a video (``.mp4``) or
-audio-only (``.m4a``) file that starts at byte 0. Later ranges (seeking, chunk
-loads) are not counted, and repeats from the same client within the dedupe
-window (a browser's probe + real load) count once.
+Range support, so a play is counted there: a GET for a video (``.mp4``, or
+``.flv`` for the Flash player) or audio-only (``.m4a``) file that starts at
+byte 0. Later ranges (seeking, chunk loads) are not counted, and repeats from
+the same client within the dedupe window (a browser's probe + real load) count
+once.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from pathlib import PurePosixPath
 
 from .store import views as views_store
 
-COUNTED_EXTENSIONS = ('.mp4', '.m4a')
+COUNTED_EXTENSIONS = ('.mp4', '.m4a', '.flv')
 
 
 def starts_at_zero(range_header: str | None) -> bool:
