@@ -74,12 +74,19 @@ def wants_flash() -> bool:
 
 
 def swf_url() -> str:
-    """The SWF of the chosen version, else of the user's layout."""
+    """The SWF to use: ``?player=flash-<version>``, then the user's Flash version setting,
+    then a version set with the player preference or by the server, then the layout's own."""
 
-    version = _choice().removeprefix('flash-')
-    if version not in SWF_URLS:
-        version = get_flag('preferred_version')
-    return SWF_URLS.get(version, SWF_URLS[_DEFAULT_VERSION])
+    requested = request.args.get('player', '').strip().lower()
+    for version in (
+        requested.removeprefix('flash-') if requested in PLAYERS else '',
+        get_flag('preferred_flash_version'),
+        _choice().removeprefix('flash-'),
+        get_flag('preferred_version'),
+    ):
+        if version in SWF_URLS:
+            return SWF_URLS[version]
+    return SWF_URLS[_DEFAULT_VERSION]
 
 
 def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:

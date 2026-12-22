@@ -149,7 +149,9 @@ or a Flash Player plugin. The Auto setting uses the server's default, which
 `BACKTUBE_PLAYER=flash` changes for everyone. Adding `&player=flash` or
 `&player=html5` to a watch page URL overrides both for a single page.
 
-In the URL and in `BACKTUBE_PLAYER`, `flash-2010`, `flash-2011`, `flash-2012` and
+The "Flash player version" setting, also under "Advanced settings", picks another
+year's Flash player. Default uses the one that matches the layout. In the URL and in
+`BACKTUBE_PLAYER`, `flash-2010`, `flash-2011`, `flash-2012` and
 `flash-2013` pick a specific version of the Flash player.
 
 With the HTML5 player selected, browsers that can't play H.264 MP4 video, such as

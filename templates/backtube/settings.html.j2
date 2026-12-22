@@ -74,9 +74,11 @@
     .bt-setting h3 { margin: 0 0 8px; font-size: 13px; }
     .bt-setting label { margin-right: 20px; font-size: 13px; cursor: pointer; }
     /* The saved choice; stays put when another one is picked. */
+    .bt-setting option { font-weight: normal; }
     .bt-setting .bt-current { font-weight: bold; }
     .bt-setting p { margin: 8px 0 0; }
     .bt-settings-save { padding: 12px 0 0; border-top: 1px solid #ccc; }
+    .bt-settings-save input { margin-left: 5px; }
     .bt-settings-save span.bt-settings-note { margin-left: 10px; }
 </style>
 {% endblock %}
@@ -125,10 +127,22 @@
             <p class="bt-muted">Auto uses this server's default, {{ default_player }}. HTML5 switches to Flash in browsers that can't play H.264 video. Flash needs Flash Player or Ruffle.</p>
         </div>
 
+        <div class="bt-setting">
+            <h3><label for="bt-flash-version">Flash player version</label></h3>
+            <select name="flash_version" id="bt-flash-version" class="yt-uix-form-input-select">
+                {%- for value, label in flash_versions.items() %}
+                <option value="{{ value }}"{% if value == flash_version %} class="bt-current" selected{% endif %}>{{ label }}</option>
+                {%- endfor %}
+            </select>
+            <p class="bt-muted">The year of the Flash player to use. Default picks the one that matches your chosen version of YouTube.</p>
+        </div>
+
         <!--[if lt IE 9]></div><![endif]-->
         <div class="bt-settings-save">
             <button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Save</span></button>
-            <span class="bt-settings-note bt-muted">{% if saved %}<strong>Settings saved.</strong>{% else %}Saved in this browser only.{% endif %}</span>
+            {#- An input, because IE 6 sends the names of all <button>s, not just the clicked one. #}
+            <input type="submit" name="reset" value="Reset to defaults" class="yt-uix-button yt-uix-button-default">
+            <span class="bt-settings-note bt-muted">{% if saved %}<strong>{{ 'Settings reset to defaults.' if saved == 'reset' else 'Settings saved.' }}</strong>{% else %}Saved in this browser only.{% endif %}</span>
         </div>
     </div>
 </form>

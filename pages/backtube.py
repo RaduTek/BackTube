@@ -18,9 +18,14 @@ PER_PAGE = 30
 TOP_LIMIT = 25
 SETTINGS_MAX_AGE = 365 * 24 * 60 * 60
 
+# Flash player versions the user can choose from, by preferred_flash_version value.
+# "default" is the one that matches the layout.
+FLASH_VERSIONS = {'default': 'Default', **{version: version for version in flash.SWF_URLS}}
+
 # The settings page's "Advanced settings" form: field name -> (flag, choices).
 ADVANCED_SETTINGS = {
     'player': ('preferred_player', PLAYERS),
+    'flash_version': ('preferred_flash_version', FLASH_VERSIONS),
 }
 
 PERIOD_LABELS = {
@@ -127,6 +132,11 @@ def _current_player() -> str:
     return player if player in PLAYERS else DEFAULT_FLAGS['preferred_player']
 
 
+def _current_flash_version() -> str:
+    version = get_flag('preferred_flash_version')
+    return version if version in FLASH_VERSIONS else DEFAULT_FLAGS['preferred_flash_version']
+
+
 @backtube_pages.get("/", strict_slashes=False)
 def settings_page():
     return render_template(
@@ -136,7 +146,9 @@ def settings_page():
         players=PLAYERS,
         player=_current_player(),
         default_player=PLAYERS[flash.default_player()],
-        saved='saved' in request.args,
+        flash_versions=FLASH_VERSIONS,
+        flash_version=_current_flash_version(),
+        saved=request.args.get('saved'),
     )
 
 
@@ -145,6 +157,7 @@ def save_settings():
     """Store the submitted form's settings in this browser's cookies.
 
     A new version opens the home page; the advanced settings return to their form.
+    Their reset button removes the cookies, so that the defaults apply again.
     """
 
     if 'layout' in request.form:
@@ -153,6 +166,11 @@ def save_settings():
     else:
         fields = ADVANCED_SETTINGS
         target = '/backtube?saved=1#bt-advanced'
+        if 'reset' in request.form:
+            response = redirect('/backtube?saved=reset#bt-advanced', code=303)
+            for flag, _choices in fields.values():
+                response.delete_cookie(COOKIE_PREFIX + flag, path='/', samesite='Lax')
+            return response
 
     response = redirect(target, code=303)
     for field, (flag, choices) in fields.items():

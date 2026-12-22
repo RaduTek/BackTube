@@ -12,6 +12,7 @@ class Flags(TypedDict):
     
     preferred_version: str
     preferred_player: str
+    preferred_flash_version: str
 
 
 # Layouts the user can choose from, by preferred_version value.
@@ -32,6 +33,8 @@ PLAYERS = {
 DEFAULT_FLAGS = Flags(
     preferred_version='2012',
     preferred_player='auto',
+    # "default", or a version from flash.SWF_URLS
+    preferred_flash_version='default',
 )
 
 def get_flags() -> Flags:

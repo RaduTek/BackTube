@@ -15,7 +15,8 @@ The patched copy is next to each, with a `-backtube` suffix. Both files are
 committed. The app serves the patched one as it is; nothing is patched at runtime.
 
 A layout uses the player version of the same name, or 2012 if there is none.
-`?player=flash-2010` (or `-2011`, `-2012`, `-2013`) picks a version on any layout.
+The "Flash player version" setting picks another version for one browser, and
+`?player=flash-2010` (or `-2011`, `-2012`, `-2013`) for one page.
 
 ## Rebuilding
 
