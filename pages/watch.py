@@ -3,6 +3,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import get_preferred_template
 from helpers import flash
+from helpers.flags import get_flag
 from helpers.pager import create_pager_props
 from helpers.parsers import parse_count, parse_duration_seconds
 from helpers.player import available_qualities_from_formats, get_media_formats, get_player_data
@@ -12,6 +13,7 @@ from helpers.innertube.playlist import (
     get_playlist_video_info,
 )
 from helpers.innertube.watch import get_watch_comments, get_watch_data, get_watch_related, WatchPageData
+from helpers.store import layouts as layouts_store
 
 
 def _get_pager_for_comments(data: WatchPageData, page: int = 1):
@@ -84,7 +86,7 @@ def watch_page():
         use_flash=flash.wants_flash(),
     )
 
-    return render_template(
+    html = render_template(
         get_preferred_template('watch'), 
         video_id=video_id, 
         data=data,
@@ -94,6 +96,9 @@ def watch_page():
         player=player,
         playlist_hud=playlist_hud,
     )
+    if request.method == 'GET':  # not HEAD
+        layouts_store.record_view(get_flag('preferred_version'))
+    return html
 
 
 def get_video_info():

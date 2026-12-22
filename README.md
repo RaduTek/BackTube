@@ -41,7 +41,8 @@
   uploads) for old apps and devices. A GData-style YouTube Music API lives under
   `/feeds/api/music/...`.
 - **Dashboard**: besides the version switcher, `/backtube` has local view counts,
-  the most-watched videos and the videos cached on disk.
+  the popularity of each version, the most-watched videos and the videos cached
+  on disk.
 
 ## Running with Docker
 

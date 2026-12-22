@@ -10,6 +10,7 @@ from helpers.commit import COMMIT
 from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, set_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
+from helpers.store import layouts as layouts_store
 from helpers.store import views as views_store
 from helpers.useragent import browser_name, os_name
 
@@ -178,6 +179,11 @@ def save_settings():
         if value not in choices:
             abort(400)
         set_flag(response, flag, value)
+
+    # Saving the version already in use ("Go to 2012") isn't a new choice.
+    layout = request.form.get('layout')
+    if layout and layout != request.cookies.get(COOKIE_PREFIX + 'preferred_version'):
+        layouts_store.record_selection(layout)
     return response
 
 
@@ -212,6 +218,7 @@ def stats_page():
             'views_all': views_store.views_since('all'),
             'disk_size': _media_dir_size(),
         },
+        layouts=layouts_store.popularity(),
         top=views_store.top_videos('week', limit=5),
         last_cleanup=cleanup.last_run(),
     )
