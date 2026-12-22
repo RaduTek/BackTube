@@ -2,14 +2,14 @@
 
 **One server, many versions of the old YouTube.** BackTube is a self-hosted YouTube front end that serves today's YouTube content through the YouTube websites of the past. Pick the version you want, and switch whenever you like.
 
-![The BackTube version switcher, with the 2012 layout selected and mid-2011 beside it](docs/screenshots/version-switcher.png)
+![The BackTube version switcher, with the 2012 layout selected and 2011 beside it](docs/screenshots/version-switcher.png)
 
 ## Choose your YouTube
 
 | Version | What you get |
 | --- | --- |
 | **2012** (default) | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
-| **Mid-2011** | The same pages in the style of mid-2011, including the old channel design and home page |
+| **2011** | The same pages in the style of mid-2011, including the old channel design and home page |
 | **2010** | The pages of late 2010, with the playlist bar at the bottom of the watch page |
 | **2009** | The pages of December 2009: star ratings, and playlists in a panel beside the video |
 
