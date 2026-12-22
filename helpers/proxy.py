@@ -80,7 +80,7 @@ PASSTHROUGH_RESPONSE_HEADERS = (
 )
 
 
-def _is_allowed_proxy_host(hostname: str | None) -> bool:
+def is_allowed_proxy_host(hostname: str | None) -> bool:
     if not hostname:
         return False
 
@@ -245,7 +245,7 @@ def proxy_handler(
 
     logger.info(f"Proxy request {method} \"{url}\" to host: {url_hostname}")
 
-    if not _is_allowed_proxy_host(url_hostname):
+    if not is_allowed_proxy_host(url_hostname):
         logger.warning(f"Host '{url_hostname}' is not allowed for proxying.")
         raise BadRequest(f"Host '{url_hostname}' is not allowed for proxying.")
 
@@ -278,7 +278,8 @@ def proxy_handler(
     )
     body = _decompress_body(upstream.content, upstream.headers.get('Content-Encoding'))
 
-    if use_cache and upstream.ok:
+    # Not 304 or 206, whose bodies are no use to the next browser
+    if use_cache and upstream.status_code == 200:
         _store_response(
             url_hash,
             url,

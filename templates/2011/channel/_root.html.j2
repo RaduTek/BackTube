@@ -68,7 +68,7 @@
             </div>
             <div id="playnav-title-bar">
                 <div id="playnav-channel-name" class="outer-box-bg-color">
-                    <div class="channel-thumb-holder outer-box-color-as-border-color"><div class="user-thumb-semismall"><div><img src="{{ channel.thumbnail_url }}" alt=""></div></div></div>
+                    <div class="channel-thumb-holder outer-box-color-as-border-color"><div class="user-thumb-semismall"><div><img src="{{ profile_image_url(channel.thumbnail_url) }}" alt=""></div></div></div>
                     <div class="channel-title-container">
                         <div class="channel-title outer-box-color" id="channel_title" dir="ltr">{{ channel.channel_name }}</div>
                         <div class="channel-title outer-box-color" id="channel_base_title" style="font-size:11px">{{ channel.channel_handle }}'s Channel</div>

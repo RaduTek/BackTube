@@ -27,7 +27,7 @@
                     <span class="video-thumb ux-thumb ux-thumb-profile-77">
                         <span class="clip">
                             <span class="clip-inner">
-                                <img src="{{ playlist.owner_thumbnail_url }}" alt="{{ playlist.owner_name }}">
+                                <img src="{{ profile_image_url(playlist.owner_thumbnail_url) }}" alt="{{ playlist.owner_name }}">
                                 <span class="vertical-align"></span>
                             </span>
                         </span>
@@ -157,7 +157,7 @@
                         <h2>About {{ playlist.owner_name }}</h2>
                         {% if playlist.owner_thumbnail_url %}
                         <a href="{{ playlist.owner_url }}" class="yt-user-photo">
-                            <img src="{{ playlist.owner_thumbnail_url }}" alt="{{ playlist.owner_name }}" width="88">
+                            <img src="{{ profile_image_url(playlist.owner_thumbnail_url) }}" alt="{{ playlist.owner_name }}" width="88">
                         </a>
                         {% endif %}
                         <div class="creator-links">

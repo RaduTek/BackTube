@@ -110,7 +110,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_PLAYER` | `html5` | Default video player: `html5`, `flash`, or a specific version such as `flash-2010` |
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
-| `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com` | Hosts the proxy may fetch from |
+| `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com,yt3.googleusercontent.com,yt3.ggpht.com` | Hosts the proxy may fetch from |
 | `BACKTUBE_FRONTPAGE_SCRAPE` | `True` | Show archived front pages (from the year of the layout in use) from the Wayback Machine |
 | `BACKTUBE_FRONTPAGE_PLAYLIST` | `PLF5K1Hl3ddFE` | Fallback playlist for the front page; empty disables it |
 | `BACKTUBE_FRONTPAGE_API_PLAYLIST` | `True` | Serve the API `recently_featured` feed from the fallback playlist only |

@@ -11,7 +11,7 @@ class Config:
     debug_dump_responses: bool = is_boolean_string(os.getenv('BACKTUBE_DEBUG_DUMP_RESPONSES', 'False'))
     cache_dir: str = os.getenv('BACKTUBE_CACHE_DIR', 'cache')
     enable_proxy: bool = is_boolean_string(os.getenv('BACKTUBE_ENABLE_PROXY', 'True'))
-    allowed_proxy_hosts: str = os.getenv('BACKTUBE_ALLOWED_PROXY_HOSTS', 'youtube.com,ytimg.com')
+    allowed_proxy_hosts: str = os.getenv('BACKTUBE_ALLOWED_PROXY_HOSTS', 'youtube.com,ytimg.com,yt3.googleusercontent.com,yt3.ggpht.com')
     mongo_uri: str = os.getenv('BACKTUBE_MONGO_URI', 'mongodb://localhost:27017')
     mongo_db: str = os.getenv('BACKTUBE_MONGO_DB', 'backtube')
     # Default video player: "html5", or "flash" for the layout's original SWF

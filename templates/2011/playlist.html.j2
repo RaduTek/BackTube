@@ -51,7 +51,7 @@
     <div class="homepage-side-block playlist-info-block">
         <div class="module-title">Playlist information</div>
         {% if playlist.owner_thumbnail_url %}
-        <a href="{{ playlist.owner_url }}"><span class="user-thumb-xlarge"><img src="{{ playlist.owner_thumbnail_url }}" alt="{{ playlist.owner_name }}"></span></a>
+        <a href="{{ playlist.owner_url }}"><span class="user-thumb-xlarge"><img src="{{ profile_image_url(playlist.owner_thumbnail_url) }}" alt="{{ playlist.owner_name }}"></span></a>
         {% endif %}
         {% if playlist.owner_url %}
         <ul>

@@ -72,7 +72,7 @@
                         role="button"
                     >
                         <img
-                            src="{{ data.video.channel_thumbnail_url }}"
+                            src="{{ profile_image_url(data.video.channel_thumbnail_url) }}"
                             alt="User Image"
                             class="yt-uix-button-icon"
                             height="25"
@@ -111,7 +111,7 @@
                 {# <a id="watch-userbanner" rel="author" href="{{ data.video.channel_url }}"
                     title="{{ data.video.channel_name }}">
                     <strong><img
-                            src="{{ data.video.channel_thumbnail_url }}"
+                            src="{{ profile_image_url(data.video.channel_thumbnail_url) }}"
                             alt="{{ data.video.channel_name }}" height="25"></strong>
                 </a>
                 <div class="yt-subscription-button-hovercard yt-uix-hovercard"
@@ -884,7 +884,7 @@
                         <span class="yt-uix-button-icon video-thumb ux-thumb ux-thumb-profile-24" style="margin-top: -2px">
                             <span class="clip">
                                 <span class="clip-inner">
-                                    <img src="{{ playlist_hud.owner_thumbnail_url }}"
+                                    <img src="{{ profile_image_url(playlist_hud.owner_thumbnail_url) }}"
                                         alt="{{ playlist_hud.owner_name }}" width="24"
                                     /><span class="vertical-align"></span>
                                 </span>

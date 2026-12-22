@@ -83,7 +83,7 @@
             </div>
             {% elif item.type == 'channel' %}
             <div class="result-item channel">
-                <div class="thumb-container"><a href="{{ item.channel_url }}" class="ux-thumb-wrap result-item-thumb" title="{{ item.title }}"><span class="ux-thumb-profile-77 video-thumb"><span class="clip"><span class="profile-centering-wrap"><img src="{{ item.thumbnail_url }}" alt="{{ item.title }}"></span></span></span></a></div>
+                <div class="thumb-container"><a href="{{ item.channel_url }}" class="ux-thumb-wrap result-item-thumb" title="{{ item.title }}"><span class="ux-thumb-profile-77 video-thumb"><span class="clip"><span class="profile-centering-wrap"><img src="{{ profile_image_url(item.thumbnail_url) }}" alt="{{ item.title }}"></span></span></span></a></div>
                 <div class="result-item-main-content channel-main-content">
                     <h3 class="channel-long-title"><a href="{{ item.channel_url }}" dir="ltr" title="{{ item.title }}">{{ item.title }}</a> <span class="yt-badge-std">Channel</span></h3>
                     {% if item.description %}<p class="description channel-description">{{ m.snippet(item.description_formatted or item.description) }}</p>{% endif %}

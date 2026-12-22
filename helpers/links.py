@@ -1,3 +1,11 @@
+from urllib.parse import urlparse
+
+from config import config
+from helpers.proxy import is_allowed_proxy_host
+
+
+PROFILE_IMAGE_HOSTS = {'yt3.googleusercontent.com', 'yt3.ggpht.com'}
+
 
 def channel_url(channel_id: str) -> str:
     if len(channel_id) == 0:
@@ -17,6 +25,19 @@ def video_thumbnail_url(video_id: str, hq: bool = False) -> str:
     if hq:
         return f'//i.ytimg.com/vi/{video_id}/hqdefault.jpg'
     return f'//i.ytimg.com/vi/{video_id}/default.jpg'
+
+
+def profile_image_url(url: str | None) -> str:
+    """Return a channel's profile image through the proxy, if it may fetch it.
+
+    Google refuses these images to some browsers, and has them on HTTPS only, which
+    old browsers can't load.
+    """
+
+    if url and config.enable_proxy and urlparse(url).hostname in PROFILE_IMAGE_HOSTS:
+        if is_allowed_proxy_host(urlparse(url).hostname):
+            return f'/proxy/{url}'
+    return url or ''
 
 
 def http_url(url: str) -> str:
