@@ -186,7 +186,7 @@ def test_settings_page_renders():
     response = app.test_client().get('/backtube')
     assert response.status_code == 200
     body = response.get_data(as_text=True)
-    assert 'Backtube Settings to be added' in body
+    assert 'name="layout" value="2012" checked' in body
     assert '<ul id="footer-links-primary">' in body
     assert '<li><a href="/backtube/popular">Popular videos</a></li>' in body
 

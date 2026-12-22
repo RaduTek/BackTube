@@ -1,0 +1,93 @@
+{% extends "2011/_root.html.j2" %}
+
+{% macro video_cell(video, feature, last) %}
+<div class="ytg-box ytg-1col{{ ' ytg-last' if last }}">
+    <div class="video-cell" style="width:99.5%">
+        <div class="video-entry">
+            <a href="{{ video.url }}&amp;feature={{ feature }}" class="ux-thumb-wrap contains-addto">{{ m.thumb_contents(video, 128) }}</a>
+            <div class="video-main-content video-title-one-line">
+                <div class="video-title" dir="ltr">
+                    <div class="video-short-title"><a href="{{ video.url }}&amp;feature={{ feature }}" title="{{ video.title }}">{{ video.title | truncate(42, false, '...') }}</a></div>
+                </div>
+                <div class="video-facets">
+                    {% if video.channel_name %}
+                    <span class="video-username">by <a href="{{ video.channel_url }}" title="{{ video.channel_name }}">{{ video.channel_name }}</a></span>
+                    {% else %}
+                    <span class="video-date-added">{{ m.published(video) }}</span>
+                    <span class="video-view-count">{{ m.view_count(video) }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="video-clear-list-left"></div>
+        </div>
+    </div>
+</div>
+{% endmacro %}
+
+{% macro side_block(title, videos, feature) %}
+<div class="homepage-side-block">
+    <div class="module-title">{{ title }}</div>
+    {{ caller() if caller }}
+    <ul class="video-list">
+        {% for video in videos %}{{ m.video_list_item(video, feature) }}{% endfor %}
+    </ul>
+</div>
+{% endmacro %}
+
+{% block content %}
+<div id="homepage-main-content" class="ytg-4col homepage-non-interactive">
+    <div id="iyt-login-suggest-box">
+        <div class="yt-alert yt-alert-promo yt-rounded"><div class="yt-alert-content">
+            <div id="signup-promo-message">Join the largest worldwide video-sharing community!</div>
+            <div id="signup-promo-links">
+                <button type="button" class="yt-uix-button" onclick="return false;" role="button"><span class="yt-uix-button-content">Create Account ›</span></button>
+                <span id="signup-promo-have-account">Already have an account? </span>
+                <a href="#">Sign In</a>
+            </div>
+        </div></div>
+    </div>
+
+    <div class="h2-links-black" id="dragdrop" style="overflow: hidden; clear: both;">
+        {% for row in module_rows %}
+        <div class="top-videos-module ytg-box">
+            {% for module in row %}
+            <div class="{{ ('ytg-2col ytg-last' if loop.last and row|length > 1 else 'ytg-2col') if module.half else 'ytg-4col' }}">
+                <div class="fm-title-underlined"><div class="fm2-title"><h2>{{ module.title }}</h2></div></div>
+                {% if module.list %}
+                <ul class="video-list">
+                    {% for video in module.videos %}{{ m.video_list_item(video, 'topvideos') }}{% endfor %}
+                </ul>
+                {% else %}
+                {% for videos in module.videos | batch(4) %}
+                <div class="{{ 'ytg-2col' if module.half else 'ytg-4col' }} grid-view">
+                    {% for video in videos %}{{ video_cell(video, 'topvideos', loop.last) }}{% endfor %}
+                </div>
+                {% endfor %}
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p>No videos are available right now.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="homepage-side-content" class="ytg-2col ytg-last module-title-links-black">
+    {% if spotlight and spotlight['items'] %}
+    {% call side_block('Spotlight', spotlight['items'], 'spotlight') %}
+    {% if spotlight.title %}<h3>{{ spotlight.title }}</h3>{% endif %}
+    {% if spotlight.description %}
+    <div class="feedmodule-feditor"><div class="guest-editor-with-comment"><div class="guest-editor-comment">{{ spotlight.description }}</div></div></div>
+    {% endif %}
+    {% endcall %}
+    {% endif %}
+    {% for module in side_modules %}
+    {{ side_block(module.title, module.videos, 'featured') }}
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block body_js %}
+<script>document.getElementById('masthead-search-term').focus();</script>
+{% endblock %}

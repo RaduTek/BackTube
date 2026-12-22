@@ -2,10 +2,27 @@
 
 {% block title %}Settings - Backtube{% endblock %}
 
+{% block extra_css %}
+<style>
+    .bt-layout { margin: 10px 0; font-size: 13px; }
+    .bt-layout input { margin: 0 6px 0 0; vertical-align: middle; }
+    .bt-saved { margin: 10px 0; padding: 8px 10px; background: #e6f4e0; border: 1px solid #9fcf8a; }
+</style>
+{% endblock %}
+
 {% block content %}
 
 <h1>Settings</h1>
 
-<p class="bt-empty">Backtube Settings to be added</p>
+{% if saved %}<p class="bt-saved">Settings saved. <a href="/">Go to the home page &raquo;</a></p>{% endif %}
+
+<form action="/backtube" method="post">
+    <h2>Layout</h2>
+    <p class="bt-muted">The version of the YouTube website to show. Saved in this browser only.</p>
+    {% for value, label in layouts.items() %}
+    <p class="bt-layout"><label><input type="radio" name="layout" value="{{ value }}"{% if value == layout %} checked{% endif %}>{{ label }}</label></p>
+    {% endfor %}
+    <button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Save</span></button>
+</form>
 
 {% endblock %}

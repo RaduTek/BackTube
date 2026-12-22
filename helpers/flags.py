@@ -13,6 +13,12 @@ class Flags(TypedDict):
     preferred_version: str
 
 
+# Layouts the user can choose from, by preferred_version value.
+LAYOUTS = {
+    '2011': 'Mid-2011',
+    '2012': '2012',
+}
+
 DEFAULT_FLAGS = Flags(
     preferred_version='2012'
 )

@@ -2,10 +2,11 @@ import os
 from datetime import datetime, timezone
 from urllib.parse import urlencode
 
-from flask import Blueprint, render_template, request
+from flask import Blueprint, abort, redirect, render_template, request
 
 from config import config
 from helpers import cleanup
+from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, get_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
 from helpers.store import views as views_store
@@ -14,6 +15,7 @@ backtube_pages = Blueprint("backtube", __name__, url_prefix="/backtube")
 
 PER_PAGE = 30
 TOP_LIMIT = 25
+SETTINGS_MAX_AGE = 365 * 24 * 60 * 60
 
 PERIOD_LABELS = {
     'day': 'Today',
@@ -111,7 +113,28 @@ def _nav_context():
 
 @backtube_pages.get("/", strict_slashes=False)
 def settings_page():
-    return render_template('backtube/settings.html.j2')
+    layout = get_flag('preferred_version')
+    return render_template(
+        'backtube/settings.html.j2',
+        layouts=LAYOUTS,
+        layout=layout if layout in LAYOUTS else DEFAULT_FLAGS['preferred_version'],
+        saved='saved' in request.args,
+    )
+
+
+@backtube_pages.post("/", strict_slashes=False)
+def save_settings():
+    """Store the settings in this browser's cookies."""
+
+    layout = request.form.get('layout', '')
+    if layout not in LAYOUTS:
+        abort(400)
+    response = redirect('/backtube?saved=1', code=303)
+    response.set_cookie(
+        COOKIE_PREFIX + 'preferred_version', layout,
+        max_age=SETTINGS_MAX_AGE, path='/', samesite='Lax',
+    )
+    return response
 
 
 @backtube_pages.get("/stats")

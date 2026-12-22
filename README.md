@@ -1,6 +1,6 @@
 # BackTube
 
-BackTube is a self-hosted YouTube front end that serves today's YouTube content through a flexible and extensible template system, allowing multiple versions of the old YouTube website to be served from a single server. Currently, only the 2012 layout is implemented. 
+BackTube is a self-hosted YouTube front end that serves today's YouTube content through a flexible and extensible template system, allowing multiple versions of the old YouTube website to be served from a single server. The 2012 layout is the default; a mid-2011 layout is also available.
 
 ![The 2012 front page served by BackTube](docs/screenshots/frontpage-2012.png)
 
@@ -9,9 +9,12 @@ BackTube is a self-hosted YouTube front end that serves today's YouTube content 
 - **2012 web interface**: home page, search results, watch pages, comments,
   channels and playlists, rendered with 2012-era templates and assets. Data
   comes from YouTube's InnerTube API.
+- **2011 layout**: the same pages in the style of mid-2011, including the classic
+  channel design and the archived front page. Choose the layout at
+  `/backtube`; the choice is saved in that browser's cookies.
 - **Historical front page**: each hour, the home page shows the youtube.com
   front page that the Wayback Machine archived on the same date and hour of
-  2012. When no capture is usable, it samples videos from a fallback playlist.
+  2012 (or 2011, in that layout). When no capture is usable, it samples videos from a fallback playlist.
 - **Video playback**: videos are downloaded with yt-dlp, cached on disk and
   played in the HTML5 player.
 - **Legacy GData v2 API**: Atom XML feeds under `/feeds/api/...` (videos,
@@ -92,7 +95,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
 | `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com` | Hosts the proxy may fetch from |
-| `BACKTUBE_FRONTPAGE_SCRAPE` | `True` | Show archived 2012 front pages from the Wayback Machine |
+| `BACKTUBE_FRONTPAGE_SCRAPE` | `True` | Show archived front pages (from the year of the layout in use) from the Wayback Machine |
 | `BACKTUBE_FRONTPAGE_PLAYLIST` | `PLF5K1Hl3ddFE` | Fallback playlist for the front page; empty disables it |
 | `BACKTUBE_FRONTPAGE_API_PLAYLIST` | `True` | Serve the API `recently_featured` feed from the fallback playlist only |
 | `BACKTUBE_FRONTPAGE_WINDOW_HOURS` | `12` | Hours either side of the target time to search for a capture |
