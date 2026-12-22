@@ -97,11 +97,15 @@
                 .attr('aria-disabled', String(index === $items.length - 1));
 
             var isCurrent = $radio.val() === current;
+            $submit.toggleClass('yt-uix-button-primary', !isCurrent)
+                .toggleClass('yt-uix-button-default', isCurrent);
             $submit.find('.yt-uix-button-content')
                 .text((isCurrent ? 'Go to ' : 'Switch to ') + $item.attr('data-label'));
         }
 
-        $stage.addClass('bt-versions-js');
+        // Focusable by click but not by Tab, so the arrow keys also work after a click
+        // on a thumbnail or the background, which can't take the focus themselves.
+        $stage.addClass('bt-versions-js').attr('tabindex', '-1');
 
         $prev.click(function () { select(selected - 1, true); });
         $next.click(function () { select(selected + 1, true); });
