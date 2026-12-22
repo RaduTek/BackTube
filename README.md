@@ -15,7 +15,7 @@
   version. There is nothing to restart or configure on the server.
 - **Everyone gets their own**: the choice is saved in that browser's cookies, so
   people sharing a server can each use a different version.
-- **Made for old browsers too**: the switcher is written with IE8-era browsers in
+- **Made for old browsers too**: the switcher is written with era appropriate browsers in
   mind, and falls back to a plain form without JavaScript.
 - **Built to grow**: each version is a separate set of templates on top of shared
   data code, so more can be easily added.
