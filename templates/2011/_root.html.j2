@@ -79,6 +79,16 @@
 {# The 2011 core script has no HTML5 player. The 2012 one does, and it still
    drives the 2011 markup (yt-uix widgets, watch page actions, playlist bar). #}
 <script id="www-core-js" src="//s.ytimg.com/yt/jsbin/www-core-vflWYkZkj.js"></script>
+{# Search completions. Not in body_js, which pages replace. #}
+<script>
+    yt.pubsub.subscribe('init', function () {
+        var form = document.getElementById('masthead-search') || document.getElementById('search-box');
+        if (!form) return;
+        yt.net.scriptloader.load('//s.ytimg.com/yt/jsbin/www-searchbox-vflPAcf6y.js', function () {
+            searchbox.yt.install(form, form['search_query'], 'en', 'us', 'close', false, '', '', null, 'Suggestion dismissed.', 'Dismiss', -1, null);
+        });
+    });
+</script>
 {% block body_js %}{% endblock %}
 </body>
 </html>
