@@ -75,6 +75,7 @@ Recheck whether they are still needed when Ruffle changes.
 | --- | --- | --- |
 | `youtube.players.HTTPVideoPlayer` | `disconnectStream()` pauses the stream before closing it | `NetStream.close()` does nothing in Ruffle, so the old stream would play on |
 | `youtube.players.HTTPVideoPlayer` | `initiatePlayback()` calls `connectStream()` instead of reusing the stream with `playStream()` | Calling `play()` on a stream that is still downloading mixes both downloads |
+| `youtube.players.BasePlayerState`, `HTTPVideoPlayer` | `seek()` notes the stream it seeks in, and `onNetStatus()` ignores that stream's `NetStream.Buffer.Full` until the seek is answered | Ruffle sends `Buffer.Full` for every chunk it downloads. One arriving before `NetStream.Seek.Notify` made the player take the seek for finished, and never request the new position |
 | `youtube.players.SeekingState` | `resetStream(false)` when a seek needs a new request | `resetStream()` reconnects at once and requests the old URL before the new one |
 
 ### Compiler workaround
@@ -182,6 +183,8 @@ Test in Ruffle, and in Flash Player if you can, with the browser's network log o
 - The video starts, and plays to the end.
 - Seeking works backwards, within the loaded part, and past it (which should send
   exactly one new request, with `begin=`).
+- Seeks on a slow connection that sends many small chunks are never ignored. Stay under six
+  downloads per page (see the known problems).
 - Changing quality keeps the position, and replay works after the end.
 - A page left open for over five hours still plays (`/get_video_info`).
 - The player itself sends nothing to YouTube or Google.
@@ -193,9 +196,9 @@ Test in Ruffle, and in Flash Player if you can, with the browser's network log o
 
 Seen with the nightly build of 2026-12-22, in every version:
 
-- Seeking again within a few seconds of the last seek is sometimes ignored, mostly on a
-  slow connection. If the last seek's `NetStream.Buffer.Full` arrives before the new one's
-  `NetStream.Seek.Notify`, the player takes the new seek for finished.
+- After several seeks on a slow connection, the player can wait a long time for the next
+  one. Ruffle keeps downloading streams the player has closed, and browsers allow only six
+  connections per host over HTTP/1.1, so the new request waits until a download finishes.
 - Some videos' AAC audio crashes Ruffle at times (`symphonia-codec-aac`, "index
   out of bounds").
 - The 2012 and 2013 control buttons have no icons, even in the unpatched 2012 SWF.

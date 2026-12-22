@@ -161,6 +161,49 @@ RESET_ONLY = (
     '''                  videoPlayer.resetStream(false);
 ''',
 )
+# Ruffle sends Buffer.Full for every chunk it downloads. One that arrives between a seek
+# and its Seek.Notify made the player take the seek for finished, and never request the
+# new position. Remember which stream is seeking, and ignore its Buffer.Full until then.
+# Every request gets a new NetStream (see NEW_STREAM), so the mark never outlives it.
+SEEKING_STREAM_FIELD = (
+    '''   public class BasePlayerState implements IPlayerState
+   {
+''',
+    '''   public class BasePlayerState implements IPlayerState
+   {
+      public static var seekingStream:Object;
+''',
+)
+MARK_SEEKING_STREAM = (
+    '''         if(_loc3_.isMp4 || _loc3_.requiresTimeOffset)
+''',
+    '''         seekingStream = this.videoPlayerValue.stream;
+         if(_loc3_.isMp4 || _loc3_.requiresTimeOffset)
+''',
+)
+WAIT_FOR_SEEK = (
+    '''         switch(param1.info.code)
+         {
+            case "NetConnection.Connect.Success":
+''',
+    '''         if(BasePlayerState.seekingStream && param1.target == BasePlayerState.seekingStream)
+         {
+            switch(param1.info.code)
+            {
+               case "NetStream.Buffer.Full":
+                  return;
+               case "NetStream.Seek.Notify":
+               case "NetStream.Seek.InvalidTime":
+               case "NetStream.Seek.Failed":
+               case "NetStream.Play.Stop":
+                  BasePlayerState.seekingStream = null;
+            }
+         }
+         switch(param1.info.code)
+         {
+            case "NetConnection.Connect.Success":
+''',
+)
 
 # 2009 and 2010: every stream restarts its clock at zero, not only MP4 ones.
 SEEK_FROM_START = (
@@ -173,7 +216,8 @@ SEEK_FROM_START = (
             this.videoPlayerValue.stream.seek(param1);
          }
 ''',
-    '''         this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
+    '''         seekingStream = this.videoPlayerValue.stream;
+         this.videoPlayerValue.stream.seek(param1 - _loc3_.startSeconds);
 ''',
 )
 
@@ -205,6 +249,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
         HTTP_PLAYER: [
             PAUSE_BEFORE_CLOSE,
             NEW_STREAM,
+            WAIT_FOR_SEEK,
             # Don't report each play to /get_video. No argument turns this off.
             (
                 '''         if(this.videoData.isPlaybackLoggable())
@@ -227,7 +272,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
 ''',
             ),
         ],
-        BASE_STATE: [SEEK_FROM_START],
+        BASE_STATE: [SEEKING_STREAM_FIELD, SEEK_FROM_START],
         SEEKING_STATE: [
             NAN_DEFAULT,
             # When a seek needs a new request, don't request the old URL again first.
@@ -254,6 +299,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
         HTTP_PLAYER: [
             PAUSE_BEFORE_CLOSE,
             NEW_STREAM,
+            WAIT_FOR_SEEK,
             # Don't report each play to /get_video. This version looks for a misspelt
             # not_get_video_log argument, which can't be used: YouTube's page script
             # writes arguments into HTML, where "&not_" turns into a "\u00ac" sign.
@@ -277,7 +323,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
 ''',
             ),
         ],
-        BASE_STATE: [SEEK_FROM_START],
+        BASE_STATE: [SEEKING_STREAM_FIELD, SEEK_FROM_START],
         SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
     }),
     '2011': ('2011/watch_as3-vflYi8Mkr.swf', {
@@ -290,7 +336,8 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
         ENVIRONMENT: LEARN_OWN_ORIGIN,
         REQUEST_LOADER: [IMPORT_URL_VALIDATOR, GUARD_SEND, GUARD_LOAD],
         VIDEO_STATS: NO_STATS,
-        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM],
+        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM, WAIT_FOR_SEEK],
+        BASE_STATE: [SEEKING_STREAM_FIELD, MARK_SEEKING_STREAM],
         SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
     }),
     '2012': ('2012/watch_as3-vfl9enKfv.swf', {
@@ -301,7 +348,8 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
         ENVIRONMENT: LEARN_OWN_ORIGIN,
         REQUEST_LOADER: [IMPORT_URL_VALIDATOR, GUARD_SEND, GUARD_LOAD],
         VIDEO_STATS: NO_STATS,
-        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM_TIME_LOCK],
+        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM_TIME_LOCK, WAIT_FOR_SEEK],
+        BASE_STATE: [SEEKING_STREAM_FIELD, MARK_SEEKING_STREAM],
         SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
     }),
     # Archived as player-vfl2bX4Ds/watch_as3.swf
@@ -347,7 +395,8 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
                 '',
             ),
         ],
-        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM_TIME_LOCK],
+        HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM_TIME_LOCK, WAIT_FOR_SEEK],
+        BASE_STATE: [SEEKING_STREAM_FIELD, MARK_SEEKING_STREAM],
         SEEKING_STATE: [
             NAN_DEFAULT,
             # play() below makes the request; don't make it twice.
