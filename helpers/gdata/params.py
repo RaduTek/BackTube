@@ -27,6 +27,13 @@ GDATA_ORDERBY = {
     'viewCount': 'video_view_count',
     'rating': 'video_avg_rating',
 }
+# Uploads of a channel, as the sorts of its videos page. GData had no value for
+# oldest first, so that one is ours.
+GDATA_UPLOADS_ORDERBY = {
+    'published': 'dd',
+    'viewCount': 'p',
+    'oldest': 'da',
+}
 GDATA_TIME = {
     'all_time': '',
     'today': 'd',
@@ -96,6 +103,12 @@ def requested_formats() -> list[int] | None:
         except ValueError:
             continue
     return itags
+
+
+def uploads_sort() -> str:
+    """Map ``orderby`` of an uploads feed onto a channel video sort."""
+
+    return GDATA_UPLOADS_ORDERBY.get(request.args.get('orderby', ''), 'dd')
 
 
 def search_filters() -> SearchFilters:

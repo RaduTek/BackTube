@@ -565,11 +565,12 @@ def user_uploads_feed(user: str) -> Response:
     channel = data['channel']
     start_index, max_results = params.pagination()
     requested_itags = params.requested_formats()
+    sort = params.uploads_sort()
 
     def load(page_number: int) -> tuple[list[dict], bool]:
         page = get_channel_videos_page(
             data['channel_id'],
-            sort='dd',
+            sort=sort,
             page_number=page_number,
         )
         return (

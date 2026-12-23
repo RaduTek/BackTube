@@ -55,6 +55,18 @@ def test_requested_formats_empty_param_is_empty_list():
     assert _formats_for('?format=') == []
 
 
+def test_uploads_sort():
+    def sort_for(query: str):
+        with app.test_request_context(f'/feeds/api/users/someone/uploads{query}'):
+            return params.uploads_sort()
+
+    assert sort_for('') == 'dd'
+    assert sort_for('?orderby=published') == 'dd'
+    assert sort_for('?orderby=viewCount') == 'p'
+    assert sort_for('?orderby=oldest') == 'da'
+    assert sort_for('?orderby=bogus') == 'dd'
+
+
 # --- streams.build_media_contents ------------------------------------------
 
 def test_media_contents_all_when_unfiltered_and_uncached():
