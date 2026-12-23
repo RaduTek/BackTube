@@ -15,7 +15,7 @@ from urllib.parse import quote, urlencode
 from flask import request
 
 from config import config
-from .flags import get_flag
+from .flags import get_flag, get_layout
 
 # Player version -> SWF. A layout uses the version of the same name, if there is one.
 SWF_URLS = {
@@ -84,7 +84,7 @@ def swf_url() -> str:
         requested.removeprefix('flash-') if requested in PLAYERS else '',
         get_flag('preferred_flash_version'),
         _choice().removeprefix('flash-'),
-        get_flag('preferred_version'),
+        get_layout(),
     ):
         if version in SWF_URLS:
             return SWF_URLS[version]

@@ -9,13 +9,15 @@
 | Version | What you get |
 | --- | --- |
 | **2013** | The white design of May 2013: the guide beside every page, the watch page with its tabs, and channels with a large banner |
-| **2012** (default) | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
+| **2012** | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
 | **2011** | The same pages in the style of mid-2011, including the old channel design and home page |
 | **2010** | The pages of late 2010, with the playlist bar at the bottom of the watch page |
 | **2009** | The pages of December 2009: star ratings, and playlists in a panel beside the video |
 
 - **Switch in the browser**: open `/backtube`, browse the screenshots and pick a
   version. There is nothing to restart or configure on the server.
+- **Choose on the first visit**: the home page opens the switcher until a version is
+  chosen. Set `BACKTUBE_LAYOUT` to start everyone on a specific version instead.
 - **Switch with a link**: `/?version=2009` (or `2010` to `2013`) saves that
   version and opens its home page, which is handy for bookmarks.
 - **Everyone gets their own**: the choice is saved in that browser's cookies, so
@@ -56,8 +58,8 @@ docker compose up -d --build
 Then open <http://localhost:5000>.
 
 Downloaded media is kept in the `cache` volume and the database in the
-`mongo_data` volume. To use a different host port or number of workers, set
-them in the environment or in a `.env` file next to `docker-compose.yml`:
+`mongo_data` volume. To use a different host port, number of workers or default
+layout (`BACKTUBE_LAYOUT`), set them in the environment or in a `.env` file next to `docker-compose.yml`:
 
 ```sh
 BACKTUBE_PORT=8080 BACKTUBE_WORKERS=4 docker compose up -d
@@ -113,6 +115,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_MONGO_URI` | `mongodb://localhost:27017` | MongoDB connection string |
 | `BACKTUBE_MONGO_DB` | `backtube` | MongoDB database name |
 | `BACKTUBE_CACHE_DIR` | `cache` | Directory for downloaded media and cached files |
+| `BACKTUBE_LAYOUT` | `selector` | Layout for visitors who haven't chosen one: `2009` to `2013`, or `selector` to send them from the home page to the version switcher |
 | `BACKTUBE_PLAYER` | `html5` | Default video player: `html5`, `flash`, or a specific version such as `flash-2010` |
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |

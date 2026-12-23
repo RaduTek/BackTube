@@ -17,7 +17,7 @@ from werkzeug.exceptions import BadRequest, HTTPException, NotFound
 
 from config import config
 from helpers import flash, links, player
-from helpers.flags import get_flag
+from helpers.flags import get_layout
 from helpers.innertube import FeedItem
 from helpers.innertube.channel import (
     CHANNEL_VIDEOS_PAGE_SIZE,
@@ -71,7 +71,7 @@ class NavigatorList(TypedDict):
 
 
 def is_used() -> bool:
-    return get_flag('preferred_version') in LAYOUTS
+    return get_layout() in LAYOUTS
 
 
 def _read_state(videos_page: bool = False) -> ListState:
@@ -182,7 +182,7 @@ def _list_context(data: ChannelPageData, base_url: str, state: ListState) -> dic
         return f'{base_url}?{urlencode(query)}' if query else base_url
 
     return {
-        'layout': get_flag('preferred_version'),
+        'layout': get_layout(),
         'channel': data['channel'],
         'base_url': base_url,
         'state': state,
@@ -248,7 +248,7 @@ def channel_page(data: ChannelPageData, common_context: dict, videos_page: bool 
 
 def _info_panel(video_id: str) -> str:
     video = get_watch_data(video_id)['video']
-    return render_template('_playnav/info.html.j2', layout=get_flag('preferred_version'), video={
+    return render_template('_playnav/info.html.j2', layout=get_layout(), video={
         'id': video_id,
         'title': video['title'],
         'url': links.video_url(video_id),
@@ -263,7 +263,7 @@ def _info_panel(video_id: str) -> str:
 def _comments_panel(video_id: str) -> str:
     return render_template(
         '_playnav/comments.html.j2',
-        layout=get_flag('preferred_version'),
+        layout=get_layout(),
         video_id=video_id,
         comments=get_watch_comments(video_id)['comments'],
     )

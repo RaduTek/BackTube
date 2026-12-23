@@ -6,6 +6,7 @@ services:
     environment:
       BACKTUBE_PORT: "5000"
       BACKTUBE_WORKERS: "${BACKTUBE_WORKERS:-2}"
+      BACKTUBE_LAYOUT: "${BACKTUBE_LAYOUT:-selector}"
       BACKTUBE_CACHE_DIR: /cache
       BACKTUBE_MONGO_URI: mongodb://mongo:27017
       BACKTUBE_MONGO_DB: backtube

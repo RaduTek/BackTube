@@ -297,10 +297,16 @@ def _snapshot_page():
         return frontpage.get_frontpage(2012, NOW)
 
 
+def _client_2012():
+    client = app.test_client()
+    client.set_cookie('backtube_preferred_version', '2012')
+    return client
+
+
 def test_home_page_renders_feed_and_sidebar():
     page = _snapshot_page()
     with mock.patch('pages.home.get_frontpage', return_value=page):
-        html = app.test_client().get('/').get_data(as_text=True)
+        html = _client_2012().get('/').get_data(as_text=True)
 
     assert 'Youtube Haiku - Compilation #1' in html
     assert '1 day ago' in html
@@ -314,7 +320,7 @@ def test_home_page_hides_sidebar_for_fallback():
          mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
         page = frontpage.get_frontpage(2012, NOW)
     with mock.patch('pages.home.get_frontpage', return_value=page):
-        html = app.test_client().get('/').get_data(as_text=True)
+        html = _client_2012().get('/').get_data(as_text=True)
 
     assert 'Spotlight' not in html
     assert page['videos'][0]['title'] in html

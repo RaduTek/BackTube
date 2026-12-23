@@ -14,6 +14,9 @@ class Config:
     allowed_proxy_hosts: str = os.getenv('BACKTUBE_ALLOWED_PROXY_HOSTS', 'youtube.com,ytimg.com,yt3.googleusercontent.com,yt3.ggpht.com')
     mongo_uri: str = os.getenv('BACKTUBE_MONGO_URI', 'mongodb://localhost:27017')
     mongo_db: str = os.getenv('BACKTUBE_MONGO_DB', 'backtube')
+    # Layout for visitors who haven't chosen one: a version such as "2012", or
+    # "selector" to send them from the home page to the version switcher.
+    layout: str = os.getenv('BACKTUBE_LAYOUT', 'selector')
     # Default video player: "html5", or "flash" for the layout's original SWF
     # (needs Flash Player or Ruffle). "flash-2009" to "flash-2013" pick a specific
     # version. Users can choose another player on the settings page, and

@@ -8,7 +8,7 @@ from werkzeug.exceptions import HTTPException
 from config import config
 from helpers import cleanup, flash
 from helpers.commit import COMMIT
-from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, set_flag
+from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, get_layout, set_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
 from helpers.store import layouts as layouts_store
@@ -153,11 +153,6 @@ def _return_url(url: str | None) -> str:
     return f'{parts.path}?{parts.query}' if parts.query else parts.path
 
 
-def _current_layout() -> str:
-    layout = get_flag('preferred_version')
-    return layout if layout in LAYOUTS else DEFAULT_FLAGS['preferred_version']
-
-
 def _current_player() -> str:
     player = get_flag('preferred_player')
     return player if player in PLAYERS else DEFAULT_FLAGS['preferred_player']
@@ -173,7 +168,7 @@ def settings_page():
     return render_template(
         'backtube/settings.html.j2',
         layouts=LAYOUTS,
-        layout=_current_layout(),
+        layout=get_layout(),
         players=PLAYERS,
         player=_current_player(),
         default_player=PLAYERS[flash.default_player()],
@@ -229,7 +224,7 @@ def report_bug_page():
         'backtube/reportbug.html.j2',
         details=[
             ('BackTube version', f'{config.version} ({COMMIT})' if COMMIT else config.version),
-            ('Layout', LAYOUTS[_current_layout()]),
+            ('Layout', LAYOUTS[get_layout()]),
             ('Browser', browser_name(user_agent)),
             ('Operating system', os_name(user_agent)),
             ('User agent', user_agent or 'Not sent'),

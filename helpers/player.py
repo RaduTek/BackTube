@@ -8,7 +8,7 @@ from yt_dlp import YoutubeDL
 
 from config import config
 from . import flash, flv
-from .flags import get_flag
+from .flags import get_layout
 from .innertube import FeedItem
 from .innertube.watch import WatchPageData
 from .store import media as media_store
@@ -68,7 +68,7 @@ PLAYER_ASSETS_2013 = {
 
 
 def _player_assets() -> dict[str, str]:
-    is_2013 = get_flag('preferred_version') == '2013'
+    is_2013 = get_layout() == '2013'
     return dict(PLAYER_ASSETS_2013 if is_2013 else PLAYER_ASSETS)
 
 
@@ -572,7 +572,7 @@ def get_player_data(
             'flash': False,
         }
     }
-    if get_flag('preferred_version') == '2013':
+    if get_layout() == '2013':
         # The 2013 stylesheet sizes the player, also after "Large player".
         del player_config_final['attrs']['width'], player_config_final['attrs']['height']
     if related_video_map:

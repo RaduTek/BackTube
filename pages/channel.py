@@ -6,7 +6,7 @@ from werkzeug.exceptions import NotFound
 
 from . import channel_navigator, get_preferred_template
 from helpers import flash, links, player
-from helpers.flags import get_flag
+from helpers.flags import get_layout
 from helpers.innertube import FeedCollection
 from helpers.innertube.channel import (
     CHANNEL_VIDEOS_PAGE_SIZE,
@@ -133,7 +133,7 @@ def channel_about_page(channel_id: str | None = None, user_id: str | None = None
     """The "About" tab of 2013. The older layouts have this on the channel's main page."""
 
     channel_id, data, common_context = _get_channel_data(channel_id=channel_id, user_id=user_id)
-    if get_flag('preferred_version') != '2013':
+    if get_layout() != '2013':
         return redirect(common_context['base_url'])
     return render_template(get_preferred_template('channel/about'), **common_context, tab='about')
 

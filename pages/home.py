@@ -1,13 +1,13 @@
 from flask import abort, redirect, render_template, request
 
 from . import get_preferred_template
-from helpers.flags import LAYOUTS, get_flag, set_flag
+from helpers.flags import LAYOUTS, chosen_layout, get_layout, set_flag
 from helpers.frontpage import get_frontpage, template_year
 from helpers.homepage import get_homepage_categories, get_homepage_videos
 
 
 def _current_frontpage():
-    frontpage = get_frontpage(template_year(get_flag('preferred_version')))
+    frontpage = get_frontpage(template_year(get_layout()))
     if not frontpage['videos']:
         # Neither a capture nor the fallback playlist is available.
         frontpage['videos'] = get_homepage_videos()
@@ -197,7 +197,7 @@ def _home_2013():
 def feed_page(feed_name: str):
     """A category's page, which the 2013 guide links to."""
 
-    if get_flag('preferred_version') != '2013':
+    if get_layout() != '2013':
         return redirect('/')
     category = next((c for c in get_homepage_categories() if c['feed_id'] == feed_name), None)
     if category is None:
@@ -227,7 +227,8 @@ def home_page():
     """Home page handler
 
     /?version=2010 saves that version, like the settings page does, and then
-    opens the plain home page.
+    opens the plain home page. Without a layout from the user or the server, the
+    version switcher opens instead.
     """
 
     version = request.args.get('version')
@@ -238,7 +239,10 @@ def home_page():
         set_flag(response, 'preferred_version', version)
         return response
 
-    match get_flag('preferred_version'):
+    if chosen_layout() is None:
+        return redirect('/backtube')
+
+    match get_layout():
         case '2013':
             return _home_2013()
         case '2012':
@@ -273,7 +277,7 @@ def guide_ajax():
     )
     context = (
         _feed_context_2013(videos, display_name)
-        if get_flag('preferred_version') == '2013'
+        if get_layout() == '2013'
         else {}
     )
     feed_html = render_template(

@@ -7,7 +7,7 @@ from typing import TypedDict
 from xml.etree import ElementTree
 
 from config import config
-from .flags import get_flag
+from .flags import get_layout
 from .frontpage import get_frontpage, template_year
 from .homepage import (
     CATEGORY_DISPLAY_NAMES,
@@ -119,7 +119,7 @@ def _frontpage_feed() -> StandardFeedData | None:
     """The hourly historical front page as the "recently featured" feed."""
 
     frontpage = get_frontpage(
-        template_year(get_flag('preferred_version')),
+        template_year(get_layout()),
         use_archive=not config.frontpage_api_playlist,
     )
     if not frontpage['videos']:

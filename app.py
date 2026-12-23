@@ -1,12 +1,13 @@
 import os
-from flask import Flask, render_template, request, Response, send_from_directory
+from flask import Flask, redirect, render_template, request, Response, send_from_directory
 from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
 from pages import accounts, api, home, search, watch, channel, playlist, music_api, get_preferred_template
-from pages.backtube import backtube_pages
+from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
 from helpers import cleanup, flv, player, viewcount
+from helpers.flags import has_unknown_layout
 from helpers.formats import get_all_formatters
 from helpers.proxy import proxy_handler
 
@@ -31,6 +32,19 @@ app.register_blueprint(api.bp)
 app.register_blueprint(music_api.bp)
 app.register_blueprint(accounts.bp)
 app.register_blueprint(channel.bp)
+
+@app.before_request
+def replace_unknown_layout():
+    """Let a user whose cookie names an unknown layout choose another one.
+
+    Only for pages: the fragments and data they load fall back to a known layout.
+    """
+
+    # /?version=2012 replaces the cookie by itself
+    sets_layout = request.endpoint == 'home_route' and 'version' in request.args
+    if request.endpoint in LAYOUT_ENDPOINTS and not sets_layout and has_unknown_layout():
+        return redirect('/backtube')
+
 
 def _custom_error_message(error: HTTPException) -> str:
     description = (error.description or '').strip()

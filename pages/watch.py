@@ -3,7 +3,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import get_preferred_template
 from helpers import flash
-from helpers.flags import get_flag
+from helpers.flags import get_layout
 from helpers.pager import create_pager_props
 from helpers.parsers import parse_count, parse_duration_seconds
 from helpers.player import available_qualities_from_formats, get_media_formats, get_player_data
@@ -97,7 +97,7 @@ def watch_page():
         playlist_hud=playlist_hud,
     )
     if request.method == 'GET':  # not HEAD
-        layouts_store.record_view(get_flag('preferred_version'))
+        layouts_store.record_view(get_layout())
     return html
 
 
