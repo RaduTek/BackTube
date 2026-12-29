@@ -16,7 +16,7 @@ Availability is checked at two depths (see the redesign plan):
   available formats (yt-dlp on a cache miss).
 """
 
-from helpers import player
+from helpers import player, video_token
 from helpers.player import QUALITY_FORMAT_MAP
 from helpers.store import media as media_store
 
@@ -112,7 +112,7 @@ def build_media_contents(
         )
     return [
         {
-            'url': f'/get_video?v={video_id}&q={quality}',
+            'url': video_token.video_url(video_id, quality),
             'type': 'video/mp4',
             'quality': quality,
             'yt_format': itag,

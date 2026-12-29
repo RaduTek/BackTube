@@ -2,7 +2,7 @@ from flask import Response, request, render_template
 from werkzeug.exceptions import HTTPException
 
 from . import get_preferred_template
-from helpers import flash
+from helpers import flash, video_token
 from helpers.flags import get_layout
 from helpers.pager import create_pager_props
 from helpers.parsers import parse_count, parse_duration_seconds
@@ -105,8 +105,13 @@ def get_video_info():
     """The Flash player's request for a video's details and (fresh) stream URLs."""
 
     video_id = request.args.get('video_id', '')
+    pt = ''
+    if video_token.enabled():
+        pt = video_token.verify_page_token(video_id, request.args.get('authkey', ''))
     if not video_id:
         body = flash.video_info_error('Missing video ID')
+    elif pt is None:
+        body = flash.video_info_error('This page has expired. Reload it to play the video.')
     else:
         try:
             video = get_watch_data(video_id)['video']
@@ -116,6 +121,7 @@ def get_video_info():
                 title=video.get('title', ''),
                 author=video.get('channel_name', ''),
                 length_seconds=parse_duration_seconds(video.get('duration', '0:0')),
+                pt=pt,
             )
         except HTTPException as error:
             body = flash.video_info_error(error.description or error.name)

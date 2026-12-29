@@ -95,6 +95,8 @@ with `isNaN()`, so nothing else changes.
 - `HTTPVideoPlayer.playStream()` no longer reports each play to `/get_video`. No argument
   turns that off.
 - It only reads `fmt_map` and `fmt_url_map`, not the later lists.
+- `YouTubeEnvironment` reads the `authkey` argument and sends it with `/get_video_info`,
+  as the later versions already do.
 
 **2009 and 2010**
 
@@ -141,6 +143,8 @@ are in [`helpers/flash.py`](../helpers/flash.py) and
   360p counts as "large".
 - **`token` and `timestamp`** must be present and recent (under five hours old).
   Otherwise the player asks `/get_video_info` for new stream URLs.
+- **`authkey`** is what `/get_video_info` asks for when video URLs are signed
+  (`helpers/video_token.py`). The player passes it on unchanged.
 - **`fexp=904448`** is YouTube's experiment for turning off "tag streaming" in 2012, which
   uses `NetStream.appendBytes`. Ruffle lacks it.
 - **`BASE_YT_URL`** points the player's links and requests at BackTube.

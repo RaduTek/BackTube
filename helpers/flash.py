@@ -15,6 +15,7 @@ from urllib.parse import quote, urlencode
 from flask import request
 
 from config import config
+from . import video_token
 from .flags import get_flag, get_layout
 
 # Player version -> SWF. A layout uses the version of the same name, if there is one.
@@ -91,18 +92,20 @@ def swf_url() -> str:
     return SWF_URLS[_DEFAULT_VERSION]
 
 
-def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
-    """The player arguments that list a video's streams."""
+def stream_args(video_id: str, qualities: list[str], pt: str = '') -> dict[str, str]:
+    """The player arguments that list a video's streams.
 
-    base_url = request.url_root
+    ``pt`` is the player token to keep, if the player already has one.
+    """
+
+    base_url = request.url_root.rstrip('/')
     formats, streams, old_streams = [], [], []
     formats_2009, streams_2009 = [], []
     for quality, (itag, size) in _FORMATS.items():
         if quality not in qualities:
             continue
         formats.append(f'{itag}/{size}/{_MINIMUM_FLASH}')
-        url = f'{base_url}get_video?' + urlencode(
-            {'v': video_id, 'q': quality, 'container': 'flv'})
+        url = base_url + video_token.video_url(video_id, quality, container='flv', pt=pt)
         old_streams.append(f'{itag}|{url}||')
         formats_2009.append(f'{itag}/0/{_MINIMUM_FLASH}')
         streams_2009.append(f'{itag}|{url}')
@@ -132,8 +135,11 @@ def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
 def player_args(video_id: str, qualities: list[str], title: str = '', author: str = '') -> dict:
     """Arguments that differ from, or add to, the HTML5 player's."""
 
+    pt = video_token.player_token(video_id) if video_token.enabled() else ''
     return {
-        **stream_args(video_id, qualities),
+        **stream_args(video_id, qualities, pt),
+        # The player sends this along when it asks for get_video_info
+        **({'authkey': video_token.page_token(video_id, pt)} if pt else {}),
         'title': title,
         'author': author,
         'fexp': _NO_TAG_STREAMING,
@@ -147,7 +153,8 @@ def player_args(video_id: str, qualities: list[str], title: str = '', author: st
 MODULE_ARGS = ('cc_module', 'cc3_module', 'endscreen_module')
 
 
-def video_info(video_id: str, qualities: list[str], title: str, author: str, length_seconds: int) -> str:
+def video_info(video_id: str, qualities: list[str], title: str, author: str, length_seconds: int,
+               pt: str = '') -> str:
     """Body of a successful ``/get_video_info`` reply."""
 
     return urlencode({
@@ -156,7 +163,7 @@ def video_info(video_id: str, qualities: list[str], title: str, author: str, len
         'title': title,
         'author': author,
         'length_seconds': length_seconds,
-        **stream_args(video_id, qualities),
+        **stream_args(video_id, qualities, pt),
     })
 
 

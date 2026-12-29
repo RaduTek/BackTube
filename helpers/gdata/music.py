@@ -12,6 +12,7 @@ advertise the regular muxed video qualities.
 import re
 from datetime import datetime, timezone
 
+from helpers import video_token
 from helpers.gdata.streams import build_media_contents
 from helpers.innertube.music import is_video_track
 from helpers.links import video_thumbnail_url
@@ -96,7 +97,7 @@ def audio_contents(video_id: str, requested_itags: list[int] | None = None) -> l
         if quality not in available or (wanted_audio and itag not in wanted_audio):
             continue
         contents.append({
-            'url': f'/get_video?v={video_id}&q={quality}',
+            'url': video_token.video_url(video_id, quality),
             'type': 'audio/mp4',
             'medium': 'audio',
             'quality': quality,

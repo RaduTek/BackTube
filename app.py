@@ -6,7 +6,7 @@ from werkzeug.exceptions import HTTPException
 from config import config
 from pages import accounts, api, home, search, watch, channel, playlist, music_api, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
-from helpers import cleanup, flv, player, viewcount
+from helpers import cleanup, flv, player, video_token, viewcount, visitor
 from helpers.flags import has_unknown_layout
 from helpers.formats import get_all_formatters
 from helpers.proxy import proxy_handler
@@ -24,6 +24,9 @@ app.jinja_env.autoescape = select_autoescape(
     )
 )
 
+# signs a video's URL where a template builds it
+app.add_template_global(video_token.video_url, 'signed_video_url')
+
 # one worker per cycle deletes expired / unknown cache files (helpers/cleanup.py)
 cleanup.start_scheduler()
 
@@ -32,6 +35,17 @@ app.register_blueprint(api.bp)
 app.register_blueprint(music_api.bp)
 app.register_blueprint(accounts.bp)
 app.register_blueprint(channel.bp)
+
+@app.before_request
+def identify_visitor():
+    """Only on pages: API clients, players and fragments don't start a visit."""
+
+    if request.endpoint in LAYOUT_ENDPOINTS or request.blueprint == backtube_pages.name:
+        visitor.identify()
+
+
+app.after_request(visitor.save)
+
 
 @app.before_request
 def replace_unknown_layout():
@@ -140,17 +154,19 @@ def get_video_info_route():
 
 @app.get("/media/<path:filename>")
 def media(filename):
+    params = video_token.media_params(filename)
+    if params is None:
+        return player.forbidden()
     media_dir = os.path.join(config.cache_dir, 'media')
     # Platform MIME tables disagree on .m4a (audio/x-m4a, audio/m4a); use the standard type.
     mimetype = {'.m4a': 'audio/mp4', '.flv': flv.MIMETYPE}.get(os.path.splitext(filename)[1])
     response = send_from_directory(media_dir, filename, mimetype=mimetype)
     if response.status_code in (200, 206):
-        viewcount.count_view(
-            request.method,
-            filename,
-            request.headers.get('Range'),
-            request.access_route[0] if request.access_route else (request.remote_addr or ''),
-        )
+        request_info = (request.method, filename, request.headers.get('Range'))
+        if video_token.enabled():
+            viewcount.count_signed_view(*request_info, params['pt'])
+        else:
+            viewcount.count_view(*request_info, visitor.client_address())
     return response
 
 

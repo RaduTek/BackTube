@@ -13,6 +13,7 @@ from pathlib import Path
 
 URL_VALIDATOR = 'com/google/youtube/util/UrlValidator.as'
 ENVIRONMENT = 'com/google/youtube/model/Environment.as'
+YOUTUBE_ENVIRONMENT = 'com/google/youtube/model/YouTubeEnvironment.as'
 REQUEST_LOADER = 'com/google/utils/RequestLoader.as'
 VIDEO_STATS = 'com/google/utils/VideoStats.as'
 HTTP_PLAYER = 'com/google/youtube/players/HTTPVideoPlayer.as'
@@ -205,6 +206,41 @@ WAIT_FOR_SEEK = (
 ''',
 )
 
+# 2009: send the authkey argument along with get_video_info, as the later versions do.
+SEND_AUTHKEY: Edits = [
+    (
+        '''      public var eurl:String = "";
+''',
+        '''      public var eurl:String = "";
+      public var authKey:String = "";
+''',
+    ),
+    (
+        '''            this.interfaceLanguage = param1.hl;
+         }
+''',
+        '''            this.interfaceLanguage = param1.hl;
+         }
+         if(param1.authkey)
+         {
+            this.authKey = param1.authkey;
+         }
+''',
+    ),
+    (
+        '''            _loc3_.hl = this.interfaceLanguage;
+         }
+''',
+        '''            _loc3_.hl = this.interfaceLanguage;
+         }
+         if(this.authKey)
+         {
+            _loc3_.authkey = this.authKey;
+         }
+''',
+    ),
+]
+
 # 2009 and 2010: every stream restarts its clock at zero, not only MP4 ones.
 SEEK_FROM_START = (
     '''         if(_loc3_.isMp4)
@@ -244,6 +280,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
          return isSubdomain(param1,_loc2_) || isOwnOrigin(param1);''',
         ),
         ENVIRONMENT: LEARN_OWN_ORIGIN,
+        YOUTUBE_ENVIRONMENT: SEND_AUTHKEY,
         # VideoStats sends through RequestLoader in this version.
         REQUEST_LOADER: [IMPORT_URL_VALIDATOR, GUARD_LOAD],
         HTTP_PLAYER: [

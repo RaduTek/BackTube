@@ -131,10 +131,30 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_PROXY_RETENTION_DAYS` | `30` | Days after it was fetched that a proxied response is deleted; `0` disables proxy cleanup |
 | `BACKTUBE_CLEANUP_INTERVAL_HOURS` | `6` | Hours between background cache cleanups; `0` disables the background run |
 | `BACKTUBE_CLEANUP_GRACE_HOURS` | `6` | Minimum age of a file the database doesn't know about before cleanup deletes it |
+| `BACKTUBE_VIDEO_TOKEN_SECRET` | empty | Secret that signs video URLs, see [Signed video URLs](#signed-video-urls); empty turns signing off |
+| `BACKTUBE_VIDEO_TOKEN_TTL_HOURS` | `12` | Hours a signed video URL works for |
+| `BACKTUBE_VIEW_COOLDOWN_MINUTES` | `30` | Minutes before a visitor's next view of a video counts, if the video's length isn't known (only with signed video URLs) |
 | `BACKTUBE_DEBUG_DUMP_RESPONSES` | `False` | Save raw API responses as JSON under `<cache>/debug_dump` |
 
 The Docker image also reads `BACKTUBE_BIND`, `BACKTUBE_PORT` and
 `BACKTUBE_WORKERS` for gunicorn.
+
+### Signed video URLs
+
+Set `BACKTUBE_VIDEO_TOKEN_SECRET` to a long random string, such as the output of
+`openssl rand -hex 32`, to play videos only from URLs that BackTube has issued, in its
+pages or its API. `/get_video` and `/media` then answer 403 to URLs that are made up,
+changed or expired, and `/get_video_info` only answers the Flash player of a page. All
+workers need the same secret, and changing it invalidates every URL issued before.
+
+This doesn't restrict who can open a page or a feed, and an issued URL works for anyone
+until it expires. API clients have to use the URLs from the feeds as they are, and add
+any parameters of their own at the end.
+
+Views are then counted per visitor instead of per IP address, using the random ID that
+every visitor gets in the `backtube_visitor` cookie. A page load counts once at most, even
+if the video is replayed or changes quality. Reloading the page counts again only once the
+length of the video (at least a minute) has passed since the visitor's last counted view.
 
 ### Cache cleanup
 

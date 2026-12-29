@@ -4,10 +4,11 @@ from pathlib import Path
 from flask import Response, request, redirect
 from typing import TypedDict
 from urllib.parse import urlencode, quote
+from werkzeug.datastructures import MultiDict
 from yt_dlp import YoutubeDL
 
 from config import config
-from . import flash, flv
+from . import flash, flv, video_token
 from .flags import get_layout
 from .innertube import FeedItem
 from .innertube.watch import WatchPageData
@@ -16,10 +17,17 @@ from .parsers import parse_duration_seconds, truthy
 from logger import logger
 
 
-def _media_rel_path(video_id: str, file_name: str) -> str:
-    """Path of a downloaded media file relative to the cache dir (for the URL)."""
+def forbidden() -> Response:
+    """The answer to a video URL without a valid token."""
 
-    return (Path('media') / video_id / file_name).as_posix()
+    return Response('This video URL is invalid or has expired', 403, mimetype='text/plain')
+
+
+def _redirect_to_media(video_id: str, file_name: str, params: MultiDict):
+    """Send the client of a ``/get_video`` request to a downloaded media file."""
+
+    path = (Path(video_id) / file_name).as_posix()
+    return redirect(video_token.media_url(path, params.get('pt', '')), code=302)
 
 
 def _media_abs_path(video_id: str, file_name: str) -> str:
@@ -287,7 +295,7 @@ def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
 
     return [
         {
-            'url': f"/get_video?v={video_id}&q={quality}",
+            'url': video_token.video_url(video_id, quality),
             'type': 'video/mp4',
             'quality': quality,
             'itag': QUALITY_FORMAT_MAP[quality],
@@ -296,20 +304,20 @@ def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
     ]
 
 
-def _video_response(video_id: str, file_name: str):
+def _video_response(video_id: str, file_name: str, params: MultiDict):
     """Send the client to a downloaded video, as FLV with ``container=flv``.
 
     ``begin=<ms>`` (the Flash player seeking ahead) streams the FLV from there.
     """
 
-    if request.args.get('container') != 'flv':
-        return redirect(f"/{_media_rel_path(video_id, file_name)}", code=302)
+    if params.get('container') != 'flv':
+        return _redirect_to_media(video_id, file_name, params)
 
     try:
         flv_file = flv.ensure(Path(_media_abs_path(video_id, file_name)))
-        begin = request.args.get('begin', 0, type=int)
+        begin = params.get('begin', 0, type=int)
         if begin <= 0:
-            return redirect(f"/{_media_rel_path(video_id, flv_file.name)}", code=302)
+            return _redirect_to_media(video_id, flv_file.name, params)
         length, chunks = flv.open_at(flv_file, begin)
     except (flv.FlvError, OSError):
         logger.exception(f"Could not serve {video_id} ({file_name}) as FLV")
@@ -318,15 +326,19 @@ def _video_response(video_id: str, file_name: str):
 
 
 def get_video():
-    video_id = request.args.get('v')
-    quality = request.args.get('q', 'medium').strip()
-    fallback = truthy(request.args.get('fallback'))
+    params = video_token.video_params()
+    if params is None:
+        return forbidden()
+
+    video_id = params.get('v')
+    quality = params.get('q', 'medium').strip()
+    fallback = truthy(params.get('fallback'))
 
     if not video_id:
         return "Missing video ID", 400
 
     if quality in AUDIO_QUALITY_FORMAT_MAP:
-        return get_audio(video_id, quality, fallback)
+        return get_audio(video_id, quality, params, fallback)
 
     if quality not in QUALITY_TAGS:
         logger.warning(f"Unknown quality: {quality}, accepted values: {QUALITY_TAGS}")
@@ -352,7 +364,7 @@ def get_video():
                 logger.info(
                     f"Video {video_id} in quality {quality} available in cache ({file_name})"
                 )
-            return _video_response(video_id, file_name)
+            return _video_response(video_id, file_name, params)
 
         if formats is None:
             formats = get_media_formats(video_id)
@@ -400,7 +412,7 @@ def get_video():
         logger.info(
             f"Downloaded video {video_id} in quality {candidate} ({out_file_name})"
         )
-        return _video_response(video_id, out_file_name)
+        return _video_response(video_id, out_file_name, params)
 
     logger.warning(f"Missing formats for quality {quality}: {last_missing}")
     return f"Missing formats for quality {quality}: {last_missing}", 400
@@ -416,7 +428,7 @@ def available_audio_qualities_from_formats(formats: list[dict]) -> list[str]:
     ]
 
 
-def get_audio(video_id: str, quality: str, fallback: bool = False):
+def get_audio(video_id: str, quality: str, params: MultiDict, fallback: bool = False):
     """Serve an audio-only M4A for ``video_id`` (download + cache on a miss)."""
 
     start = AUDIO_QUALITY_ORDER.index(quality)
@@ -428,7 +440,7 @@ def get_audio(video_id: str, quality: str, fallback: bool = False):
         file_name = saved.get(candidate, {}).get('file')
         if file_name:
             logger.info(f"Audio {video_id} in quality {candidate} available in cache ({file_name})")
-            return redirect(f"/{_media_rel_path(video_id, file_name)}", code=302)
+            return _redirect_to_media(video_id, file_name, params)
 
         if formats is None:
             formats = get_media_formats(video_id)
@@ -449,7 +461,7 @@ def get_audio(video_id: str, quality: str, fallback: bool = False):
             'saved_at': int(datetime.now().timestamp()),
         }
         media_store.update_saved(video_id, candidate, saved[candidate])
-        return redirect(f"/{_media_rel_path(video_id, out_file_name)}", code=302)
+        return _redirect_to_media(video_id, out_file_name, params)
 
     return f"No audio format available for quality {quality}", 400
 

@@ -58,6 +58,13 @@ class Config:
     # Files the database does not know about are removed only once they are this
     # old, so downloads and proxy writes still in progress are left alone.
     cleanup_grace_hours: float = float(os.getenv('BACKTUBE_CLEANUP_GRACE_HOURS', '6'))
+    # Signed video URLs (helpers/video_token.py). While the secret is set, videos only
+    # play from URLs that BackTube issued. Changing it invalidates them all.
+    video_token_secret: str = os.getenv('BACKTUBE_VIDEO_TOKEN_SECRET', '')
+    video_token_ttl_hours: float = float(os.getenv('BACKTUBE_VIDEO_TOKEN_TTL_HOURS', '12'))
+    # With signed URLs, a visitor's next view of a video counts once the video's length
+    # has passed since the last one. This is used when the length isn't known.
+    view_cooldown_minutes: float = float(os.getenv('BACKTUBE_VIEW_COOLDOWN_MINUTES', '30'))
 
 
 config = Config()

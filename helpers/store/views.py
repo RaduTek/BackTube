@@ -59,8 +59,15 @@ def since_day(period: str, now: datetime | None = None) -> str | None:
     return _day(now - timedelta(days=days - 1))
 
 
-def claim_view(client: str, video_id: str, now: datetime | None = None) -> bool:
+def claim_view(
+    client: str,
+    video_id: str,
+    now: datetime | None = None,
+    window: timedelta | None = None,
+) -> bool:
     """Whether this client's request for ``video_id`` is a new view.
+
+    Repeats within ``window`` (default ``DEDUPE_WINDOW``) aren't.
 
     Atomic across workers: the upsert only matches an expired marker, so while an
     unexpired one exists the upsert collides on ``_id`` and raises
@@ -71,7 +78,7 @@ def claim_view(client: str, video_id: str, now: datetime | None = None) -> bool:
     try:
         get_collection(VIEW_DEDUPE_COLLECTION).update_one(
             {'_id': f'{client}|{video_id}', 'expires_at': {'$lte': now}},
-            {'$set': {'expires_at': now + DEDUPE_WINDOW}},
+            {'$set': {'expires_at': now + (window or DEDUPE_WINDOW)}},
             upsert=True,
         )
         return True

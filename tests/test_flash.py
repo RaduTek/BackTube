@@ -10,6 +10,8 @@ from urllib.parse import parse_qs, parse_qsl
 import pytest
 from werkzeug.exceptions import Forbidden
 
+from flask import request
+
 from app import app
 from config import config
 from helpers import flash, flv, player
@@ -108,7 +110,7 @@ def cached(sample, tmp_path, monkeypatch):
 def test_video_response_containers(cached):
     def respond(query):
         with app.test_request_context(f'/get_video?v=abc&{query}'):
-            return player._video_response('abc', 'video_medium.mp4')
+            return player._video_response('abc', 'video_medium.mp4', request.args)
 
     assert respond('').location == '/media/abc/video_medium.mp4'
     assert respond('container=flv').location == '/media/abc/video_medium.flv'
