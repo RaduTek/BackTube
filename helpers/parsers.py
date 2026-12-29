@@ -7,6 +7,16 @@ def truthy(value: str | None) -> bool:
     return (value or '').strip().lower() in {'1', 'true', 'yes'}
 
 
+def parse_start_time(value: str | None) -> int:
+    """Seconds in a start time such as "90", "90s" or "1h2m3s"; 0 if it isn't one."""
+
+    match = re.fullmatch(r'(?:(\d{1,3})h)?(?:(\d{1,5})m)?(?:(\d{1,6})s?)?', (value or '').strip().lower(), re.ASCII)
+    if not match:
+        return 0
+    hours, minutes, seconds = (int(part or 0) for part in match.groups())
+    return hours * 3600 + minutes * 60 + seconds
+
+
 def parse_int(
     value: str | int | None,
     default: int = 0,

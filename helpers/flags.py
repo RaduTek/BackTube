@@ -1,5 +1,5 @@
 from typing import TypedDict
-from flask import request
+from flask import g, request
 
 from config import config
 from utils import is_boolean_string
@@ -87,10 +87,23 @@ def chosen_layout() -> str | None:
     return None
 
 
+def use_layout(layout: str) -> None:
+    """Draw this request with a layout named in its URL, if that layout exists."""
+
+    if layout in LAYOUTS:
+        g.url_layout = layout
+
+
+def url_layout() -> str | None:
+    """The layout from ``use_layout``."""
+
+    return g.get('url_layout')
+
+
 def get_layout() -> str:
     """The layout to draw this request with, which always exists."""
 
-    return chosen_layout() or DEFAULT_FLAGS['preferred_version']
+    return url_layout() or chosen_layout() or DEFAULT_FLAGS['preferred_version']
 
 
 def set_flag(response, key: str, value: str) -> None:

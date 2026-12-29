@@ -1,0 +1,20 @@
+{# The embed code under the Share panel of 2010 to 2012. #}
+{% import '_share/_macros.html.j2' as s with context %}
+<form onsubmit="return false;">
+    {{ s.embed_code() }}
+    <p class="share-embed-code-description">After making your selection, copy and paste the embed code above. The code changes based on your selection.</p>
+    <hr>
+    {{ s.embed_options(layouts, layout) }}
+    <hr>
+    <ul class="share-embed-size-list">
+        {% for name, width, height in s.sizes %}
+        <li class="share-embed-size {{ name }} wide"><label><input type="radio" class="share-embed-size-radio" name="size" value="{{ name }}" data-width="{{ width }}" data-height="{{ height }}"><span class="share-embed-size-name">{{ width }} &times; {{ height }}</span><span class="share-embed-size-box share-embed-radio-box"></span></label></li>
+        {% endfor %}
+        <li class="share-embed-size custom"><label><input type="radio" class="share-embed-size-radio share-embed-size-radio-custom" name="size" value="custom"><span class="share-embed-size-name">Custom</span></label>
+            <ul class="share-embed-customize">
+                <li>Width <input type="text" class="share-embed-size-custom-width" maxlength="4"></li>
+                <li>Height <input type="text" class="share-embed-size-custom-height" maxlength="4"></li>
+            </ul>
+        </li>
+    </ul>
+</form>

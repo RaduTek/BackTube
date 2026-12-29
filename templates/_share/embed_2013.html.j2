@@ -1,0 +1,17 @@
+{# The embed code under the Share panel of the 2013 watch page. #}
+{% import '_share/_macros.html.j2' as s with context %}
+<form onsubmit="return false;">
+    {{ s.embed_code() }}
+    <div class="share-size-options">
+        <label for="embed-layout-options">Video size:</label>
+        <select id="embed-layout-options">
+            {% for name, width, height in s.sizes %}<option value="{{ name }}" data-width="{{ width }}" data-height="{{ height }}">{{ width }} &times; {{ height }}</option>{% endfor %}
+            <option value="custom">Custom size</option>
+        </select>
+        <span id="share-embed-customize" class="hid" style="display: none;">
+            <input type="text" class="share-embed-size-custom-width" maxlength="4" title="Width"> &times;
+            <input type="text" class="share-embed-size-custom-height" maxlength="4" title="Height">
+        </span>
+    </div>
+    {{ s.embed_options(layouts, layout) }}
+</form>

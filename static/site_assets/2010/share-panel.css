@@ -1,0 +1,69 @@
+/* The Share panel: the rules of YouTube's 2011 stylesheet, as the 2010 one has none for it. */
+.share-panel{overflow:hidden;padding:5px}
+.share-panel-url-container{overflow:hidden;margin-bottom:15px;padding-bottom:15px;border-bottom:1px solid #ccc}
+.share-panel-url-label{float:left}
+.share-panel-url-label span{display:block;margin-bottom:0.25em;color:#666}
+.share-panel-url{color:#666;font-size:1.8em;width:400px;padding:2px}
+.share-panel .yt-uix-expander-head a{color:#4272db;cursor:pointer}
+.share-panel-url-container .yt-uix-expander-head{line-height:3.2em}
+.share-panel-url-options{margin-left:420px;margin-top:1.4em;line-height:2.2}
+.share-panel-url-options .yt-uix-expander-head{display:none}
+.share-panel-url-options.yt-uix-expander-collapsed .yt-uix-expander-head{display:block}
+.share-panel-url-options .option-container{white-space:nowrap;margin-right:1em}
+.share-panel-start-at-time{width:50px}
+.share-panel-buttons{line-height:32px}
+.share-panel-main-buttons{float:left;max-width:45%}
+.yt-uix-expander-collapsed .share-panel-main-buttons{max-width:none}
+.share-panel-main-buttons button{margin-right:5px}
+.share-panel-embed{font-weight:bold}
+.share-panel-embed-container,.share-panel-email-container{clear:both;margin-top:15px;padding-top:15px;border-top:1px solid #ccc}
+.share-panel-services{float:left;padding-left:10px;margin-left:10px;border-left:1px dotted #666;line-height:0;width:50%;*width:55%}
+.yt-uix-expander-collapsed .share-panel-services{width:auto}
+.share-panel-services li{display:inline}
+.share-panel-services .secondary li{display:block;margin-bottom:5px}
+.yt-uix-expander-collapsed .share-group.primary{float:left;margin-bottom:0}
+.share-group.primary{margin-bottom:15px}
+.share-group.secondary{float:left;width:50%}
+.yt-uix-expander-collapsed .share-group.secondary{display:none}
+.share-group.primary .share-panel-services-dynamic{position:relative;top:7px;margin:0 3px;display:inline-block;width:32px;height:20px;overflow:hidden;*display:inline;*top:-4px}
+#ie .share-group.primary .share-panel-services-dynamic>div{*display:inline!important}
+.share-group button{text-align:left}
+.share-group.primary button{margin-right:0.25em}
+.share-panel-show-more{display:none;margin-left:1em}
+.yt-uix-expander-collapsed .share-panel-show-more{display:inline}
+.share-panel-services button{cursor:pointer}
+.share-panel-services button span{display:none}
+.share-panel-services .secondary button span{display:inline;line-height:32px;margin-left:5px;font-size:1.1em;color:#666}
+.share-panel-services .secondary button:hover span{text-decoration:underline}
+.share-panel-services .share-panel-icon{background-image:url(//s.ytimg.com/yt/imgbin/www-sharing-vflUz2Oq0.png);background-repeat:no-repeat;width:32px;height:32px;vertical-align:middle}
+.share-panel-icon-facebook{background-position:0 -528px}
+.share-panel-icon-reddit{background-position:0 -68px}
+.share-panel-icon-twitter{background-position:0 -664px}
+.share-embed-code,.share-embed-code-description{width:460px}
+.share-embed-code{display:block;font-family:monospace;height:54px}
+.share-embed-code-description{font-size:11px;padding-top:6px}
+.share-panel-embed-container hr{border-color:#ccc;border-style:solid;margin:1em 0}
+.share-embed-options{margin-left:1em}
+.share-embed-size-list{overflow:hidden}
+.share-embed-size{float:left;margin:4px;padding:4px;border:1px solid #fff;cursor:hand;cursor:pointer}
+.share-embed-size:hover{border:1px solid #ccc}
+.share-embed-size.selected{border:1px solid #a0b3d9;background:#d8e6fb}
+.share-embed-size>label{display:block;text-align:center}
+.share-embed-size .share-embed-size-name{display:block;white-space:nowrap;color:#666}
+.share-embed-size-radio{display:none}
+.share-embed-size .share-embed-size-box{padding:1px;border:1px solid #999;background:#ddd;display:block;margin:auto 0}
+.share-embed-size:hover .share-embed-radio-box{background:none}
+.share-embed-size:hover .share-embed-radio-box{background:#d8e6fb}
+.share-embed-size.selected .share-embed-radio-box{border:1px solid #a0b3d9;background:#d8e6fb}
+.share-embed-size.default .share-embed-size-box{width:42px;height:32px;margin-left:4px}
+.share-embed-size.medium .share-embed-size-box{width:55px;height:42px}
+.share-embed-size.large .share-embed-size-box{width:63px;height:47px}
+.share-embed-size.hd720 .share-embed-size-box{width:84px;height:63px}
+.share-embed-size.default.wide .share-embed-size-box{width:49px;height:27px}
+.share-embed-size.medium.wide .share-embed-size-box{width:56px;height:31px}
+.share-embed-size.large.wide .share-embed-size-box{width:64px;height:35px}
+.share-embed-size.hd720.wide .share-embed-size-box{width:75px;height:42px}
+.share-embed-size.custom{text-align:right}
+.share-embed-size.custom .share-embed-customize li{margin:0.25em}
+.share-embed-size.custom .share-embed-customize input{width:2.5em}
+.share-embed-customize{padding:0.5em}

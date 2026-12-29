@@ -5,7 +5,7 @@ from . import get_preferred_template
 from helpers import flash, video_token
 from helpers.flags import get_layout
 from helpers.pager import create_pager_props
-from helpers.parsers import parse_count, parse_duration_seconds
+from helpers.parsers import parse_count, parse_duration_seconds, parse_start_time
 from helpers.player import available_qualities_from_formats, get_media_formats, get_player_data
 from helpers.innertube.channel import get_channel_data
 from helpers.innertube.playlist import (
@@ -70,9 +70,11 @@ def watch_page():
         except (IndexError, ValueError):
             playlist_hud = None
 
-    player_args = None
+    player_args = {}
+    if start := parse_start_time(request.args.get('t')):
+        player_args['start'] = str(start)
     if playlist_hud:
-        player_args = {
+        player_args |= {
             'list': playlist_id,
             'playlist_id': playlist_id,
             'index': str(playlist_hud['current_position'] - 1),

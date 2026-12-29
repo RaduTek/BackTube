@@ -82,7 +82,27 @@ formatting changed `params["delete"]` to `params.delete`.
 +            urlParams["private"] = options.privacy; // backtube: IE8 rejects .private
 ```
 
-The same goes for any new code in this script: it must be valid ES3, so no reserved
+### Choose the player version of the embed code
+
+**Where:** `yt$sharing$EmbedShare$initOptions_()` and `yt$sharing$EmbedShare$updateEmbedCode_()`.
+
+**Problem:** the Share panel's embed code has no way to pick a layout's player.
+
+**Change:** the form (`templates/_share/`) has a menu named `embed-version`. The script
+puts its value in the embed URL as `version`, and updates the code when it changes.
+
+```diff
++        share.backtubeVersion_ = options["embed-version"];
++        yt$events$listen(share.backtubeVersion_, "change", goog$bind(yt$sharing$EmbedShare$updateEmbedCode_, null, share));
+...
++        if (share.backtubeVersion_) { // backtube
++            params.version = share.backtubeVersion_.value;
++        }
+```
+
+### Keep the script valid for IE8
+
+The IE8 patch above goes for any new code in this script: it must be valid ES3, so no reserved
 words as property names, and no trailing commas in arrays or objects.
 
 ## The 2013 scripts
@@ -111,3 +131,6 @@ grep -n 'backtube' static/site_assets/2013/js_src/*.js
   page has no player yet, so the script calls `yt.player.embed()` instead. That also
   chooses between HTML5 and Flash.
 - **Reserved words** (both scripts): put back in quotes, for IE8.
+- **Player version of the embed code** (both scripts): the same change as in the 2012
+  script, in the functions that read the form's options, `Ks()` or `tv()`, and that
+  write the code, `Hs()` or `qv()`.

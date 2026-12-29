@@ -17006,6 +17006,8 @@
         if (a.bb) {
             T(a.bb, "click", u(a.Gg, a));
         }
+        a.backtubeVersion = b["embed-version"]; // backtube: the "Player version" menu
+        T(a.backtubeVersion, "change", u(qv, n, a));
     }
     q.qb = function () {
         this.focus();
@@ -17034,6 +17036,9 @@
         var d = {};
         if (a.cb && !a.cb.checked) {
             d.rel = 0;
+        }
+        if (a.backtubeVersion) { // backtube
+            d.version = a.backtubeVersion.value;
         }
         c = xe(c, d);
         if (a.Lb) {

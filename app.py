@@ -4,10 +4,10 @@ from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from pages import accounts, api, home, search, watch, channel, playlist, music_api, get_preferred_template
+from pages import accounts, api, home, search, watch, channel, embed, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
-from helpers import cleanup, flv, player, video_token, viewcount, visitor
-from helpers.flags import has_unknown_layout
+from helpers import cleanup, flv, player, share, video_token, viewcount, visitor
+from helpers.flags import LAYOUTS, has_unknown_layout, use_layout
 from helpers.formats import get_all_formatters
 from helpers.proxy import proxy_handler
 
@@ -26,6 +26,9 @@ app.jinja_env.autoescape = select_autoescape(
 
 # signs a video's URL where a template builds it
 app.add_template_global(video_token.video_url, 'signed_video_url')
+app.add_template_global(share.watch_url, 'share_watch_url')
+app.add_template_global(share.embed_url, 'share_embed_url')
+app.jinja_env.globals['embed_versions'] = LAYOUTS
 
 # one worker per cycle deletes expired / unknown cache files (helpers/cleanup.py)
 cleanup.start_scheduler()
@@ -108,6 +111,10 @@ def search_route():
 def watch_route():
     return watch.watch_page()
 
+@app.get("/embed/<video_id>")
+def embed_route(video_id):
+    return embed.embed_page(video_id)
+
 @app.get("/playlist")
 def playlist_route():
     return playlist.playlist_page()
@@ -138,10 +145,11 @@ def playlist_video_info_ajax_route():
 
 @app.get("/share_ajax")
 def share_ajax_route():
-    return { 'share_html': '<h4>Share HTML goes here...</h4>' }
+    return share_pages.share_ajax()
 
 @app.get("/html5_player_template")
 def html5_player_template_route():
+    use_layout(request.args.get('version', ''))  # an embedded player's
     return render_template(get_preferred_template('html5_player_template'))
 
 @app.get("/get_video")

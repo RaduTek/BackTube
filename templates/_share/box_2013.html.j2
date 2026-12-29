@@ -1,0 +1,17 @@
+{# The Share panel of the 2013 watch page. #}
+{% import '_share/_macros.html.j2' as s with context %}
+<div class="share-panel">
+    <div id="share-panel-buttons" class="share-panel-buttons yt-uix-button-group" data-button-toggle-group="share-panels">
+        <button type="button" class="share-panel-services yt-uix-button yt-uix-button-default yt-uix-button-toggled" data-button-toggle="true" onclick=";return false;"><span class="yt-uix-button-content">Share this video</span></button>
+        <button type="button" class="share-panel-embed yt-uix-button yt-uix-button-default" data-button-toggle="true" onclick=";return false;"><span class="yt-uix-button-content">Embed</span></button>
+        <button type="button" class="yt-uix-button yt-uix-button-default" data-url="{{ email_url }}" onclick="window.location.href = this.getAttribute('data-url'); return false;"><span class="yt-uix-button-content">Email</span></button>
+    </div>
+    <div class="share-panel-services-container">
+        <div id="share-services-container" class="clearfix"><ul class="share-group clearfix">{{ s.service_buttons(services) }}</ul></div>
+        <div class="share-panel-url-container share-panel-reverse">
+            <input type="text" class="share-panel-url" value="{{ watch_url }}" title="Link to this video" readonly>
+            <ul class="share-panel-url-options">{{ s.url_options() }}</ul>
+        </div>
+    </div>
+    <div class="share-panel-embed-container hid"></div>
+</div>

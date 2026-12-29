@@ -8077,6 +8077,9 @@
         if (share.useFlashCheckbox_) {
             yt$events$listen(share.useFlashCheckbox_, "click", goog$bind(share.handleFlashCodeClick_, share));
         }
+        // backtube: the "Player version" menu.
+        share.backtubeVersion_ = options["embed-version"];
+        yt$events$listen(share.backtubeVersion_, "change", goog$bind(yt$sharing$EmbedShare$updateEmbedCode_, null, share));
     };
     yt$sharing$EmbedShare.prototype.reveal = function () {
         this.focus();
@@ -8105,6 +8108,9 @@
         var params = {};
         if (share.showRelatedCheckbox_ && !share.showRelatedCheckbox_.checked) {
             params.rel = 0;
+        }
+        if (share.backtubeVersion_) { // backtube
+            params.version = share.backtubeVersion_.value;
         }
         url = yt$uri$setQueryData(url, params);
         params = yt$sharing$EmbedShare$getSelectedSize_(share);

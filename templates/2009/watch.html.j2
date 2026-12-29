@@ -17,6 +17,8 @@
     .watch-playlist-row .vfacets { font-size: 11px; color: #666; height: 14px; width: 140px; overflow: hidden; }
     .mini-list-view .video-mini-title { line-height: 14px; max-height: 28px; }
     .watch-video-desc { word-wrap: break-word; }
+    #watch-customize-embed-version { padding: 0 6px 6px; font-size: 11px; }
+    #watch-customize-embed-size { height: 70px; }
 </style>
 {% endblock %}
 
@@ -30,7 +32,7 @@
 {% block content %}
 {% set video = data.video %}
 {% set ratings = data.rydratings or {} %}
-{% set watch_url = 'http://' ~ request.host ~ '/watch?v=' ~ video.video_id %}
+{% set watch_url = share_watch_url(video.video_id) %}
 <div id="watch-vid-title" class="title longform"><h1 dir="ltr">{{ video.title }}</h1></div>
 <div id="watch-title-clear" class="clearL"></div>
 
@@ -74,7 +76,18 @@
             </div>
             <div id="watch-url-embed-wrapper">
                 <div id="watch-url-div"><label for="watch-url-field">URL</label><input id="watch-url-field" type="text" value="{{ watch_url }}" readonly onclick="this.select();"><div class="clearL"></div></div>
-                <div id="watch-embed-div"><label for="embed_code">Embed</label><input id="embed_code" type="text" value="{{ '<iframe width="480" height="295" src="http://' ~ request.host ~ '/embed/' ~ video.video_id ~ '" frameborder="0" allowfullscreen></iframe>' }}" readonly onclick="this.select();"><div class="clearL"></div></div>
+                <div id="watch-embed-div"><label for="embed_code">Embed</label><input id="embed_code" type="text" value="" readonly onclick="this.select();"><div id="watch-embed-customize-wrapper"><button type="button" id="watch-embed-customize" class="master-sprite" title="Customize" onclick="return toggleCustomizeEmbed();"></button></div><div class="clearL"></div></div>
+                <div id="watch-customize-embed-div" style="display: none;"><form id="watch-customize-embed-form" onsubmit="return false;">
+                    <div id="watch-customize-embed-desc">After making your selection, copy and paste the embed code above. The code changes based on your selection.</div>
+                    <div id="watch-customize-embed-version"><label for="watch-embed-version">Player version:</label>
+                        <select id="watch-embed-version" onchange="updateEmbedCode();">{% for value, name in embed_versions.items() %}<option value="{{ value }}"{{ ' selected' if value == '2009' }}>{{ name }}</option>{% endfor %}</select>
+                    </div>
+                    <div id="watch-customize-embed-size">
+                        {% for name, width, height in [('small', 425, 264), ('default', 480, 295), ('medium', 560, 340), ('large', 640, 385)] %}
+                        <a href="#" id="watch-embed-size-radio-{{ name }}-wide" class="watch-embed-size-radio-link{{ ' radio_selected' if name == 'default' }}" onclick="return selectEmbedSize(this, {{ width }}, {{ height }});"><div id="watch-embed-size-{{ name }}-box-wide" class="watch-embed-radio-box"><div></div></div><span class="watch-embed-size-radio-text">{{ width }}x{{ height }}</span></a>
+                        {% endfor %}
+                    </div>
+                </form></div>
             </div>
         </div></div>
     </div>
@@ -192,6 +205,27 @@ function selectWatchTab(selected) {
     }
     return false;
 }
+var embedUrl = {{ share_embed_url(data.video.video_id) | tojson }};
+var embedSize = [480, 295];
+function updateEmbedCode() {
+    var url = embedUrl.replace(/version=\d+/, 'version=' + document.getElementById('watch-embed-version').value);
+    document.getElementById('embed_code').value = '<iframe width="' + embedSize[0] + '" height="' + embedSize[1] + '" src="' + url + '" frameborder="0" allowfullscreen><\/iframe>';
+}
+function toggleCustomizeEmbed() {
+    var box = document.getElementById('watch-customize-embed-div');
+    box.style.display = box.style.display == 'none' ? '' : 'none';
+    return false;
+}
+function selectEmbedSize(link, width, height) {
+    var links = document.getElementById('watch-customize-embed-size').getElementsByTagName('a');
+    for (var i = 0; i < links.length; i++) {
+        links[i].className = 'watch-embed-size-radio-link' + (links[i] == link ? ' radio_selected' : '');
+    }
+    embedSize = [width, height];
+    updateEmbedCode();
+    return false;
+}
+updateEmbedCode();
 var channelVideosLoaded = false;
 function loadChannelVideos() {
     if (channelVideosLoaded) return;

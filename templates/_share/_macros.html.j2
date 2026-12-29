@@ -1,0 +1,32 @@
+{# The class names are those that YouTube's share scripts and stylesheets look for. #}
+{% set pixel = '//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif' %}
+
+{# 2011 has its own names for the icons. #}
+{% macro service_buttons(services) %}
+{% for service in services %}
+<li><button type="button" class="share-service-button" title="Share to {{ service.name }}" data-service-name="{{ service.name | upper }}" data-url="{{ service.url }}" onclick="window.open(this.getAttribute('data-url'), '_blank', 'width=620,height=440,scrollbars=yes,resizable=yes'); return false;"><img src="{{ pixel }}" alt="{{ service.name }}" class="share-panel-icon share-panel-icon-{{ service.id }} share-service-icon share-service-icon-{{ service.id }}"> <span>{{ service.name }}</span></button></li>
+{% endfor %}
+{% endmacro %}
+
+{% macro url_options() %}
+<li class="option-container share-panel-start-at-container"><label><input type="checkbox" class="share-panel-start-at"> Start at:</label> <input type="text" class="share-panel-start-at-time" value="0:00"></li>
+<li class="option-container"><label><input type="checkbox" class="share-panel-long-url"> YouTube link</label></li>
+{% endmacro %}
+
+{% macro embed_code() %}
+<textarea class="share-embed-code" rows="3" cols="60" readonly></textarea>
+{% endmacro %}
+
+{# The script needs "delayed-cookies" to exist: YouTube's youtube-nocookie.com. #}
+{% macro embed_options(layouts, layout) %}
+<ul class="share-embed-options">
+    <li><label><input type="checkbox" class="share-embed-option" name="show-related" checked> Show suggested videos when the video finishes</label></li>
+    <li><label><input type="checkbox" class="share-embed-option" name="use-https"{{ ' checked' if request.is_secure }}> Use HTTPS</label></li>
+    <li><label>Player version: <select class="share-embed-option" name="embed-version">
+        {% for value, name in layouts.items() %}<option value="{{ value }}"{{ ' selected' if value == layout }}>{{ name }}</option>{% endfor %}
+    </select></label></li>
+    <li class="hid" style="display: none;"><input type="checkbox" class="share-embed-option" name="delayed-cookies"></li>
+</ul>
+{% endmacro %}
+
+{% set sizes = [('default', 560, 315), ('medium', 640, 360), ('large', 853, 480), ('hd720', 1280, 720)] %}

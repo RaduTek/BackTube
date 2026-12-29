@@ -39,6 +39,8 @@
   played in the HTML5 player.
 - **Original Flash player** (optional): the watch page can use YouTube's own
   player SWF from 2009 to 2013 instead, in Flash Player or [Ruffle](https://ruffle.rs).
+- **Sharing and embedding**: the Share panel offers links and embed code, and the
+  [embedded player](#embedding-videos) works on other sites, in the version you pick.
 - **Legacy GData v2 API**: Atom XML feeds under `/feeds/api/...` (videos,
   search, related, comments, standard feeds, playlists, channels and user
   uploads) for old apps and devices. A GData-style YouTube Music API lives under
@@ -138,6 +140,26 @@ Flask CLI also reads them from a `.env` file.
 
 The Docker image also reads `BACKTUBE_BIND`, `BACKTUBE_PORT` and
 `BACKTUBE_WORKERS` for gunicorn.
+
+### Embedding videos
+
+Copy the embed code from a watch page (under Share, or beside the video in 2009), or
+write it yourself:
+
+```html
+<iframe width="560" height="315" src="http://localhost:5000/embed/VIDEO_ID?version=2010" frameborder="0" allowfullscreen></iframe>
+```
+
+| Parameter | Description |
+| --- | --- |
+| `version` | Whose player to show, `2009` to `2013`. Without it, the visitor's or the server's layout is used |
+| `start` | Where to start, in seconds or like `1m30s` |
+| `autoplay` | `1` plays the video right away, if the browser allows it |
+| `rel` | `0` hides the suggested videos at the end |
+| `player` | `html5`, `flash` or `flash-2010`, as on the [watch page](#flash-player) |
+
+Pages on HTTPS can only embed a server on HTTPS. If yours is behind an HTTPS proxy, check
+"Use HTTPS" in the Share panel. Watch pages accept a start time too, as `&t=1m30s`.
 
 ### Signed video URLs
 

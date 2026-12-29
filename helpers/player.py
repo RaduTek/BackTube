@@ -9,7 +9,7 @@ from yt_dlp import YoutubeDL
 
 from config import config
 from . import flash, flv, video_token
-from .flags import get_layout
+from .flags import get_layout, url_layout
 from .innertube import FeedItem
 from .innertube.watch import WatchPageData
 from .store import media as media_store
@@ -77,7 +77,11 @@ PLAYER_ASSETS_2013 = {
 
 def _player_assets() -> dict[str, str]:
     is_2013 = get_layout() == '2013'
-    return dict(PLAYER_ASSETS_2013 if is_2013 else PLAYER_ASSETS)
+    assets = dict(PLAYER_ASSETS_2013 if is_2013 else PLAYER_ASSETS)
+    if version := url_layout():
+        # The player's own request for the template can't tell otherwise
+        assets['html'] += f'?version={version}'
+    return assets
 
 
 class StreamFormat(TypedDict):

@@ -1,0 +1,7 @@
+{# What the Share button of an embedded 2013 player shows, inside the player. #}
+{% import '_share/_macros.html.j2' as s with context %}
+<div class="share-bar-content">
+    <button type="button" class="share-bar-close yt-uix-button yt-uix-button-player yt-uix-button-empty" title="Close" onclick="return false;"><img src="{{ s.pixel }}" class="yt-uix-button-icon yt-uix-button-icon-share-bar-close" alt="Close"></button>
+    <div class="share-bar-url-container"><input type="text" class="share-bar-url share-panel-url" value="{{ watch_url }}" title="Link to this video" readonly onclick="this.select();"></div>
+    <ul class="share-bar-services">{{ s.service_buttons(services) }}</ul>
+</div>
