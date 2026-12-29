@@ -77,7 +77,8 @@ def server(youtube, tmp_path, monkeypatch):
     monkeypatch.setattr(player.media_store, 'update_saved',
                         lambda video_id, key, entry: server.saved.__setitem__(key, entry))
     server.folder = tmp_path / 'media' / 'abc'
-    return server
+    yield server
+    wait_for(lambda: not stream._saving)  # or it would be saved in the next test
 
 
 def get(url, **headers):
@@ -308,11 +309,13 @@ def test_other_browsers_ask_for_an_ordinary_mp4(server, monkeypatch, agent):
     ('&container=flv', 'FLV, just ahead of playback'),
 ])
 def test_streaming_type_is_logged(server, caplog, query, expected):
+    caplog.set_level('DEBUG', logger='logger')
     get(f'/get_video?v=abc&q=medium{query}', User_Agent=IE_9)
     assert f'/get_video abc for Internet Explorer 9 on Windows 7: {expected}' in caplog.messages
 
 
 def test_saved_videos_and_unknown_clients_are_logged(server, caplog):
+    caplog.set_level('DEBUG', logger='logger')
     server.saved['medium'] = {'file': 'video_medium.mp4'}
     get('/get_video?v=abc&q=medium', User_Agent='NSPlayer/12.0')
     assert ("/get_video abc for unknown client 'NSPlayer/12.0': saved MP4, nothing to fetch (video_medium.mp4)"
@@ -320,6 +323,7 @@ def test_saved_videos_and_unknown_clients_are_logged(server, caplog):
 
 
 def test_fetching_is_logged(server, caplog):
+    caplog.set_level('DEBUG', logger='logger')
     get(get('/get_video?v=abc&q=medium&delivery=paced').location, Range='bytes=0-')
     log = '\n'.join(caplog.messages)
     for expected in ('abc: format 134: fetching the header and index', 'fetching the frame lists of 5 of 6 fragments',
@@ -446,6 +450,7 @@ def test_sources_from_info():
 
 
 def test_rejected_url_is_looked_up_again(monkeypatch, caplog):
+    caplog.set_level('DEBUG', logger='logger')
     monkeypatch.setattr(sources, 'get', lambda video_id: {'134': _source('old')})
     lookup = mock.Mock(return_value=([], {'134': _source('new')}))
     monkeypatch.setattr(sources, 'lookup', lookup)

@@ -139,6 +139,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_VIDEO_TOKEN_SECRET` | empty | Secret that signs video URLs, see [Signed video URLs](#signed-video-urls); empty turns signing off |
 | `BACKTUBE_VIDEO_TOKEN_TTL_HOURS` | `12` | Hours a signed video URL works for |
 | `BACKTUBE_VIEW_COOLDOWN_MINUTES` | `30` | Minutes before a visitor's next view of a video counts, if the video's length isn't known (only with signed video URLs) |
+| `BACKTUBE_LOG_LEVEL` | `DEBUG`, in Docker `INFO` | Least important messages to log: `DEBUG`, `INFO`, `WARNING` or `ERROR`. `DEBUG` includes everything fetched from YouTube while a video plays |
 | `BACKTUBE_DEBUG_DUMP_RESPONSES` | `False` | Save raw API responses as JSON under `<cache>/debug_dump` |
 
 The Docker image also reads `BACKTUBE_BIND`, `BACKTUBE_PORT`, `BACKTUBE_WORKERS` and

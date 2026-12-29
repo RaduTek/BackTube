@@ -9,6 +9,8 @@ class Config:
     version: str = '1.0.0'
     debug: bool = is_boolean_string(os.getenv('BACKTUBE_DEBUG', 'False'))
     debug_dump_responses: bool = is_boolean_string(os.getenv('BACKTUBE_DEBUG_DUMP_RESPONSES', 'False'))
+    # DEBUG, INFO, WARNING or ERROR. DEBUG also follows every fragment fetched from YouTube.
+    log_level: str = os.getenv('BACKTUBE_LOG_LEVEL', 'DEBUG').upper()
     cache_dir: str = os.getenv('BACKTUBE_CACHE_DIR', 'cache')
     enable_proxy: bool = is_boolean_string(os.getenv('BACKTUBE_ENABLE_PROXY', 'True'))
     allowed_proxy_hosts: str = os.getenv('BACKTUBE_ALLOWED_PROXY_HOSTS', 'youtube.com,ytimg.com,yt3.googleusercontent.com,yt3.ggpht.com')
