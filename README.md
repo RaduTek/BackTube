@@ -166,6 +166,11 @@ together can take a minute, so BackTube starts when a client requests the video'
 or related feed, in the quality that was last played. If a client can't play videos that are still
 being fetched, `BACKTUBE_GDATA_STREAMING=False` makes it wait for the complete file.
 
+GData clients that can play fragmented MP4s can add `delivery=live` to a feed's URL, such as
+`/feeds/api/videos?q=test&delivery=live`. The video URLs in it then start as fast as in the
+HTML5 player, whatever `BACKTUBE_GDATA_STREAMING` is. Videos that are already saved are still
+ordinary MP4s, so these clients must play both.
+
 ### Embedding videos
 
 Copy the embed code from a watch page (under Share, or beside the video in 2009), or

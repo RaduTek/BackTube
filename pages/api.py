@@ -255,7 +255,7 @@ def videos_feed() -> Response:
 
 @bp.get("/feeds/api/videos/<video_id>/related", strict_slashes=False)
 def video_related_feed(video_id: str) -> Response:
-    prepare_client_playback(video_id)
+    prepare_client_playback(video_id, params.requested_delivery())
     watch_data = _watch_or_404(video_id)
     start_index, max_results = params.pagination()
     page_number, page_offset = params.page_from_start_index(start_index)
@@ -357,7 +357,7 @@ def video_comments_feed(video_id: str) -> Response:
 
 @bp.get("/feeds/api/videos/<video_id>", strict_slashes=False)
 def video_entry(video_id: str) -> Response:
-    prepare_client_playback(video_id)
+    prepare_client_playback(video_id, params.requested_delivery())
     watch_data = _watch_or_404(video_id)
     video = builders.video_from_watch(
         watch_data,

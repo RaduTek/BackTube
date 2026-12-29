@@ -179,6 +179,10 @@ def test_client_playback_is_prepared_once(server, monkeypatch):
     make.assert_not_called()
 
     monkeypatch.setattr(player, '_client_quality', 'medium')
+    player.prepare_client_playback(video_id, 'live')
+    assert sources.prefetch.call_count == 2  # a fragmented MP4 needs no index
+    make.assert_not_called()
+
     player.prepare_client_playback(video_id)
     player.prepare_client_playback(video_id)
     location = get(f'/get_video?v={video_id}&q=medium').location

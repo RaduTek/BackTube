@@ -106,7 +106,7 @@
       {%- endif %}
       <media:player url="{{ base_url }}/watch?v={{ video.id }}"/>
       {%- for content in contents %}
-      <media:content url="{{ (base_url ~ content.url) if content.url and content.url.startswith('/') else (content.url or (base_url ~ signed_video_url(video.id, content.quality))) }}"
+      <media:content url="{{ (base_url ~ content.url) if content.url and content.url.startswith('/') else (content.url or (base_url ~ signed_video_url(video.id, content.quality, delivery=requested_delivery()))) }}"
                      type="{{ content.type|default('video/mp4') }}"
                      medium="video"
                      expression="full"

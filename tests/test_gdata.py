@@ -85,6 +85,28 @@ def test_media_contents_filtered_to_requested_itags():
     assert sorted(c['yt_format'] for c in contents) == [18, 22]
 
 
+def test_media_contents_with_live_delivery():
+    def urls(query: str) -> list[str]:
+        with app.test_request_context(f'/feeds/api/videos{query}'), \
+             mock.patch.object(streams.media_store, 'get_formats', return_value=None):
+            return [c['url'] for c in streams.build_media_contents('vid', [18])]
+
+    assert urls('?delivery=live') == ['/get_video?v=vid&q=medium&delivery=live']
+    assert urls('') == urls('?delivery=bogus') == ['/get_video?v=vid&q=medium']
+
+
+def test_entry_without_media_contents_keeps_live_delivery():
+    with app.test_request_context('/feeds/api/videos?delivery=live'):
+        macros = app.jinja_env.get_template('api/_macros.xml.j2').module
+        entry = str(macros.video_media_group({'id': 'vid', 'title': 'A'}, 'http://localhost'))
+    assert '/get_video?v=vid&amp;q=medium&amp;delivery=live"' in entry
+
+
+def test_next_page_keeps_live_delivery():
+    with app.test_request_context('/feeds/api/videos?q=a&delivery=live'):
+        assert 'delivery=live' in params.next_url(1, 20, 100)
+
+
 def test_media_contents_unknown_itags_yield_nothing():
     with mock.patch.object(streams.media_store, 'get_formats', return_value=None):
         assert streams.build_media_contents('vid', [99999], resolve=False) == []

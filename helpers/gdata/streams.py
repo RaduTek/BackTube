@@ -7,6 +7,8 @@ onto one of the quality tags BackTube can actually serve through
 see helpers/stream.py). We emit a ``<media:content>`` only for the requested itags that are
 available for the video.
 
+With ``delivery=live`` in the feed's URL, the stream URLs ask for fragmented MP4s.
+
 Availability is checked at two depths (see the redesign plan):
 
 - feeds (``resolve=False``)  -- cheap: use whatever the ``media`` store already
@@ -17,6 +19,7 @@ Availability is checked at two depths (see the redesign plan):
 """
 
 from helpers import player, video_token
+from helpers.gdata.params import requested_delivery
 from helpers.player import QUALITY_FORMAT_MAP
 from helpers.store import media as media_store
 
@@ -110,9 +113,10 @@ def build_media_contents(
         default_itag = next(
             (i for i, q in pairs if q == DEFAULT_QUALITY), pairs[0][0]
         )
+    delivery = requested_delivery()
     return [
         {
-            'url': video_token.video_url(video_id, quality),
+            'url': video_token.video_url(video_id, quality, delivery=delivery),
             'type': 'video/mp4',
             'quality': quality,
             'yt_format': itag,

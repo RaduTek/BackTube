@@ -339,6 +339,13 @@ def test_api_urls_are_signed():
     assert '&amp;tok=' in url and verified(url.replace('&amp;', '&'))
 
 
+def test_live_delivery_in_api_urls_is_signed():
+    with app.test_request_context('/feeds/api/videos?delivery=live'), \
+         mock.patch.object(streams.media_store, 'get_formats', return_value=None):
+        contents = streams.build_media_contents('abc')
+    assert contents and all('&delivery=live&' in c['url'] and verified(c['url']) for c in contents)
+
+
 def test_cached_videos_page_urls_are_signed():
     row = {'video_id': 'abc', 'has_meta': False, 'title': None, 'views': 0, 'last_saved_at': 1766300000,
            'saved': {'medium': {'file': 'video_medium.mp4', 'type': 'video/mp4', 'saved_at': 1766300000}}}

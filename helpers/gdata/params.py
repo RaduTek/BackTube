@@ -7,7 +7,7 @@ builders expect: GData pagination (``start-index``/``max-results``), the
 
 from urllib.parse import urlencode
 
-from flask import request
+from flask import has_request_context, request
 
 from helpers.innertube.search import (
     SEARCH_DURATION_PROTO,
@@ -103,6 +103,16 @@ def requested_formats() -> list[int] | None:
         except ValueError:
             continue
     return itags
+
+
+def requested_delivery() -> str:
+    """The ``delivery`` query param: ``'live'``, or ``''`` for what the server is configured for.
+
+    It isn't part of GData: clients that can play fragmented MP4s ask for them with it.
+    """
+
+    is_live = has_request_context() and request.args.get('delivery') == 'live'
+    return 'live' if is_live else ''
 
 
 def uploads_sort() -> str:

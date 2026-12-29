@@ -125,12 +125,17 @@ def prepare_playback(video_id: str) -> None:
 _client_quality: str | None = None
 
 
-def prepare_client_playback(video_id: str) -> None:
+def prepare_client_playback(video_id: str, delivery: str = '') -> None:
     """Get a video ready that a client of the GData API shows, and so may play next.
 
     The index of an ordinary MP4 takes a while for a long video. It is made for the
     quality that such clients last asked for; ``get_video`` waits for it if it isn't done.
+    A fragmented MP4 (``delivery='live'``) doesn't need one.
     """
+
+    if delivery == 'live':
+        prepare_playback(video_id)
+        return
 
     quality = _client_quality
     if not config.gdata_streaming or not re.fullmatch(r'[\w-]{11}', video_id):

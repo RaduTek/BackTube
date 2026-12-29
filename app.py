@@ -9,6 +9,7 @@ from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
 from helpers import cleanup, flv, player, share, video_token, viewcount, visitor
 from helpers.flags import LAYOUTS, has_unknown_layout, use_layout
 from helpers.formats import get_all_formatters
+from helpers.gdata.params import requested_delivery
 from helpers.proxy import proxy_handler
 
 app = Flask('backtube')
@@ -26,6 +27,7 @@ app.jinja_env.autoescape = select_autoescape(
 
 # signs a video's URL where a template builds it
 app.add_template_global(video_token.video_url, 'signed_video_url')
+app.add_template_global(requested_delivery)
 app.add_template_global(share.watch_url, 'share_watch_url')
 app.add_template_global(share.embed_url, 'share_embed_url')
 app.jinja_env.globals['embed_versions'] = LAYOUTS
