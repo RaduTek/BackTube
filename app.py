@@ -160,15 +160,22 @@ def get_video_route():
 def get_video_info_route():
     return watch.get_video_info()
 
+def _saved_media(filename):
+    media_dir = os.path.join(config.cache_dir, 'media')
+    # Platform MIME tables disagree on .m4a (audio/x-m4a, audio/m4a); use the standard type.
+    mimetype = {'.m4a': 'audio/mp4', '.flv': flv.MIMETYPE}.get(os.path.splitext(filename)[1])
+    return send_from_directory(media_dir, filename, mimetype=mimetype)
+
+
 @app.get("/media/<path:filename>")
 def media(filename):
     params = video_token.media_params(filename)
     if params is None:
         return player.forbidden()
-    media_dir = os.path.join(config.cache_dir, 'media')
-    # Platform MIME tables disagree on .m4a (audio/x-m4a, audio/m4a); use the standard type.
-    mimetype = {'.m4a': 'audio/mp4', '.flv': flv.MIMETYPE}.get(os.path.splitext(filename)[1])
-    response = send_from_directory(media_dir, filename, mimetype=mimetype)
+    if live := player.live_media_response(filename):
+        response = live
+    else:
+        response = _saved_media(filename)
     if response.status_code in (200, 206):
         request_info = (request.method, filename, request.headers.get('Range'))
         if video_token.enabled():

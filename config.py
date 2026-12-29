@@ -22,6 +22,9 @@ class Config:
     # version. Users can choose another player on the settings page, and
     # ``?player=`` overrides both per page view.
     player: str = os.getenv('BACKTUBE_PLAYER', 'html5')
+    # Whether videos play while they are fetched from YouTube in clients of the GData API, and
+    # any others but BackTube's own players. Off, those wait for the complete file.
+    gdata_streaming: bool = is_boolean_string(os.getenv('BACKTUBE_GDATA_STREAMING', 'True'))
     # Single per-read freshness window for every data store (search, related,
     # comments, watch, channel, playlist feeds, and the video/channel/RYD
     # metadata records). Data that must never go stale -- the media store

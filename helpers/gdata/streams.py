@@ -3,8 +3,8 @@
 A GData client advertises the formats it supports via the ``format`` query
 param (comma-separated legacy *progressive* itags). Each requested itag maps
 onto one of the quality tags BackTube can actually serve through
-``/get_video?v=...&q=<quality>`` (which muxes the real DASH streams with
-yt-dlp). We emit a ``<media:content>`` only for the requested itags that are
+``/get_video?v=...&q=<quality>`` (which combines YouTube's separate streams,
+see helpers/stream.py). We emit a ``<media:content>`` only for the requested itags that are
 available for the video.
 
 Availability is checked at two depths (see the redesign plan):

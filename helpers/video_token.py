@@ -125,12 +125,17 @@ def _verified_params(purpose: str) -> MultiDict | None:
     return params
 
 
-def video_url(video_id: str, quality: str, container: str = '') -> str:
-    """The ``/get_video`` URL of a stream, for this request's visitor."""
+def video_url(video_id: str, quality: str, container: str = '', delivery: str = '') -> str:
+    """The ``/get_video`` URL of a stream, for this request's visitor.
+
+    ``delivery`` is for videos that aren't in the cache yet: see ``player.get_video``.
+    """
 
     params = {'v': video_id, 'q': quality}
     if container:
         params['container'] = container
+    if delivery:
+        params['delivery'] = delivery
     if not enabled():
         return f'/get_video?{urlencode(params)}'
     params['pt'] = player_token(video_id)

@@ -90,6 +90,10 @@ def _saved_qualities(row: dict) -> list[dict]:
     entries = []
     for quality, entry in saved.items():
         file_name = (entry or {}).get('file')
+        if quality.startswith('track_'):  # an audio stream, listed as the quality it plays as
+            quality = entry.get('quality')
+            if not quality or quality in saved:
+                continue
         entries.append({
             'quality': quality,
             'type': (entry or {}).get('type', ''),

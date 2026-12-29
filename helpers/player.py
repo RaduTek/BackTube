@@ -1,4 +1,6 @@
 import os
+import re
+import threading
 from datetime import datetime
 from pathlib import Path
 from flask import Response, request, redirect
@@ -8,8 +10,9 @@ from werkzeug.datastructures import MultiDict
 from yt_dlp import YoutubeDL
 
 from config import config
-from . import flash, flv, video_token
+from . import flash, flv, sources, stream, video_token
 from .flags import get_layout, url_layout
+from .dash import Track
 from .innertube import FeedItem
 from .innertube.watch import WatchPageData
 from .store import media as media_store
@@ -52,12 +55,15 @@ QUALITY_FALLBACK_ORDER = [
 ]
 
 # Audio-only qualities (YouTube Music): a single AAC/M4A itag each, served
-# without muxing. ``fallback`` walks down this order like the video tags do.
+# without muxing (the audio stream itself is cached for all video qualities). ``fallback`` walks down this order like the video tags do.
 AUDIO_QUALITY_FORMAT_MAP: dict[str, str] = {
     'audio_high': '140',  # AAC ~128 kbps
     'audio_low': '139',   # AAC ~48 kbps
 }
 AUDIO_QUALITY_ORDER = list(AUDIO_QUALITY_FORMAT_MAP)
+
+VIDEO_ITAG_QUALITY = {itags[0]: quality for quality, itags in QUALITY_FORMAT_MAP.items()}
+AUDIO_ITAG_QUALITY = {itag: quality for quality, itag in AUDIO_QUALITY_FORMAT_MAP.items()}
 
 
 # The 2012 HTML5 player, for the layouts up to 2012. Those before it have their own template and
@@ -96,43 +102,59 @@ class PlayerConfig(TypedDict):
     assets: dict
 
 
-# Per-format fields we keep in the media store -- enough to resolve an itag to its
-# original-language variant without persisting the (large, URL-bearing) raw dict.
-_FORMAT_FIELDS = ('format_id', 'format_note', 'language_preference', 'language')
-
-
-def ytdlinfo_generator(video_id: str) -> dict:
-    ytdl = YoutubeDL()
-
-    logger.info(f"Getting info for video_id: {video_id} with yt_dlp")
-    info = ytdl.extract_info(f"https://youtube.com/watch?v={video_id}", download=False)
-    return dict(info)
-
-
-def _formats_from_info(info: dict) -> list[dict]:
-    """Reduce a raw yt-dlp info dict to the enriched per-format metadata we store."""
-
-    formats: list[dict] = []
-    for fmt in info.get('formats', []) or []:
-        format_id = fmt.get('format_id')
-        if format_id is None:
-            continue
-        formats.append({
-            key: fmt.get(key)
-            for key in _FORMAT_FIELDS
-            if fmt.get(key) is not None
-        } | {'format_id': str(format_id)})
-    return formats
-
-
 def get_media_formats(video_id: str) -> list[dict]:
     """Return the enriched format list for a video, fetching+persisting on a miss."""
 
     formats = media_store.get_formats(video_id)
     if formats is None:
-        formats = _formats_from_info(ytdlinfo_generator(video_id))
-        media_store.set_formats(video_id, formats)
+        formats, _ = sources.lookup(video_id)
     return formats
+
+
+def prepare_playback(video_id: str) -> None:
+    """Start looking up a video that is about to play, unless it is saved.
+
+    Its formats can be known from an earlier visit, but the stream URLs only last hours.
+    """
+
+    if re.fullmatch(r'[\w-]{11}', video_id) and not media_store.get_saved(video_id).get('medium'):
+        sources.prefetch(video_id)
+
+
+# The quality that clients other than our own players last asked this worker for
+_client_quality: str | None = None
+
+
+def prepare_client_playback(video_id: str) -> None:
+    """Get a video ready that a client of the GData API shows, and so may play next.
+
+    The index of an ordinary MP4 takes a while for a long video. It is made for the
+    quality that such clients last asked for; ``get_video`` waits for it if it isn't done.
+    """
+
+    quality = _client_quality
+    if not config.gdata_streaming or not re.fullmatch(r'[\w-]{11}', video_id):
+        return
+    if quality is None:
+        prepare_playback(video_id)
+        return
+
+    def run() -> None:
+        try:
+            saved = media_store.get_saved(video_id)
+            sources.get(video_id)
+            formats = get_media_formats(video_id)
+            for candidate in _qualities_to_try(quality, True):
+                if saved.get(candidate, {}).get('file'):
+                    return
+                format_ids, missing = _select_formats_for_quality(candidate, formats)
+                if not missing:
+                    _make_ready(video_id, _live_name(video_id, format_ids, saved, True, 'mp4'))
+                    return
+        except Exception as error:
+            logger.warning(f"Could not get {video_id} ready ahead of its playback: {error}")
+
+    threading.Thread(target=run, name=f'prepare-{video_id}', daemon=True).start()
 
 
 def _resolve_format_id(
@@ -300,7 +322,7 @@ def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
 
     return [
         {
-            'url': video_token.video_url(video_id, quality),
+            'url': video_token.video_url(video_id, quality, delivery='live'),
             'type': 'video/mp4',
             'quality': quality,
             'itag': QUALITY_FORMAT_MAP[quality],
@@ -339,7 +361,158 @@ def _video_response(video_id: str, file_name: str, params: MultiDict):
     return Response(chunks, mimetype=flv.MIMETYPE, headers={'Content-Length': str(length)})
 
 
+def _media_folder(video_id: str) -> Path:
+    return Path(config.cache_dir) / 'media' / video_id
+
+
+def _register(video_id: str, key: str, file_name: str, mime_type: str, quality: str, itags: list[str]) -> None:
+    """List a file in the media store, which also keeps cleanup from deleting it."""
+
+    media_store.update_saved(video_id, key, {
+        'file': file_name,
+        'type': mime_type,
+        'quality': quality,
+        'itags': itags,
+        'saved_at': int(datetime.now().timestamp()),
+    })
+    logger.info(f"Saved {file_name} of video {video_id}")
+
+
+def _open_audio(video_id: str, name: str) -> Track:
+    """An audio stream. Once complete it is kept, for the other qualities and for audio only."""
+
+    format_id = name.split('.')[0]
+    itag = format_id.split('-')[0]
+    return stream.open_track(
+        _media_folder(video_id), video_id, name,
+        lambda track: _register(
+            video_id, f'track_{itag}', track.path.name, 'audio/mp4', AUDIO_ITAG_QUALITY.get(itag, ''), [format_id],
+        ),
+    )
+
+
+def _open_video(video_id: str, name: str) -> Track:
+    return stream.open_track(_media_folder(video_id), video_id, name)
+
+
+def _stream_name(video_id: str, format_id: str) -> str:
+    """The name of YouTube's current version of a stream."""
+
+    source = sources.get(video_id).get(format_id)
+    if source is None:
+        raise sources.SourceError(f'No URL for format {format_id} of {video_id}')
+    return f"{format_id}.{source['version']}"
+
+
+def _audio_name(video_id: str, format_id: str, saved: dict) -> str:
+    """The name of an audio stream: the kept one, or else YouTube's current version."""
+
+    file_name = saved.get(f"track_{format_id.split('-')[0]}", {}).get('file')
+    if file_name and (_media_folder(video_id) / file_name).is_file():
+        return file_name.removesuffix('.dash')
+    return _stream_name(video_id, format_id)
+
+
+def _save_video(video_id: str, quality: str, video: Track, audio: Track) -> None:
+    """Save the video as an ordinary MP4 once both of its streams are complete."""
+
+    file_name = f'video_{quality}.mp4'
+    itags = [track.name.split('.')[0] for track in (video, audio)]
+    stream.save_in_background(
+        [video, audio], _media_folder(video_id) / file_name,
+        lambda: _register(video_id, quality, file_name, 'video/mp4', quality, itags),
+    )
+
+
+def _live_response(video_id: str, name: stream.Name, begin_ms: int = 0) -> Response:
+    """A file that is made while it is sent. Raises ``stream.StreamError``."""
+
+    video, audio = _open_video(video_id, name.video), _open_audio(video_id, name.audio)
+    quality = VIDEO_ITAG_QUALITY.get(name.video.split('.')[0])
+
+    def on_close() -> None:
+        if quality:
+            _save_video(video_id, quality, video, audio)
+
+    if name.container == 'flv':
+        return stream.flv_response(video, audio, name, begin_ms, on_close)
+    return stream.mp4_response(video, audio, name, request, on_close)
+
+
+def live_media_response(filename: str) -> Response | None:
+    """The answer to a ``/media`` request for such a file, or ``None`` if it is for another."""
+
+    found = stream.parse_path(filename)
+    if found is None:
+        return None
+    video_id, name = found
+    try:
+        return _live_response(video_id, name)
+    except stream.StreamError as error:
+        logger.error(f"Could not stream {filename}: {error}")
+        return Response('Could not get the video from YouTube', 502, mimetype='text/plain')
+
+
+def _delivery(params: MultiDict) -> str:
+    if params.get('container') == 'flv':
+        return 'paced'
+    delivery = params.get('delivery')
+    if delivery in ('live', 'paced', 'complete'):
+        return delivery
+    return 'paced' if config.gdata_streaming else 'complete'
+
+
+def _live_name(video_id: str, format_ids: list[str], saved: dict, paced: bool, container: str) -> stream.Name:
+    return stream.Name(
+        _stream_name(video_id, format_ids[0]), _audio_name(video_id, format_ids[1], saved), paced, container,
+    )
+
+
+def _make_ready(video_id: str, name: stream.Name) -> None:
+    """Get what playing a stream needs first. Raises ``stream.StreamError``."""
+
+    stream.check(_open_video(video_id, name.video), _open_audio(video_id, name.audio), name)
+
+
+def _start_stream(video_id: str, format_ids: list[str], saved: dict, params: MultiDict) -> Response:
+    """Send the client to a video that isn't in the cache yet. Raises ``stream.StreamError``."""
+
+    is_flv = params.get('container') == 'flv'
+    # The Flash player asks again when it seeks, so it never needs what is far ahead
+    paced = is_flv or _delivery(params) == 'paced'
+    name = _live_name(video_id, format_ids, saved, paced, 'flv' if is_flv else 'mp4')
+    begin = params.get('begin', 0, type=int)
+    if is_flv and begin > 0:
+        return _live_response(video_id, name, begin)
+    _make_ready(video_id, name)
+    return _redirect_to_media(video_id, str(name), params)
+
+
+def _download_complete(video_id: str, format_ids: list[str], quality: str, saved: dict) -> None:
+    """Get a complete video, and save it as an ordinary MP4."""
+
+    file_name = f'video_{quality}.mp4'
+    try:
+        video = _open_video(video_id, _stream_name(video_id, format_ids[0]))
+        audio = _open_audio(video_id, _audio_name(video_id, format_ids[1], saved))
+        video.fill()
+        audio.fill()
+        stream.remux([video, audio], _media_folder(video_id) / file_name)
+    except stream.StreamError as error:
+        logger.warning(f"Leaving the download of {video_id} to yt-dlp: {error}")
+        download_video(video_id, '+'.join(format_ids), _media_abs_path(video_id, file_name))
+    _register(video_id, quality, file_name, 'video/mp4', quality, format_ids)
+
+
 def get_video():
+    """Send the client to a video, downloading it if it isn't in the cache.
+
+    A video that isn't plays while it is fetched. ``delivery=live`` is what browsers need.
+    ``paced`` is an ordinary MP4 that is fetched just ahead of playback, and ``complete``
+    waits for the whole file. Clients that don't ask for any, such as those of the GData API,
+    get what the server is configured for.
+    """
+
     params = video_token.video_params()
     if params is None:
         return forbidden()
@@ -354,14 +527,14 @@ def get_video():
     if quality in AUDIO_QUALITY_FORMAT_MAP:
         return get_audio(video_id, quality, params, fallback)
 
-    if quality not in QUALITY_TAGS:
-        logger.warning(f"Unknown quality: {quality}, accepted values: {QUALITY_TAGS}")
-        return f'Unknown quality: "{quality}", accepted values: {QUALITY_TAGS}', 400
-
     qualities = _qualities_to_try(quality, fallback)
     if not qualities:
         logger.warning(f"Unknown quality: {quality}, accepted values: {QUALITY_TAGS}")
         return f'Unknown quality: "{quality}", accepted values: {QUALITY_TAGS}', 400
+
+    if params.get('container') != 'flv' and _delivery(params) == 'paced':
+        global _client_quality
+        _client_quality = quality
 
     saved = media_store.get_saved(video_id)
     formats = None
@@ -370,65 +543,26 @@ def get_video():
     for candidate in qualities:
         file_name = saved.get(candidate, {}).get('file')
         if file_name:
-            if candidate != quality:
-                logger.info(
-                    f"Video {video_id} falling back from {quality} to cached {candidate} ({file_name})"
-                )
-            else:
-                logger.info(
-                    f"Video {video_id} in quality {quality} available in cache ({file_name})"
-                )
+            logger.info(f"Video {video_id} in quality {candidate} (asked for {quality}) is in the cache ({file_name})")
             return _video_response(video_id, file_name, params)
 
         if formats is None:
             formats = get_media_formats(video_id)
-
-        requested_formats = QUALITY_FORMAT_MAP[candidate]
-        logger.debug(f"Quality tag {candidate} mapped to formats {requested_formats}")
-        selected_formats, missing_formats = _select_formats_for_quality(
-            candidate,
-            formats,
-        )
-        logger.debug(
-            f"Available formats for video {video_id}: {[f.get('format_id') for f in formats]}, "
-            f"Missing formats: {missing_formats}"
-        )
-        last_missing = missing_formats
-
+        selected_formats, missing_formats = _select_formats_for_quality(candidate, formats)
         if missing_formats:
-            logger.warning(
-                f"Missing formats for quality {candidate}: {missing_formats}"
-            )
+            logger.warning(f"Missing formats for quality {candidate} of {video_id}: {missing_formats}")
+            last_missing = missing_formats
             continue
 
-        out_file_name = f"video_{candidate}.mp4"
-        out_file_full = _media_abs_path(video_id, out_file_name)
-        format_string = '+'.join(selected_formats)
+        logger.info(f"Getting video {video_id} in quality {candidate} (asked for {quality}): {selected_formats}")
+        if _delivery(params) != 'complete':
+            try:
+                return _start_stream(video_id, selected_formats, saved, params)
+            except stream.StreamError as error:
+                logger.warning(f"Can't stream {video_id}, downloading it first: {error}")
+        _download_complete(video_id, selected_formats, candidate, saved)
+        return _video_response(video_id, f'video_{candidate}.mp4', params)
 
-        if candidate != quality:
-            logger.info(
-                f"Falling back from {quality} to {candidate} for video {video_id}"
-            )
-        logger.info(
-            f"Downloading video {video_id} in quality {candidate} ({format_string})..."
-        )
-        download_video(video_id, format_string, str(out_file_full))
-
-        saved[candidate] = {
-            'file': out_file_name,
-            'type': 'video/mp4',
-            'quality': candidate,
-            'itags': selected_formats,
-            'saved_at': int(datetime.now().timestamp()),
-        }
-        media_store.update_saved(video_id, candidate, saved[candidate])
-
-        logger.info(
-            f"Downloaded video {video_id} in quality {candidate} ({out_file_name})"
-        )
-        return _video_response(video_id, out_file_name, params)
-
-    logger.warning(f"Missing formats for quality {quality}: {last_missing}")
     return f"Missing formats for quality {quality}: {last_missing}", 400
 
 
@@ -464,17 +598,15 @@ def get_audio(video_id: str, quality: str, params: MultiDict, fallback: bool = F
             continue
 
         out_file_name = f"{candidate}.m4a"
-        logger.info(f"Downloading audio {video_id} in quality {candidate} ({format_id})...")
-        download_video(video_id, format_id, _media_abs_path(video_id, out_file_name))
-
-        saved[candidate] = {
-            'file': out_file_name,
-            'type': 'audio/mp4',
-            'quality': candidate,
-            'itags': [format_id],
-            'saved_at': int(datetime.now().timestamp()),
-        }
-        media_store.update_saved(video_id, candidate, saved[candidate])
+        logger.info(f"Getting audio {video_id} in quality {candidate} ({format_id})")
+        try:
+            track = _open_audio(video_id, _audio_name(video_id, format_id, saved))
+            track.fill()
+            stream.remux([track], _media_folder(video_id) / out_file_name)
+        except stream.StreamError as error:
+            logger.warning(f"Leaving the audio download of {video_id} to yt-dlp: {error}")
+            download_video(video_id, format_id, _media_abs_path(video_id, out_file_name))
+        _register(video_id, candidate, out_file_name, 'audio/mp4', candidate, [format_id])
         return _redirect_to_media(video_id, out_file_name, params)
 
     return f"No audio format available for quality {quality}", 400
@@ -609,6 +741,9 @@ def get_player_data(
     player_config_final.update(player_config or {})
     if player_args:
         player_config_final['args'].update(player_args)
+
+    if autoplay:
+        prepare_playback(video_id)
 
     flash_config = _flash_player_config(player_config_final, video_id, watch_data)
 

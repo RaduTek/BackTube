@@ -147,8 +147,9 @@ with `isNaN()`, so nothing else changes. The same goes for `param4` of
 ## What the server does instead of a patch
 
 Prefer a player argument or a server response over a patch where one works. These
-are in [`helpers/flash.py`](../helpers/flash.py) and
-[`helpers/flv.py`](../helpers/flv.py), and another version may need different ones:
+are in [`helpers/flash.py`](../helpers/flash.py),
+[`helpers/flv.py`](../helpers/flv.py) and, for videos that aren't saved yet,
+[`helpers/stream.py`](../helpers/stream.py), and another version may need different ones:
 
 - **Streams** are listed in `fmt_list`, `url_encoded_fmt_stream_map` and the older
   `fmt_stream_map`, under the itags of the time. All are FLV, even under the MP4 itags
@@ -163,6 +164,7 @@ are in [`helpers/flash.py`](../helpers/flash.py) and
 - **Seeking ahead** requests the stream again with `begin=<ms>`. The FLV sent back
   restarts its timestamps at zero, and its metadata sets `requiresTimeOffset` and
   `starttime` so the player shows the right time.
+- **`framerate`** has to be in the metadata, or Ruffle plays only the sound.
 - **Add-on SWFs** (captions, end screen) are left out of the arguments, because
   they are no longer online.
 

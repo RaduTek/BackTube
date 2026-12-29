@@ -35,8 +35,8 @@
   front page that the Wayback Machine archived on the same date and hour in
   the year of your chosen version. When no capture is usable, it samples videos
   from a fallback playlist.
-- **Video playback**: videos are downloaded with yt-dlp, cached on disk and
-  played in the HTML5 player.
+- **Video playback**: videos play in the HTML5 player while they are still being
+  fetched from YouTube, and are cached on disk. yt-dlp finds the streams.
 - **Original Flash player** (optional): the watch page can use YouTube's own
   player SWF from 2009 to 2013 instead, in Flash Player or [Ruffle](https://ruffle.rs).
 - **Sharing and embedding**: the Share panel offers links and embed code, and the
@@ -75,8 +75,8 @@ You need:
 - MongoDB, reachable at `mongodb://localhost:27017` by default
 - [Deno](https://deno.com), which yt-dlp uses to solve YouTube's JavaScript
   challenges
-- [ffmpeg](https://ffmpeg.org), which yt-dlp uses to merge separate video and
-  audio streams, and BackTube uses to make FLV copies for the Flash player
+- [ffmpeg](https://ffmpeg.org), which makes ordinary MP4s of the separate video and
+  audio streams once they are complete, and FLV copies of those for the Flash player
 
 If you don't have MongoDB installed, you can start it in a container:
 
@@ -101,8 +101,10 @@ flask --app app run --host 0.0.0.0
 Or run it with gunicorn, as the Docker image does:
 
 ```sh
-gunicorn --bind 0.0.0.0:5000 --workers 2 app:app
+gunicorn --bind 0.0.0.0:5000 --workers 2 --worker-class gthread --threads 32 app:app
 ```
+
+The threads matter: a video that is playing can occupy one for its whole length.
 
 Then open <http://localhost:5000>. Cached media is stored in `./cache` unless
 `BACKTUBE_CACHE_DIR` says otherwise.
@@ -119,6 +121,7 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_CACHE_DIR` | `cache` | Directory for downloaded media and cached files |
 | `BACKTUBE_LAYOUT` | `selector` | Layout for visitors who haven't chosen one: `2009` to `2013`, or `selector` to send them from the home page to the version switcher |
 | `BACKTUBE_PLAYER` | `html5` | Default video player: `html5`, `flash`, or a specific version such as `flash-2010` |
+| `BACKTUBE_GDATA_STREAMING` | `True` | Play videos in GData clients while they are fetched; `False` makes those clients wait for the complete file, see [Playback](#playback) |
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
 | `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com,yt3.googleusercontent.com,yt3.ggpht.com` | Hosts the proxy may fetch from |
@@ -138,8 +141,30 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_VIEW_COOLDOWN_MINUTES` | `30` | Minutes before a visitor's next view of a video counts, if the video's length isn't known (only with signed video URLs) |
 | `BACKTUBE_DEBUG_DUMP_RESPONSES` | `False` | Save raw API responses as JSON under `<cache>/debug_dump` |
 
-The Docker image also reads `BACKTUBE_BIND`, `BACKTUBE_PORT` and
-`BACKTUBE_WORKERS` for gunicorn.
+The Docker image also reads `BACKTUBE_BIND`, `BACKTUBE_PORT`, `BACKTUBE_WORKERS` and
+`BACKTUBE_THREADS` (per worker, `32` by default) for gunicorn.
+
+### Playback
+
+YouTube has separate video and audio streams. BackTube combines them while it fetches
+them, so a video starts before it is downloaded, and seeking ahead skips what is between.
+A new video still takes a few seconds: YouTube makes every new viewer wait about 5.
+
+| Client | What it gets | Fetched from YouTube |
+| --- | --- | --- |
+| HTML5 player | Fragmented MP4 | As fast as the browser reads |
+| Flash player | FLV | 20 seconds, then at 1.5 times the speed it plays at |
+| GData and other clients | Ordinary MP4 | The same as for Flash |
+
+Once a video has been fetched completely, it is saved as an ordinary MP4, which later plays
+use. What was fetched of a partly watched one is used again until cleanup deletes it.
+The audio stream is kept as well, and shared by all qualities that have the same audio and
+by the audio-only streams of the music API.
+
+An ordinary MP4 starts with a list of all its frames. For a new video of an hour, putting it
+together can take a minute, so BackTube starts when a client requests the video's own
+or related feed, in the quality that was last played. If a client can't play videos that are still
+being fetched, `BACKTUBE_GDATA_STREAMING=False` makes it wait for the complete file.
 
 ### Embedding videos
 
@@ -208,8 +233,8 @@ year's Flash player. Default uses the one that matches the layout. In the URL an
 With the HTML5 player selected, browsers that can't play H.264 MP4 video, such as
 IE8, get the Flash player automatically.
 
-The first play in each quality makes an FLV copy of the video next to its MP4,
-without transcoding. The 144p quality isn't offered, and captions and the
+The player gets FLV, made while the video is fetched. Playing a video that is saved
+already makes an FLV copy next to its MP4 instead. Neither transcodes. The 144p quality isn't offered, and captions and the
 suggestions shown after a video don't work, because YouTube no longer hosts the
 SWFs they need.
 
