@@ -17,6 +17,8 @@ from .watch import _parse_channel_badges, _clean_tracked_url, _extract_tracked_u
 
 CHANNEL_ABOUT_PARAMS = 'EgVhYm91dPIGBgoCMgBKAA%3D%3D'
 CHANNEL_SEARCH_PARAMS = 'EgZzZWFyY2jyBgQKAloA'
+CHANNEL_PLAYLISTS_PARAMS = 'EglwbGF5bGlzdHPyBgQKAkIA'
+CHANNEL_PLAYLISTS_ATTEMPTS = 10
 CHANNEL_VIDEOS_PAGE_SIZE = 30
 CHANNEL_PLAYLISTS_PAGE_SIZE = 10
 
@@ -185,6 +187,24 @@ def _get_tab_params(response: dict, tab_title: str) -> str:
                 .get('params', '')
             )
     return ''
+
+
+def _get_selected_tab_title(response: dict) -> str:
+    for tab in _get_browse_tabs(response):
+        tab_renderer = tab.get('tabRenderer', {})
+        if tab_renderer.get('selected'):
+            return tab_renderer.get('title', '')
+    return ''
+
+
+def _has_content_tabs(response: dict) -> bool:
+    """Whether the channel has any tab besides the ones an empty channel has."""
+
+    titles = {
+        tab.get('tabRenderer', {}).get('title')
+        for tab in _get_browse_tabs(response)
+    }
+    return bool(titles - {None, '', 'Home', 'About'})
 
 
 def _get_tab_sections(response: dict, tab_title: str | None = None) -> list[dict]:
@@ -1117,11 +1137,33 @@ def search_channel_videos(
     return feed_resolve.resolve_feeditems(result.entries)
 
 
+def _browse_channel_playlists(channel_id: str, params: str) -> dict:
+    """Open the Playlists tab, retrying while YouTube answers with another tab.
+
+    For channels that have playlists but no videos, YouTube often ignores
+    ``params`` and returns an empty Home tab. That says nothing about the
+    playlists, so it's an error rather than an empty list.
+    """
+
+    for _ in range(CHANNEL_PLAYLISTS_ATTEMPTS):
+        response = client.browse(browse_id=channel_id, params=params)
+        if _get_selected_tab_title(response) == 'Playlists':
+            return response
+
+    raise InnerTubeError(
+        f'YouTube did not return the Playlists tab of channel {channel_id} '
+        f'in {CHANNEL_PLAYLISTS_ATTEMPTS} attempts'
+    )
+
+
 def get_channel_playlists_innertube(
     channel_id: str,
     sort: ChannelPlaylistsSort = 'pn',
 ) -> list[ChannelPlaylist]:
-    """Fetch all channel playlists in the requested order from innertube."""
+    """Fetch all channel playlists in the requested order from innertube.
+
+    Raises ``InnerTubeError`` when YouTube won't return the Playlists tab.
+    """
 
     if sort not in PLAYLIST_SORTS:
         raise ValueError(f'Unsupported channel playlist sort: {sort}')
@@ -1129,22 +1171,19 @@ def get_channel_playlists_innertube(
     channel_response = client.browse(browse_id=channel_id)
     playlists_params = _get_tab_params(channel_response, 'Playlists')
     if not playlists_params:
-        return []
+        if _has_content_tabs(channel_response):
+            return []
+        # The channel looks empty, which can be wrong: ask for the tab anyway.
+        playlists_params = CHANNEL_PLAYLISTS_PARAMS
 
-    playlists_response = client.browse(
-        browse_id=channel_id,
-        params=playlists_params,
-    )
+    playlists_response = _browse_channel_playlists(channel_id, playlists_params)
     if sort == 'lad':
         sort_params = _get_channel_playlist_sort_params(
             playlists_response,
             sort,
         )
         if sort_params:
-            playlists_response = client.browse(
-                browse_id=channel_id,
-                params=sort_params,
-            )
+            playlists_response = _browse_channel_playlists(channel_id, sort_params)
 
     entries: list[ChannelPlaylist] = []
     seen_tokens: set[str] = set()

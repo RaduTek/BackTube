@@ -216,7 +216,9 @@ def ensure(
 
     Refetches from scratch when the feed is missing or stale (``ttl_minutes`` set
     and ``updated_at`` older than it). ``ttl_minutes=None`` means the feed never
-    goes stale and only ever grows. Returns the (updated) feed document.
+    goes stale and only ever grows. A stale feed's entries are only replaced once
+    the refetch succeeds; if it fails they are kept, and the next call tries again.
+    Returns the (updated) feed document.
     """
 
     doc = get_feed_doc(feed_id)
@@ -227,7 +229,6 @@ def ensure(
     )
 
     if stale:
-        _clear_entries(feed_id)
         loaded = 0
         continuation: str | None = None
         total_entries: int | None = None
@@ -254,6 +255,8 @@ def ensure(
             logger.exception('feed_store.ensure fetch_batch failed for %s', feed_id)
             break
 
+        if stale and batches == 1:
+            _clear_entries(feed_id)
         _append_entries(feed_id, batch.entries, start=loaded, now=now)
         loaded += len(batch.entries)
         continuation = batch.continuation_token
