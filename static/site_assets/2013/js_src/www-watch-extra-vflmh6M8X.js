@@ -4870,7 +4870,9 @@
             var c = a.o(b, "button-menu-root-container");
             return N(b, c);
         }
-        return document.body;
+        // backtube: in full screen, only what is inside the full screen element shows
+        var d = dg();
+        return d && sd(d, b) ? d : document.body;
     }
     q.ye = function (a) {
         if (a) {

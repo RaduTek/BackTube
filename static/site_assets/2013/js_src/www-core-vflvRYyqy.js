@@ -11576,7 +11576,9 @@
             var c = a.o(b, "button-menu-root-container");
             return J(b, c);
         }
-        return document.body;
+        // backtube: in full screen, only what is inside the full screen element shows
+        var d = Te();
+        return d && wd(d, b) ? d : document.body;
     }
     r.zf = function (a) {
         if (a) {

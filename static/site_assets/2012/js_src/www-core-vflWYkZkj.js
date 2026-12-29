@@ -1874,6 +1874,13 @@
     };
     var yt$dom$getFullScreenElement = function () {
         var doc = document;
+        // backtube: the standard name, and the one in older Chrome and Safari
+        if ("fullscreenElement" in doc) {
+            return doc.fullscreenElement;
+        }
+        if ("webkitFullscreenElement" in doc) {
+            return doc.webkitFullscreenElement;
+        }
         if ("fullScreenElement" in doc) {
             return doc.fullScreenElement;
         }
@@ -5100,16 +5107,21 @@
                 menu.originalParentNode = menu.parentNode;
                 menu.activeButtonNode = button;
                 menu.parentNode.removeChild(menu);
+                // backtube: in full screen, only what is inside the full screen element shows
+                var container = yt$dom$getFullScreenElement();
+                if (!container || !goog$dom$contains(container, button)) {
+                    container = document.body;
+                }
                 if (this.getData(button, "button-has-sibling-menu")) {
                     button.parentNode.appendChild(menu);
                 } else {
-                    document.body.appendChild(menu);
+                    container.appendChild(menu);
                 }
                 var group = yt$dom$getAncestorByClass(button, yt$uix$BaseWidget$getCssClass(this, "group"));
                 var mask = !!this.getData(button, "button-menu-ignore-group");
                 menu.style.minWidth = (group && !mask ? group.offsetWidth - 2 : button.offsetWidth - 2) + "px";
                 if ((mask = this.getMask_(button))) {
-                    document.body.appendChild(mask);
+                    container.appendChild(mask);
                 }
                 yt$uix$Button$positionMenu_(this, button, menu);
                 yt$style$show(menu);

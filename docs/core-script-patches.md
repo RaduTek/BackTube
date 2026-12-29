@@ -100,6 +100,31 @@ puts its value in the embed URL as `version`, and updates the code when it chang
 +        }
 ```
 
+### Show button menus in full screen
+
+**Where:** `yt$uix$Button.prototype.showMenu()` and `yt$dom$getFullScreenElement()`.
+
+**Problem:** the HTML5 player's quality menu didn't show in full screen. An open menu is
+moved to the end of `<body>`, but browsers only show what is inside the full screen
+element, which is the player.
+
+**Change:** move the menu, and the mask behind it, into the full screen element if the
+button is in there. `yt$dom$getFullScreenElement()` only knew the early names of
+`document.fullscreenElement`, so it now tries the current ones first.
+
+```diff
++                var container = yt$dom$getFullScreenElement();
++                if (!container || !goog$dom$contains(container, button)) {
++                    container = document.body;
++                }
+...
+-                    document.body.appendChild(menu);
++                    container.appendChild(menu);
+...
+-                    document.body.appendChild(mask);
++                    container.appendChild(mask);
+```
+
 ### Keep the script valid for IE8
 
 The IE8 patch above goes for any new code in this script: it must be valid ES3, so no reserved
@@ -134,3 +159,8 @@ grep -n 'backtube' static/site_assets/2013/js_src/*.js
 - **Player version of the embed code** (both scripts): the same change as in the 2012
   script, in the functions that read the form's options, `Ks()` or `tv()`, and that
   write the code, `Hs()` or `qv()`.
+- **Button menus in full screen** (both scripts): the same change as in the 2012 script,
+  in the function that picks the element to move a menu to, `zn()` or `jh()`. The menu
+  is then inside the player, which takes a click as play or pause, so the menu in
+  `templates/2013/html5_player_template.html.j2` has the player's class for ignoring
+  them, `html5-stop-propagation`.
