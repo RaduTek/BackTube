@@ -152,7 +152,8 @@ A new video still takes a few seconds: YouTube makes every new viewer wait about
 
 | Client | What it gets | Fetched from YouTube |
 | --- | --- | --- |
-| HTML5 player | Fragmented MP4 | As fast as the browser reads |
+| HTML5 player in modern browsers (Chrome, Edge, Firefox, Opera) | Fragmented MP4 | As fast as the browser reads |
+| HTML5 player in other browsers, Safari and all on iOS included | Ordinary MP4 | The same as for Flash |
 | Flash player | FLV | 20 seconds, then at 1.5 times the speed it plays at |
 | GData and other clients | Ordinary MP4 | The same as for Flash |
 
@@ -163,12 +164,13 @@ by the audio-only streams of the music API.
 
 An ordinary MP4 starts with a list of all its frames. For a new video of an hour, putting it
 together can take a minute, so BackTube starts when a client requests the video's own
-or related feed, in the quality that was last played. If a client can't play videos that are still
-being fetched, `BACKTUBE_GDATA_STREAMING=False` makes it wait for the complete file.
+or related feed, or opens its watch page in one of those other browsers, in the quality that
+was last played. If a GData client can't play videos that are still being fetched,
+`BACKTUBE_GDATA_STREAMING=False` makes it wait for the complete file.
 
 GData clients that can play fragmented MP4s can add `delivery=live` to a feed's URL, such as
-`/feeds/api/videos?q=test&delivery=live`. The video URLs in it then start as fast as in the
-HTML5 player, whatever `BACKTUBE_GDATA_STREAMING` is. Videos that are already saved are still
+`/feeds/api/videos?q=test&delivery=live`. The video URLs in it then start as fast as in a
+modern browser, whatever `BACKTUBE_GDATA_STREAMING` is. Videos that are already saved are still
 ordinary MP4s, so these clients must play both.
 
 ### Embedding videos

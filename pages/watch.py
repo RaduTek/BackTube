@@ -6,7 +6,7 @@ from helpers import flash
 from helpers.flags import get_layout
 from helpers.pager import create_pager_props
 from helpers.parsers import parse_count, parse_duration_seconds, parse_start_time
-from helpers.player import available_qualities_from_formats, get_media_formats, get_player_data, html5_stream_args, prepare_playback
+from helpers.player import available_qualities_from_formats, get_media_formats, get_player_data, html5_stream_args, prepare_page_playback
 from helpers.innertube.channel import get_channel_data
 from helpers.innertube.playlist import (
     get_playlist_hud_data,
@@ -55,7 +55,7 @@ def watch_page():
     playlist_index = request.args.get('index', type=int)
     nocache = request.args.get('nocache', 'x') != 'x'
     
-    prepare_playback(video_id)  # it takes a while, so start before the page's own requests
+    prepare_page_playback(video_id)  # it takes a while, so start before the page's own requests
     data = get_watch_data(video_id, nocache=nocache)
     related = get_watch_related(video_id)
     comments = get_watch_comments(video_id, page=1)

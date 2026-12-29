@@ -20,6 +20,16 @@ _BROWSERS = [
     (r'Netscape\d?/([\d.]+)', 'Netscape'),
 ]
 
+# The oldest versions that count as modern in plays_fragmented_mp4: those of about 2017 and 2018,
+# and the first Edge that is based on Chromium.
+_FRAGMENTED_MP4_SINCE = {
+    'Chrome': 60,
+    'Firefox': 60,
+    'Microsoft Edge': 79,
+    'Opera': 47,
+    'Samsung Internet': 8,
+}
+
 # The Windows version numbers in the header; 11 still says it is 10.
 _WINDOWS_NT = {
     '10.0': 'Windows 10 or 11',
@@ -71,6 +81,21 @@ def browser_name(user_agent: str) -> str:
     if msie:
         return f'Internet Explorer {msie[1]}'
     return 'Unknown'
+
+
+def plays_fragmented_mp4(user_agent: str) -> bool:
+    """Whether the browser is known to play fragmented MP4s well: a modern one that reads them itself.
+
+    Others leave videos to the system. Safari 7 reads such a file to its end before it plays,
+    and Media Foundation, which Internet Explorer and early Firefox versions use, can't play it
+    before Windows 8.
+    """
+
+    if os_name(user_agent).startswith('iOS') or re.search(r'(?:CriOS|FxiOS|EdgiOS)/', user_agent):
+        return False  # Safari's engine, whatever the name; iPads can claim to be a Mac
+    name, _, version = browser_name(user_agent).rpartition(' ')
+    oldest = _FRAGMENTED_MP4_SINCE.get(name)
+    return oldest is not None and int(version.split('.')[0] or 0) >= oldest
 
 
 def os_name(user_agent: str) -> str:

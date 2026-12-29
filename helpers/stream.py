@@ -5,7 +5,7 @@ exist. Its name says what it is made of, so any worker can produce any part of i
 
     stream_134.<version>_140.<version>.mp4    paced_134.<version>_140.<version>.flv
 
-- **Fragmented MP4** (``stream_...mp4``), for browsers: the fragments of both streams
+- **Fragmented MP4** (``stream_...mp4``), for modern browsers: the fragments of both streams
   (``helpers/dash.py``), taking turns, under a common header. Their sizes are known in
   advance, so the file has a size and can be read from any position.
 - **Ordinary MP4** (``paced_...mp4``), for everything else: Windows Media Player doesn't play the
@@ -14,7 +14,7 @@ exist. Its name says what it is made of, so any worker can produce any part of i
 - **FLV**: the same frames in the tags the Flash players want. They seek by asking for
   the stream from a time (``begin``), so it can only be read from its start.
 
-What is ``paced`` is fetched just ahead of playback. Not so for browsers: to seek in a fragmented
+What is ``paced`` is fetched just ahead of playback. Not so for those browsers: to seek in a fragmented
 MP4, they read on until they reach the position, which would take too long.
 
 Once both streams are complete, they become an ordinary saved MP4.

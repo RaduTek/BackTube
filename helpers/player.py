@@ -17,6 +17,7 @@ from .innertube import FeedItem
 from .innertube.watch import WatchPageData
 from .store import media as media_store
 from .parsers import parse_duration_seconds, truthy
+from .useragent import plays_fragmented_mp4
 from logger import logger
 
 
@@ -121,12 +122,24 @@ def prepare_playback(video_id: str) -> None:
         sources.prefetch(video_id)
 
 
-# The quality that clients other than our own players last asked this worker for
+def _html5_delivery() -> str:
+    """The kind of MP4 for the HTML5 player in the browser of this request."""
+
+    return 'live' if plays_fragmented_mp4(request.headers.get('User-Agent', '')) else 'paced'
+
+
+def prepare_page_playback(video_id: str) -> None:
+    """Get a video ready that the page of this request is about to play."""
+
+    prepare_client_playback(video_id, _html5_delivery())
+
+
+# The quality that clients that need an ordinary MP4 last asked this worker for
 _client_quality: str | None = None
 
 
 def prepare_client_playback(video_id: str, delivery: str = '') -> None:
-    """Get a video ready that a client of the GData API shows, and so may play next.
+    """Get a video ready that a client shows, and so may play next.
 
     The index of an ordinary MP4 takes a while for a long video. It is made for the
     quality that such clients last asked for; ``get_video`` waits for it if it isn't done.
@@ -138,7 +151,7 @@ def prepare_client_playback(video_id: str, delivery: str = '') -> None:
         return
 
     quality = _client_quality
-    if not config.gdata_streaming or not re.fullmatch(r'[\w-]{11}', video_id):
+    if not (config.gdata_streaming or delivery == 'paced') or not re.fullmatch(r'[\w-]{11}', video_id):
         return
     if quality is None:
         prepare_playback(video_id)
@@ -324,10 +337,11 @@ def available_qualities_from_formats(formats: list[dict]) -> list[str]:
 
 def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
     formats = get_media_formats(video_id)
+    delivery = _html5_delivery()
 
     return [
         {
-            'url': video_token.video_url(video_id, quality, delivery='live'),
+            'url': video_token.video_url(video_id, quality, delivery=delivery),
             'type': 'video/mp4',
             'quality': quality,
             'itag': QUALITY_FORMAT_MAP[quality],
@@ -512,7 +526,7 @@ def _download_complete(video_id: str, format_ids: list[str], quality: str, saved
 def get_video():
     """Send the client to a video, downloading it if it isn't in the cache.
 
-    A video that isn't plays while it is fetched. ``delivery=live`` is what browsers need.
+    A video that isn't plays while it is fetched. ``delivery=live`` is for modern browsers.
     ``paced`` is an ordinary MP4 that is fetched just ahead of playback, and ``complete``
     waits for the whole file. Clients that don't ask for any, such as those of the GData API,
     get what the server is configured for.
@@ -748,7 +762,7 @@ def get_player_data(
         player_config_final['args'].update(player_args)
 
     if autoplay:
-        prepare_playback(video_id)
+        prepare_page_playback(video_id)
 
     flash_config = _flash_player_config(player_config_final, video_id, watch_data)
 

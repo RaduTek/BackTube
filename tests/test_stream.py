@@ -275,9 +275,30 @@ def test_clients_that_ask_for_nothing(server, monkeypatch, streaming, file_name)
     assert '/paced_' in get('/get_video?v=abc&q=large&container=flv').location
 
 
-def test_the_html5_player_asks_for_live_delivery(server):
-    with app.test_request_context('/'):
+def test_modern_browsers_ask_for_live_delivery(server):
+    agent = 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0'
+    with app.test_request_context('/', headers={'User-Agent': agent}):
         assert all(f['url'].endswith('&delivery=live') for f in player.get_video_available_stream_formats('abc'))
+
+
+SAFARI_7 = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_9_5) AppleWebKit/537.78.2 (KHTML, like Gecko) '
+            'Version/7.0.6 Safari/537.78.2')
+
+
+IE_9 = 'Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.1; Trident/5.0)'
+FIREFOX_24 = 'Mozilla/5.0 (Windows NT 6.1; rv:24.0) Gecko/20100101 Firefox/24.0'
+
+
+@pytest.mark.parametrize('agent', [SAFARI_7, IE_9, FIREFOX_24, ''])
+def test_other_browsers_ask_for_an_ordinary_mp4(server, monkeypatch, agent):
+    with app.test_request_context('/', headers={'User-Agent': agent}):
+        assert all(f['url'].endswith('&delivery=paced') for f in player.get_video_available_stream_formats('abc'))
+
+        # Its list of frames is made ahead, whatever is configured for GData clients
+        monkeypatch.setattr(player, 'config', dataclasses.replace(player.config, gdata_streaming=False))
+        monkeypatch.setattr(player, '_client_quality', 'medium')
+        player.prepare_page_playback('abcdefghijk')
+    wait_for(lambda: list(server.folder.parent.glob('abcdefghijk/*.index')))
 
 
 # --- saving -----------------------------------------------------------------------------
