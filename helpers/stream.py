@@ -294,8 +294,12 @@ class OrdinaryMp4(_Mp4):
                 if path.exists():  # another request was making it
                     data = path.read_bytes()
                 else:
+                    label = f'{path.parent.name}: the list of frames for an ordinary MP4'
+                    logger.info('%s: making it (%d fragments)', label, len(order))
+                    started = time.monotonic()
                     data = self._make(video, audio, order)
                     _write(path, data)
+                    logger.info('%s: done in %.1f s', label, time.monotonic() - started)
         skips = struct.unpack(f'>{len(order)}I', data[:4 * len(order)])
         self.header = data[4 * len(order):]
         self._skips = {}
@@ -595,13 +599,17 @@ class LiveFlv:
 # --- responses ------------------------------------------------------------------------
 
 def _body(chunks: Iterator[bytes], label: str, on_close: Callable[[], None]) -> Iterator[bytes]:
+    sent, started = 0, time.monotonic()
     try:
-        yield from chunks
+        for chunk in chunks:
+            yield chunk
+            sent += len(chunk)
     except StreamError as error:
         # The headers are gone; ending early tells the player that something is missing
         logger.error('Stopped sending %s: %s', label, error)
         raise
     finally:
+        logger.debug('Sent %.1f KB of %s in %.1f s', sent / 1024, label, time.monotonic() - started)
         on_close()
 
 
@@ -629,16 +637,21 @@ def mp4_response(video: Track, audio: Track, name: Name, request: Request, on_cl
         status = 206
         headers['Content-Range'] = f'bytes {start}-{stop - 1}/{combined.size}'
     headers['Content-Length'] = str(stop - start)
+    label = f'{video.path.parent.name}/{name}'
+    logger.debug('%s %s: bytes %d-%d of %d (asked for: %s)', request.method, label, start, stop - 1,
+                 combined.size, request.headers.get('Range', 'everything'))
     if request.method == 'HEAD':
         return Response(status=status, mimetype='video/mp4', headers=headers)
     chunks = _primed(combined.read(start, stop, name.paced))
-    return Response(_body(chunks, str(name), on_close), status, mimetype='video/mp4', headers=headers)
+    return Response(_body(chunks, label, on_close), status, mimetype='video/mp4', headers=headers)
 
 
 def flv_response(video: Track, audio: Track, name: Name, begin_ms: int, on_close: Callable[[], None]) -> Response:
     live = LiveFlv(video, audio, begin_ms / 1000)
+    label = f'{video.path.parent.name}/{name}'
+    logger.debug('Sending %s from %.1f s', label, begin_ms / 1000)
     return Response(
-        _body(_primed(live.read(name.paced)), str(name), on_close),
+        _body(_primed(live.read(name.paced)), label, on_close),
         mimetype=flv.MIMETYPE, headers={'Content-Length': str(live.size)},
     )
 
@@ -648,6 +661,7 @@ def flv_response(video: Track, audio: Track, name: Name, begin_ms: int, on_close
 def remux(tracks: list[Track], target: Path) -> None:
     """Make an ordinary MP4 (or M4A) of complete streams."""
 
+    logger.info('%s: making %s with ffmpeg', target.parent.name, target.name)
     # Written under a temporary name, so other requests never see a partial file.
     handle, temp_name = tempfile.mkstemp(prefix=f'{target.stem}.', suffix='.mp4.part', dir=target.parent)
     os.close(handle)

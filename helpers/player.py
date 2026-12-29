@@ -17,7 +17,7 @@ from .innertube import FeedItem
 from .innertube.watch import WatchPageData
 from .store import media as media_store
 from .parsers import parse_duration_seconds, truthy
-from .useragent import plays_fragmented_mp4
+from .useragent import browser_name, os_name, plays_fragmented_mp4
 from logger import logger
 
 
@@ -481,6 +481,36 @@ def _delivery(params: MultiDict) -> str:
     return 'paced' if config.gdata_streaming else 'complete'
 
 
+_STREAMING_TYPES = {
+    'live': 'fragmented MP4, as fast as the client reads',
+    'paced': 'ordinary MP4, just ahead of playback',
+    'complete': 'complete MP4, not streamed',
+}
+
+
+def _client() -> str:
+    """The client of this request, for the log."""
+
+    agent = request.headers.get('User-Agent', '')
+    browser = browser_name(agent)
+    if browser == 'Unknown':
+        return f'unknown client {agent[:200]!r}' if agent else 'client without a user agent'
+    return f'{browser} on {os_name(agent)}'
+
+
+def _log_streaming_type(video_id: str, params: MultiDict, saved_file: str = '') -> None:
+    is_flv = params.get('container') == 'flv'
+    if saved_file:
+        streaming_type = f"saved {'FLV' if is_flv else 'MP4'}, nothing to fetch ({saved_file})"
+    elif is_flv:
+        streaming_type = 'FLV, just ahead of playback'
+    else:
+        delivery = _delivery(params)
+        origin = 'in the URL' if params.get('delivery') == delivery else 'server default'
+        streaming_type = f'{_STREAMING_TYPES[delivery]} (delivery={delivery}, {origin})'
+    logger.info(f"/get_video {video_id} for {_client()}: {streaming_type}")
+
+
 def _live_name(video_id: str, format_ids: list[str], saved: dict, paced: bool, container: str) -> stream.Name:
     return stream.Name(
         _stream_name(video_id, format_ids[0]), _audio_name(video_id, format_ids[1], saved), paced, container,
@@ -563,6 +593,7 @@ def get_video():
         file_name = saved.get(candidate, {}).get('file')
         if file_name:
             logger.info(f"Video {video_id} in quality {candidate} (asked for {quality}) is in the cache ({file_name})")
+            _log_streaming_type(video_id, params, file_name)
             return _video_response(video_id, file_name, params)
 
         if formats is None:
@@ -574,6 +605,7 @@ def get_video():
             continue
 
         logger.info(f"Getting video {video_id} in quality {candidate} (asked for {quality}): {selected_formats}")
+        _log_streaming_type(video_id, params)
         if _delivery(params) != 'complete':
             try:
                 return _start_stream(video_id, selected_formats, saved, params)

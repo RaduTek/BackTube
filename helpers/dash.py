@@ -21,6 +21,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterator
 
+from logger import logger
+
 Fetch = Callable[[int, int], bytes]  # (start, stop) -> bytes
 FetchMany = Callable[[list[tuple[int, int]]], list[bytes]]
 
@@ -117,6 +119,7 @@ class Track:
     def __init__(self, folder: Path, name: str, fetch: Fetch, on_complete: Callable[[Track], None] | None = None,
                  fetch_many: FetchMany | None = None):
         self.name = name
+        self._label = f'{folder.name}: format {name.split(".")[0]}'  # for the log
         self.path = folder / f'{name}.dash'
         self._part = folder / f'{name}.part.dash'
         self._have_path = folder / f'{name}.have'
@@ -169,6 +172,7 @@ class Track:
         except FileNotFoundError:
             return  # another request was faster
         self._have_path.unlink(missing_ok=True)
+        logger.info('%s: all of it is in the cache now', self._label)
         if self._on_complete:
             self._on_complete(self)
 
@@ -176,6 +180,8 @@ class Track:
 
     def _read_header(self) -> None:
         cached = self._has_part(0)
+        if not cached:
+            logger.debug('%s: fetching the header and index', self._label)
 
         def read(size: int) -> bytes:
             return os.pread(self._file.fileno(), size, 0) if cached else self._fetch(0, size)
@@ -232,6 +238,8 @@ class Track:
         if not self.has(number):
             with _locks[hash((str(self.path), number)) % len(_locks)]:
                 if not self.has(number):
+                    logger.debug('%s: fetching fragment %d of %d (%.0f-%.0f s)', self._label, number + 1,
+                                 len(self.fragments), fragment.time, fragment.time + fragment.duration)
                     data = self._fetch(fragment.offset, fragment.offset + fragment.size)
                     if len(data) != fragment.size:
                         raise DashError('A fragment is incomplete')
@@ -257,6 +265,8 @@ class Track:
                 number += 1
                 continue
             start = self.fragments[first].offset
+            logger.debug('%s: fetching fragments %d-%d of %d, to have all of it',
+                         self._label, first + 1, number, count)
             data = self._fetch(start, start + size)
             if len(data) != size:
                 raise DashError('A fragment is incomplete')
@@ -273,6 +283,10 @@ class Track:
         missing = [number for number in range(len(self.fragments)) if not self.has(number)]
         batches = [missing[first:first + _HEADERS_PER_REQUEST]
                    for first in range(0, len(missing), _HEADERS_PER_REQUEST)]
+
+        if missing:
+            logger.debug('%s: fetching the frame lists of %d of %d fragments (requests: %d)',
+                         self._label, len(missing), len(self.fragments), len(batches))
 
         def fetch(numbers: list[int]) -> list[bytes]:
             fragments = [self.fragments[number] for number in numbers]

@@ -174,7 +174,11 @@ def _request(video_id: str, format_id: str, version: str, ranges: str) -> reques
         source = sources.get(format_id)
         if source is None or source['version'] != version:
             raise SourceError(f'YouTube no longer has format {format_id} ({version}) of {video_id}')
-        time.sleep(max(0.0, min(_MAX_WAIT, source['available_at'] - time.time())))
+        wait = max(0.0, min(_MAX_WAIT, source['available_at'] - time.time()))
+        if wait:
+            logger.debug('%s: waiting %.1f s until YouTube makes format %s available', video_id, wait, format_id)
+        time.sleep(wait)
+        started = time.monotonic()
         try:
             response = _session.get(
                 source['url'],
@@ -183,10 +187,16 @@ def _request(video_id: str, format_id: str, version: str, ranges: str) -> reques
             )
         except requests.RequestException as error:
             failure = type(error).__name__  # its message has the URL, which has our address
+            logger.warning('%s: fetching format %s failed: %s', video_id, format_id, failure)
             continue
         if response.status_code == 206:
+            count = ranges.count(',') + 1
+            logger.debug('%s: YouTube sent %.1f KB of format %s in %.2f s (%s)',
+                         video_id, len(response.content) / 1024, format_id, time.monotonic() - started,
+                         f'{count} ranges' if count > 1 else f'bytes {ranges}')
             return response
         failure = f'HTTP {response.status_code}'
+        logger.warning('%s: fetching format %s failed: %s', video_id, format_id, failure)
         if response.status_code in (401, 403, 410) and attempt == 0:
             sources = lookup(video_id, rejected=source['url'])[1]
     raise SourceError(f'Could not fetch format {format_id} of {video_id}: {failure}')
