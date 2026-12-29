@@ -708,7 +708,10 @@ def user_favorites_feed(user: str) -> Response:
 @bp.get("/feeds/api/users/<user>/recommendations", strict_slashes=False)
 @bp.get("/feeds/api/users/<user>/newsubscriptionvideos", strict_slashes=False)
 def user_featured_fallback(user: str) -> Response:
-    return redirect('/feeds/api/standardfeeds/recently_featured', code=302)
+    url = '/feeds/api/standardfeeds/recently_featured'
+    if query := request.query_string.decode('latin-1'):
+        url += f'?{query}'
+    return redirect(url, code=302)
 
 
 @bp.get("/feeds/api/events", strict_slashes=False)

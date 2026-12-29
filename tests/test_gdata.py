@@ -188,3 +188,15 @@ def test_apple_login_steps():
     two = c.post('/youtube/accounts/applelogin2').get_data(as_text=True)
     assert two.startswith('Auth=')
     assert c.get('/youtube/accounts/applelogin1').status_code == 405
+
+
+# --- redirected feeds ------------------------------------------------------
+
+def test_redirected_feeds_keep_the_query_string():
+    client = app.test_client()
+    target = '/feeds/api/standardfeeds/recently_featured'
+    for feed in ('recommendations', 'newsubscriptionvideos'):
+        url = f'/feeds/api/users/default/{feed}'
+        query = '?format=18,22&start-index=26&delivery=live'
+        assert client.get(url + query).location == target + query
+        assert client.get(url).location == target
