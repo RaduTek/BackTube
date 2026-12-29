@@ -14,3 +14,6 @@ yt.playerConfig = {{ player.player_config | tojson }};
     }
 })();
 {%- endif %}
+
+// The player's links to this site, as on the end screen, use the page's own protocol.
+yt.playerConfig.args.ssl = location.protocol === 'https:' ? '1' : '0';

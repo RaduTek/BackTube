@@ -92,11 +92,8 @@ def swf_url() -> str:
     return SWF_URLS[_DEFAULT_VERSION]
 
 
-def stream_args(video_id: str, qualities: list[str], pt: str = '') -> dict[str, str]:
-    """The player arguments that list a video's streams.
-
-    ``pt`` is the player token to keep, if the player already has one.
-    """
+def stream_args(video_id: str, qualities: list[str]) -> dict[str, str]:
+    """The player arguments that list a video's streams."""
 
     base_url = request.url_root.rstrip('/')
     formats, streams, old_streams = [], [], []
@@ -105,7 +102,7 @@ def stream_args(video_id: str, qualities: list[str], pt: str = '') -> dict[str, 
         if quality not in qualities:
             continue
         formats.append(f'{itag}/{size}/{_MINIMUM_FLASH}')
-        url = base_url + video_token.video_url(video_id, quality, container='flv', pt=pt)
+        url = base_url + video_token.video_url(video_id, quality, container='flv')
         old_streams.append(f'{itag}|{url}||')
         formats_2009.append(f'{itag}/0/{_MINIMUM_FLASH}')
         streams_2009.append(f'{itag}|{url}')
@@ -135,11 +132,8 @@ def stream_args(video_id: str, qualities: list[str], pt: str = '') -> dict[str, 
 def player_args(video_id: str, qualities: list[str], title: str = '', author: str = '') -> dict:
     """Arguments that differ from, or add to, the HTML5 player's."""
 
-    pt = video_token.player_token(video_id) if video_token.enabled() else ''
     return {
-        **stream_args(video_id, qualities, pt),
-        # The player sends this along when it asks for get_video_info
-        **({'authkey': video_token.page_token(video_id, pt)} if pt else {}),
+        **stream_args(video_id, qualities),
         'title': title,
         'author': author,
         'fexp': _NO_TAG_STREAMING,
@@ -153,9 +147,11 @@ def player_args(video_id: str, qualities: list[str], title: str = '', author: st
 MODULE_ARGS = ('cc_module', 'cc3_module', 'endscreen_module')
 
 
-def video_info(video_id: str, qualities: list[str], title: str, author: str, length_seconds: int,
-               pt: str = '') -> str:
-    """Body of a successful ``/get_video_info`` reply."""
+def video_info(video_id: str, title: str, author: str, length_seconds: int, streams: dict[str, str]) -> str:
+    """Body of a successful ``/get_video_info`` reply.
+
+    ``streams`` are the arguments that list the streams, for the player that asks.
+    """
 
     return urlencode({
         'status': 'ok',
@@ -163,7 +159,7 @@ def video_info(video_id: str, qualities: list[str], title: str, author: str, len
         'title': title,
         'author': author,
         'length_seconds': length_seconds,
-        **stream_args(video_id, qualities, pt),
+        **streams,
     })
 
 

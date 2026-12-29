@@ -118,6 +118,7 @@
    already: link it before the 2009 stylesheets. #}
 {% macro player_css(url) %}
 <link rel="stylesheet" href="{{ url }}">
+<link rel="stylesheet" href="/site_assets/2009/html5-player.css">
 <style>
     #watch-player { width: 640px; height: 385px; }
     /* The Flash player has the height of later years in its attributes, 5px too much
@@ -131,6 +132,7 @@
 
 {% macro player_js(player) %}
 {% include "_player_fix.html.j2" %}
+<script src="/site_assets/backtube/html5-player.js"></script>
 <script>
 yt.setConfig({{ player.config_vars | tojson }});
 {% include "_player_config.html.j2" %}

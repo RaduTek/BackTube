@@ -1,2 +1,27 @@
-{# The HTML5 player (its CSS, JS and this markup) is shared with the 2012 layout. #}
-{% include "2012/html5_player_template.html.j2" %}
+{# The player of 2008 and 2009: the seek bar is in the same row as the buttons.
+   Works with the 2012 player script, so it keeps all the elements of the 2012 player. #}
+{% extends "2012/html5_player_template.html.j2" %}
+
+{% block player_class %} player-2009{% endblock %}
+
+{% block big_play_button %}<div class="html5-big-play-button html5-center-overlay html5-scalable-icon"></div>{% endblock %}
+
+{# Filled in by html5-player.js #}
+{% block endscreen_list %}
+            <div class="endscreen-suggestions"></div>
+            <button type="button" class="endscreen-page endscreen-prev" title="Previous" onclick="return false;"></button>
+            <button type="button" class="endscreen-page endscreen-next" title="Next" onclick="return false;"></button>
+{% endblock %}
+
+{# The slider of the 2012 player only works sideways: html5-player.js runs this one. #}
+{% block volume_slider %}<div class="volume-popup"><div class="volume-popup-slider"><div class="volume-popup-track"></div><div class="volume-popup-handle"></div></div></div>
+                {% endblock %}
+
+{# These float to the right, and the seek bar takes the space that is left. #}
+{% block controls_top %}{% endblock %}
+{% block controls_left %}{% endblock %}
+{% block controls_end %}
+            {{ self.volume() }}
+            {{ self.time() }}
+            {{ self.seek_bar() }}
+{% endblock %}

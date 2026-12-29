@@ -43,8 +43,6 @@ def embed_page(video_id: str):
     player_args = {
         'el': 'embedded',
         'fs': '1',
-        # Whether the player's links to this server use HTTPS
-        'ssl': '1' if request.is_secure else '0',
         'iurl': f'https://i.ytimg.com/vi/{video_id}/hqdefault.jpg',
         'rel': '0' if request.args.get('rel') == '0' else '1',
     }

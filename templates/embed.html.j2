@@ -18,6 +18,9 @@
     </style>
     {% endif %}
     {% if player %}<link rel="stylesheet" href="{{ player.player_config.assets.css }}">{% endif %}
+    {# The designs from before 2012 come on top of the 2012 player's stylesheet. #}
+    {% set design = {'2009': '2009', '2010': '2010', '2011': '2010'}.get(layout) %}
+    {% if player and design %}<link rel="stylesheet" href="/site_assets/{{ design }}/html5-player.css">{% endif %}
     <style>
         html, body { width: 100%; height: 100%; margin: 0; padding: 0; overflow: hidden; background: #000; }
         body { color: #fff; font: 12px arial, sans-serif; }
@@ -43,6 +46,7 @@
 <div id="player"></div>
 <script src="{{ '/site_assets/2013/js_src/www-core-vflvRYyqy.js' if layout == '2013' else '/site_assets/2012/js_src/www-core-vflWYkZkj.js' }}"></script>
 {% include "_player_fix.html.j2" %}
+{% if design %}<script src="/site_assets/backtube/html5-player.js"></script>{% endif %}
 <script>
 yt.setConfig({{ player.config_vars | tojson }});
 {% include "_player_config.html.j2" %}

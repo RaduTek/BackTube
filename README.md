@@ -166,8 +166,8 @@ Pages on HTTPS can only embed a server on HTTPS. If yours is behind an HTTPS pro
 Set `BACKTUBE_VIDEO_TOKEN_SECRET` to a long random string, such as the output of
 `openssl rand -hex 32`, to play videos only from URLs that BackTube has issued, in its
 pages or its API. `/get_video` and `/media` then answer 403 to URLs that are made up,
-changed or expired, and `/get_video_info` only answers the Flash player of a page. All
-workers need the same secret, and changing it invalidates every URL issued before.
+changed or expired. All workers need the same secret, and changing it invalidates every
+URL issued before.
 
 This doesn't restrict who can open a page or a feed, and an issued URL works for anyone
 until it expires. API clients have to use the URLs from the feeds as they are, and add

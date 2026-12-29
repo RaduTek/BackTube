@@ -10,7 +10,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app import app
 from config import config
-from helpers import flash, player, video_token, viewcount, visitor
+from helpers import player, video_token, viewcount, visitor
 from helpers.gdata import music, streams
 from helpers.store import views as views_store
 from pages import backtube as backtube_pages, watch
@@ -159,8 +159,6 @@ def test_without_a_secret_nothing_is_signed(monkeypatch):
     assert issue(container='flv') == '/get_video?v=abc&q=medium&container=flv'
     response = get('/get_video?v=abc&q=medium')
     assert response.location == '/media/abc/video_medium.mp4'
-    with app.test_request_context('/'):
-        assert 'authkey' not in flash.player_args('abc', ['medium'])
 
 
 # --- /media ---------------------------------------------------------------------------
@@ -280,33 +278,34 @@ def test_other_responses_set_no_cookie(path):
 
 # --- /get_video_info ----------------------------------------------------------------------
 
-def info(video_id, token):
+def test_get_video_info_signs_urls_for_the_flash_player():
     video = {'title': 'A', 'channel_name': 'B', 'duration': '1:05'}
+    client = app.test_client()
+    client.set_cookie(visitor.VISITOR_COOKIE, 'v' * 22)
     with mock.patch.object(watch, 'get_watch_data', return_value={'video': video}), \
          mock.patch.object(watch, 'get_media_formats', return_value=FORMATS):
-        response = app.test_client().get(
-            '/get_video_info', query_string={'video_id': video_id, 'el': 'detailpage', 'authkey': token})
-    return parse_qs(response.get_data(as_text=True))
-
-
-def test_get_video_info_needs_the_pages_token(clock):
-    with app.test_request_context('/watch', headers={'Cookie': f'{visitor.VISITOR_COOKIE}={"v" * 22}'}):
-        args = flash.player_args('abc', ['medium'])
-        pt = video_token.player_token('abc')
-    token = args['authkey']
-
-    for video_id, bad in [('abc', ''), ('abc', token[:-1]), ('abc', 'x' + token), ('abc', 'a.b.c'), ('abd', token)]:
-        assert info(video_id, bad)['status'] == ['fail']
-
-    clock.now += 7 * 24 * HOUR - 1
-    reply = info('abc', token)
+        reply = parse_qs(client.get('/get_video_info?video_id=abc&el=detailpage').get_data(as_text=True))
     assert reply['status'] == ['ok']
     url = reply['fmt_url_map'][0].split(',')[0].split('|')[1]
-    assert parse_qs(urlsplit(url).query)['pt'] == [pt]
-    assert get(url.removeprefix('http://localhost')).status_code != 403
+    assert verified(url)
 
-    clock.now += 1
-    assert info('abc', token)['status'] == ['fail']
+    # The same visitor as on the page, so that the cooldown between views holds
+    with app.test_request_context('/watch', headers={'Cookie': f'{visitor.VISITOR_COOKIE}={"v" * 22}'}):
+        page_pt = video_token.player_token('abc')
+    pt = parse_qs(urlsplit(url).query)['pt'][0]
+    assert video_token.viewer_of(pt) == video_token.viewer_of(page_pt)
+
+
+def test_get_video_info_signs_urls_for_the_html5_player():
+    video = {'title': 'A', 'channel_name': 'B', 'duration': '1:05'}
+    with mock.patch.object(watch, 'get_watch_data', return_value={'video': video}), \
+         mock.patch.object(watch, 'get_watch_related', return_value={'related': []}), \
+         mock.patch.object(player, 'get_media_formats', return_value=FORMATS):
+        response = app.test_client().get('/get_video_info?html5=1&video_id=abc')
+    reply = parse_qs(response.get_data(as_text=True))
+    assert reply['status'] == ['ok']
+    assert verified(dict(parse_qsl(reply['url_encoded_fmt_stream_map'][0].split(',')[0]))['url'])
+    assert 'fmt_url_map' not in reply
 
 
 # --- everything that issues URLs ------------------------------------------------------------

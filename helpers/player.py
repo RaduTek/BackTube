@@ -60,7 +60,8 @@ AUDIO_QUALITY_FORMAT_MAP: dict[str, str] = {
 AUDIO_QUALITY_ORDER = list(AUDIO_QUALITY_FORMAT_MAP)
 
 
-# The 2012 HTML5 player, for the layouts up to 2012
+# The 2012 HTML5 player, for the layouts up to 2012. Those before it have their own template and
+# add a stylesheet to this one (html5-player.css)
 PLAYER_ASSETS = {
     'html': '/html5_player_template',
     'css': 'https://s.ytimg.com/yt/cssbin/www-player-vfl0xKiwZ.css',
@@ -306,6 +307,15 @@ def get_video_available_stream_formats(video_id: str) -> list[StreamFormat]:
         }
         for quality in available_qualities_from_formats(formats)
     ]
+
+
+def html5_stream_args(video_id: str, related_videos: list[FeedItem]) -> dict[str, str]:
+    """The arguments the HTML5 player needs to go on to another video."""
+
+    args = {'url_encoded_fmt_stream_map': build_stream_map(get_video_available_stream_formats(video_id))}
+    if related := build_related_video_map(related_videos):
+        args['rvs'] = related
+    return args
 
 
 def _video_response(video_id: str, file_name: str, params: MultiDict):
@@ -557,7 +567,9 @@ def get_player_data(
             'sourceid': 'y',
             'timestamp': timestamp,
             'cc_asr': 1,
-            'ssl': 1,
+            # Whether the player's links to this server use HTTPS. The page corrects it: behind
+            # a proxy, only the browser knows.
+            'ssl': '1' if request.is_secure else '0',
             'showpopout': 1,
             'hl': 'en_US',
             'tmi': '1',

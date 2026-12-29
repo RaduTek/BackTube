@@ -31,8 +31,6 @@ from config import config
 from . import visitor
 
 EPOCH = 1767225600  # 2026-01-01 00:00 UTC
-# The Flash player asks /get_video_info for new URLs on pages left open for hours.
-PAGE_TOKEN_TTL = timedelta(days=7)
 
 # Parameters that players add to a signed URL, after ``tok``
 _UNSIGNED_PARAMS = ('begin',)
@@ -75,11 +73,10 @@ def _url_lifetime() -> timedelta:
 def view_window() -> timedelta:
     """How long a player token can keep requesting media, and so must be remembered.
 
-    A page token can issue URLs until it expires, and each of those can start a
-    ``/media`` URL until it expires.
+    Its URLs work until they expire, and each can start a ``/media`` URL until then.
     """
 
-    return PAGE_TOKEN_TTL + 2 * _url_lifetime()
+    return 2 * _url_lifetime()
 
 
 # --- player tokens ----------------------------------------------------------------------
@@ -128,18 +125,15 @@ def _verified_params(purpose: str) -> MultiDict | None:
     return params
 
 
-def video_url(video_id: str, quality: str, container: str = '', pt: str = '') -> str:
-    """The ``/get_video`` URL of a stream, for this request's visitor.
-
-    ``pt`` keeps an earlier player token instead of making one.
-    """
+def video_url(video_id: str, quality: str, container: str = '') -> str:
+    """The ``/get_video`` URL of a stream, for this request's visitor."""
 
     params = {'v': video_id, 'q': quality}
     if container:
         params['container'] = container
     if not enabled():
         return f'/get_video?{urlencode(params)}'
-    params['pt'] = pt or player_token(video_id)
+    params['pt'] = player_token(video_id)
     return f'/get_video?{_signed_query("video", params)}'
 
 
@@ -161,24 +155,3 @@ def media_params(path: str) -> MultiDict | None:
     """The parameters of a ``/media`` request, or ``None`` if it isn't allowed."""
 
     return _verified_params(f'media {path}') if enabled() else request.args
-
-
-# --- /get_video_info ------------------------------------------------------------------
-
-def page_token(video_id: str, pt: str) -> str:
-    """Lets the Flash player on a page ask for new URLs of the page's video."""
-
-    expiry = _expiry(PAGE_TOKEN_TTL)
-    return f'{pt}.{expiry}.{_sign("page", f"{video_id}\n{pt}\n{expiry}")}'
-
-
-def verify_page_token(video_id: str, token: str) -> str | None:
-    """The player token in a page token, or ``None`` if it isn't valid for the video."""
-
-    parts = token.split('.')
-    if len(parts) != 3:
-        return None
-    pt, expiry, signature = parts
-    if not _is_signature(signature, 'page', f'{video_id}\n{pt}\n{expiry}') or not _is_current(expiry):
-        return None
-    return pt

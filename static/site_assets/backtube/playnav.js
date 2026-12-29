@@ -437,6 +437,7 @@ var playnav = (function () {
         playerLoaded = true;
         yt.setConfig(player.config_vars);
         yt.playerConfig = player.fallback_config && !playsMp4() ? player.fallback_config : player.player_config;
+        yt.playerConfig.args.ssl = location.protocol === 'https:' ? '1' : '0';
         yt.setConfig({ PLAYER_REFERENCE: yt.player.embed('watch-player', yt.playerConfig, false) });
     }
 

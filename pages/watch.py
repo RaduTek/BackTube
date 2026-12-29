@@ -2,11 +2,11 @@ from flask import Response, request, render_template
 from werkzeug.exceptions import HTTPException
 
 from . import get_preferred_template
-from helpers import flash, video_token
+from helpers import flash
 from helpers.flags import get_layout
 from helpers.pager import create_pager_props
 from helpers.parsers import parse_count, parse_duration_seconds, parse_start_time
-from helpers.player import available_qualities_from_formats, get_media_formats, get_player_data
+from helpers.player import available_qualities_from_formats, get_media_formats, get_player_data, html5_stream_args
 from helpers.innertube.channel import get_channel_data
 from helpers.innertube.playlist import (
     get_playlist_hud_data,
@@ -14,6 +14,7 @@ from helpers.innertube.playlist import (
 )
 from helpers.innertube.watch import get_watch_comments, get_watch_data, get_watch_related, WatchPageData
 from helpers.store import layouts as layouts_store
+from logger import logger
 
 
 def _get_pager_for_comments(data: WatchPageData, page: int = 1):
@@ -103,27 +104,41 @@ def watch_page():
     return html
 
 
+def _related_videos(video_id: str) -> list:
+    """What the player suggests at the end. It works without them."""
+
+    try:
+        return get_watch_related(video_id)['related']
+    except Exception:
+        logger.exception(f"No related videos for the player of {video_id}")
+        return []
+
+
 def get_video_info():
-    """The Flash player's request for a video's details and (fresh) stream URLs."""
+    """A player's request for a video's details and (fresh) stream URLs.
+
+    The Flash player asks again for its own video, the HTML5 player only (``html5=1``) for
+    another one, such as a related video in an embedded player. Anyone gets what the
+    video's own page would give them: URLs for this visitor, signed if signing is on.
+    """
 
     video_id = request.args.get('video_id', '')
-    pt = ''
-    if video_token.enabled():
-        pt = video_token.verify_page_token(video_id, request.args.get('authkey', ''))
     if not video_id:
         body = flash.video_info_error('Missing video ID')
-    elif pt is None:
-        body = flash.video_info_error('This page has expired. Reload it to play the video.')
     else:
         try:
             video = get_watch_data(video_id)['video']
+            if request.args.get('html5') == '1':
+                streams = html5_stream_args(video_id, _related_videos(video_id))
+            else:
+                qualities = available_qualities_from_formats(get_media_formats(video_id))
+                streams = flash.stream_args(video_id, qualities)
             body = flash.video_info(
                 video_id,
-                available_qualities_from_formats(get_media_formats(video_id)),
                 title=video.get('title', ''),
                 author=video.get('channel_name', ''),
                 length_seconds=parse_duration_seconds(video.get('duration', '0:0')),
-                pt=pt,
+                streams=streams,
             )
         except HTTPException as error:
             body = flash.video_info_error(error.description or error.name)

@@ -247,6 +247,15 @@ def test_player_data_offers_flash_as_the_fallback(use_flash, layout):
         assert 'container=flv' not in data['player_config']['args']['url_encoded_fmt_stream_map']
 
 
+@pytest.mark.parametrize(('url', 'ssl'), [('http://localhost', '0'), ('https://localhost', '1')])
+def test_player_links_keep_the_protocol(url, ssl):
+    with app.test_request_context('/watch', base_url=url), \
+         mock.patch.object(player, 'get_media_formats', return_value=[]):
+        data = player.get_player_data('abc')
+    assert data['player_config']['args']['ssl'] == ssl
+    assert data['fallback_config']['args']['ssl'] == ssl
+
+
 # --- /get_video_info ----------------------------------------------------------------
 
 def test_get_video_info():
@@ -260,6 +269,23 @@ def test_get_video_info():
     assert info['title'] == ['A & B']
     assert info['length_seconds'] == ['65']
     assert info['fmt_list'] == ['34/640x360/9/0/115']
+
+
+def test_get_video_info_for_the_html5_player():
+    video = {'title': 'A & B', 'channel_name': 'Someone', 'duration': '1:05'}
+    related = [{'type': 'video', 'id': 'def', 'title': 'Next', 'view_count': 1}]
+    formats = [{'url': '/get_video?v=abc&q=medium', 'type': 'video/mp4', 'quality': 'medium', 'itag': '18'}]
+    with mock.patch.object(watch, 'get_watch_data', return_value={'video': video}), \
+         mock.patch.object(watch, 'get_watch_related', return_value={'related': related}) as get_related, \
+         mock.patch.object(player, 'get_video_available_stream_formats', return_value=formats):
+        client = app.test_client()
+        info = parse_qs(client.get('/get_video_info?html5=1&video_id=abc').get_data(as_text=True))
+        get_related.side_effect = RuntimeError
+        without_related = parse_qs(client.get('/get_video_info?html5=1&video_id=abc').get_data(as_text=True))
+    stream = parse_qs(info['url_encoded_fmt_stream_map'][0])
+    assert (stream['type'], stream['url']) == (['video/mp4'], ['/get_video?v=abc&q=medium'])
+    assert parse_qs(info['rvs'][0])['id'] == ['def']
+    assert without_related['status'] == ['ok'] and 'rvs' not in without_related
 
 
 def test_get_video_info_failure():

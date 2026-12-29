@@ -107,6 +107,7 @@
    before the 2011 stylesheets. #}
 {% macro player_css(url) %}
 <link rel="stylesheet" href="{{ url }}">
+<link rel="stylesheet" href="/site_assets/2010/html5-player.css">
 <style>
     /* The player's stylesheet sets these on every button; the 2011 one does not. */
     .yt-uix-button { font-size: 12px; font-weight: normal; }
@@ -119,6 +120,7 @@
 
 {% macro player_js(player) %}
 {% include "_player_fix.html.j2" %}
+<script src="/site_assets/backtube/html5-player.js"></script>
 <script>
 yt.setConfig({{ player.config_vars | tojson }});
 {% include "_player_config.html.j2" %}

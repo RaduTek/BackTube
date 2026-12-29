@@ -15,4 +15,24 @@
         }
     });
 })();
+
+(function () {
+    // The 2012 player asks for full screen by the old name, for which Chromium only
+    // fires the old event, but waits for the new one. Then it looks at
+    // document.fullScreen, which is gone. Without this it never knows it is in full
+    // screen, and its button can't leave it.
+    if (!('onwebkitfullscreenchange' in document && 'onfullscreenchange' in document)
+            || 'fullScreen' in document || 'mozFullScreen' in document) return;
+    Object.defineProperty(document, 'fullScreen', {
+        configurable: true,
+        get: function () {
+            return !!(document.fullscreenElement || document.webkitFullscreenElement);
+        }
+    });
+    document.addEventListener('webkitfullscreenchange', function () {
+        var event = document.createEvent('HTMLEvents');
+        event.initEvent('fullscreenchange', true, true);
+        document.dispatchEvent(event);
+    }, false);
+})();
 </script>

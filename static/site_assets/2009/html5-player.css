@@ -1,0 +1,243 @@
+/*
+ * The player of 2008 and 2009, on top of the 2012 player's stylesheet. Sizes, colours and
+ * artwork are those of the Flash player, watch_as3-vfl138567.swf.
+ */
+
+.player-2009 .video-container { bottom: 25px; }
+
+/* --- Control bar ------------------------------------------------------------ */
+
+.player-2009 .video-controls { height: 25px; min-height: 0; }
+.player-2009 .html5-player-chrome {
+    -moz-box-sizing: border-box; -webkit-box-sizing: border-box; box-sizing: border-box;
+    height: 25px; padding: 0; overflow: visible;
+    border: 1px solid #b1b1b1;
+    background: #e4e4e4;
+    background: -webkit-linear-gradient(top, #fff, #cfcfcf 88%);
+    background: -moz-linear-gradient(top, #fff, #cfcfcf 88%);
+    background: linear-gradient(to bottom, #fff, #cfcfcf 88%);
+}
+
+.player-2009 .html5-player-chrome .yt-uix-button.yt-uix-button-player {
+    -moz-box-sizing: border-box; -webkit-box-sizing: border-box; box-sizing: border-box;
+    float: right; width: 30px; height: 23px; margin: 0; padding: 0; line-height: 21px; text-align: center;
+    border: 0; border-left: 1px solid #b1b1b1;
+    -webkit-box-shadow: inset 1px 0 0 #eee; box-shadow: inset 1px 0 0 #eee;
+    background: transparent;
+}
+.player-2009 .html5-player-chrome .yt-uix-button.yt-uix-button-player:active,
+.player-2009 .html5-player-chrome .yt-uix-button.yt-uix-button-player.yt-uix-button-active {
+    background: #e4e4e4;
+    background: -webkit-linear-gradient(top, #cfcfcf 14%, #fff);
+    background: -moz-linear-gradient(top, #cfcfcf 14%, #fff);
+    background: linear-gradient(to bottom, #cfcfcf 14%, #fff);
+}
+.player-2009 .html5-player-chrome .yt-uix-button.html5-play-button,
+.player-2009 .html5-player-chrome .yt-uix-button.html5-pause-button {
+    float: left;
+    border: 0; border-right: 1px solid #b1b1b1;
+    -webkit-box-shadow: inset -1px 0 0 #eee; box-shadow: inset -1px 0 0 #eee;
+}
+.player-2009 .html5-player-chrome .yt-uix-button-icon.yt-uix-button-icon-html5 {
+    margin: 0; vertical-align: middle; background: no-repeat;
+    background-image: url(/site_assets/2009/html5-player.png) !important; /* also over the 2012 one of a focused button */
+}
+
+/* Not in the 2009 player */
+.player-2009 .html5-player-chrome .html5-large-player-button,
+.player-2009 .html5-player-chrome .html5-small-player-button,
+.player-2009 .html5-player-chrome .html5-watch-later-button,
+.player-2009 .html5-player-chrome .html5-watch-on-youtube-button,
+.player-2009 .html5-player-chrome .html5-annotations-button,
+.player-2009 .html5-player-chrome .html5-threed-button,
+.player-2009 .html5-player-chrome .html5-speed-button { display: none !important; }
+
+.player-2009 .html5-player-chrome .html5-play-button .yt-uix-button-icon { width: 16px; height: 17px; background-position: 0 0; }
+.player-2009 .html5-player-chrome .html5-play-button:hover .yt-uix-button-icon { background-position: -18px 0; }
+.player-2009 .html5-player-chrome .html5-pause-button .yt-uix-button-icon { width: 13px; height: 15px; background-position: -36px 0; }
+.player-2009 .html5-player-chrome .html5-pause-button:hover .yt-uix-button-icon { background-position: -51px 0; }
+
+.player-2009 .html5-player-chrome .html5-fullscreen-button .yt-uix-button-icon { width: 21px; height: 15px; background-position: -66px 0; }
+.player-2009 .html5-player-chrome .html5-fullscreen-button:hover .yt-uix-button-icon { background-position: -89px 0; }
+body[data-player-size=fullscreen] .player-2009 .html5-player-chrome .html5-fullscreen-button .yt-uix-button-icon { width: 21px; height: 15px; background-position: -112px 0; }
+body[data-player-size=fullscreen] .player-2009 .html5-player-chrome .html5-fullscreen-button:hover .yt-uix-button-icon { background-position: -135px 0; }
+
+/* --- Quality ------------------------------------------------------------------ */
+
+.player-2009 .html5-player-chrome .yt-uix-button.html5-quality-button { width: 44px; }
+.player-2009 .html5-player-chrome .html5-quality-button .yt-uix-button-icon { width: 22px; height: 16px; background-position: -90px -19px; }
+.player-2009 .html5-player-chrome .html5-quality-button:hover .yt-uix-button-icon,
+.player-2009.quality-hd .html5-player-chrome .html5-quality-button .yt-uix-button-icon { background-position: -66px -19px; }
+.player-2009 .html5-player-chrome .html5-quality-button img.yt-uix-button-arrow {
+    width: 0; height: 0; margin: 0 0 0 3px; background: none;
+    border: solid transparent; border-width: 0 5px 6px; border-bottom-color: #000;
+}
+
+/* The script moves an open menu out of the player. */
+.yt-uix-button-menu.yt-uix-button-menu-player {
+    padding: 1px; border: 1px solid #fff; -moz-border-radius: 0; -webkit-border-radius: 0; border-radius: 0;
+    background: #d3d3d3;
+    background: -webkit-linear-gradient(top, #ebebeb, #bcbcbc);
+    background: -moz-linear-gradient(top, #ebebeb, #bcbcbc);
+    background: linear-gradient(to bottom, #ebebeb, #bcbcbc);
+    -webkit-box-shadow: inset 0 0 0 1px #b1b1b1; box-shadow: inset 0 0 0 1px #b1b1b1;
+}
+.yt-uix-button-menu.yt-uix-button-menu-player .yt-uix-button-menu-item,
+.yt-uix-button-menu.yt-uix-button-menu-player .yt-uix-button-menu-item a { color: #000; }
+.yt-uix-button-menu.yt-uix-button-menu-player .yt-uix-button-menu-item:hover,
+.yt-uix-button-menu.yt-uix-button-menu-player .yt-uix-button-menu-item:focus { color: #ba1010; background: transparent; }
+.yt-uix-button-menu.yt-uix-button-menu-player .html5-quality-popup-menu .yt-uix-button-menu-item,
+.yt-uix-button-menu.yt-uix-button-menu-player .html5-quality-popup-menu .yt-uix-button-menu-item:hover { color: transparent; }
+.yt-uix-button-menu.yt-uix-button-menu-player .html5-quality-popup-menu .yt-uix-button-menu-item span { color: #000; }
+.yt-uix-button-menu.yt-uix-button-menu-player .html5-quality-popup-menu .yt-uix-button-menu-item:hover span { color: #ba1010; }
+.yt-uix-button-menu.yt-uix-button-menu-player .html5-quality-popup-menu .yt-uix-button-menu-item.active { color: #666; }
+
+/* --- Volume --------------------------------------------------------------------- */
+
+.player-2009 .html5-player-chrome .html5-volume-control .html5-volume-panel { display: none; }
+.player-2009 .html5-player-chrome .yt-uix-button.html5-volume-control { position: relative; }
+.player-2009 .html5-player-chrome .html5-volume-control .yt-uix-button.html5-volume-button {
+    float: none; display: block; width: 29px; border: 0; -webkit-box-shadow: none; box-shadow: none;
+}
+.player-2009 .html5-player-chrome .html5-volume-button .yt-uix-button-icon { width: 20px; height: 11px; background-position: -158px 0; }
+.player-2009 .html5-player-chrome .html5-volume-control:hover .yt-uix-button-icon { background-position: 0 -19px; }
+.player-2009 .html5-player-chrome .html5-volume-button[data-value=off] .yt-uix-button-icon { background-position: -22px -19px; }
+.player-2009 .html5-player-chrome .html5-volume-control:hover .html5-volume-button[data-value=off] .yt-uix-button-icon { background-position: -44px -19px; }
+
+.player-2009 .volume-popup { position: absolute; left: 0; bottom: 24px; width: 28px; height: 0; overflow: hidden; -webkit-transition: height .15s; -moz-transition: height .15s; transition: height .15s; }
+.player-2009 .html5-volume-control:hover .volume-popup,
+.player-2009 .volume-popup.dragging { height: 64px; }
+.player-2009 .volume-popup-slider {
+    -moz-box-sizing: border-box; -webkit-box-sizing: border-box; box-sizing: border-box;
+    position: absolute; top: 0; left: 0; width: 28px; height: 64px; border: 1px solid #fff; cursor: pointer;
+    background: #d3d3d3;
+    background: -webkit-linear-gradient(top, #ebebeb, #bcbcbc);
+    background: -moz-linear-gradient(top, #ebebeb, #bcbcbc);
+    background: linear-gradient(to bottom, #ebebeb, #bcbcbc);
+    -webkit-box-shadow: inset 0 0 0 1px #b1b1b1; box-shadow: inset 0 0 0 1px #b1b1b1;
+}
+.player-2009 .volume-popup-track {
+    position: absolute; top: 4px; left: 11px; width: 5px; height: 54px;
+    background: #989898;
+    background: -webkit-linear-gradient(left, #808080, #b0b0b0);
+    background: -moz-linear-gradient(left, #808080, #b0b0b0);
+    background: linear-gradient(to right, #808080, #b0b0b0);
+}
+.player-2009 .volume-popup-handle {
+    position: absolute; top: 4px; left: 5px; width: 17px; height: 8px; -moz-border-radius: 2px; border-radius: 2px;
+    background: #cacaca;
+    background: -webkit-linear-gradient(top, #fff, #949494);
+    background: -moz-linear-gradient(top, #fff, #949494);
+    background: linear-gradient(to bottom, #fff, #949494);
+}
+
+/* --- Time and seek bar ---------------------------------------------------------------- */
+
+.html5-video-player.player-2009 .html5-player-chrome .progress-text { float: right; margin: 0; padding: 0 5px; color: #000; line-height: 23px; text-shadow: 1px 1px 0 #ddd; }
+.player-2009 .html5-current-time { color: #000; }
+
+/* Not a float, and with an overflow, so that it fills the space between the floats */
+.player-2009 .html5-player-chrome .html5-progress-bar { width: auto; height: 23px; margin: 0; overflow: hidden; cursor: pointer; }
+.player-2009 .html5-player-chrome .html5-progress-bar-inner { height: 23px; margin: 0 12px; }
+.player-2009 .html5-player-chrome .html5-progress-list {
+    -moz-box-sizing: border-box; -webkit-box-sizing: border-box; box-sizing: border-box;
+    position: absolute; top: 8px; bottom: auto; left: 0; height: 7px; border: 1px solid #b1b1b1;
+    background: #c8c8c8;
+    background: -webkit-linear-gradient(top, #aeaeae, #cecece 59%);
+    background: -moz-linear-gradient(top, #aeaeae, #cecece 59%);
+    background: linear-gradient(to bottom, #aeaeae, #cecece 59%);
+}
+.player-2009 .html5-player-chrome .html5-ad-progress-list { border-color: transparent; background: none; }
+.player-2009 .html5-player-chrome .html5-progress-section { top: -1px; left: -1px; height: 7px; }
+.player-2009 .html5-player-chrome .html5-load-progress {
+    background: #c89090;
+    background: -webkit-linear-gradient(top, #c58989, #cb9897);
+    background: -moz-linear-gradient(top, #c58989, #cb9897);
+    background: linear-gradient(to bottom, #c58989, #cb9897);
+}
+.player-2009 .html5-player-chrome .html5-play-progress {
+    background: #e42525;
+    background: -webkit-linear-gradient(top, #f33, #c81717);
+    background: -moz-linear-gradient(top, #f33, #c81717);
+    background: linear-gradient(to bottom, #f33, #c81717);
+}
+.player-2009 .html5-player-chrome .html5-scrubber-track { position: static; margin: 0; }
+/* The script takes the handle's width off the bar when it works out where a click was, so
+   the handle itself has none. */
+.player-2009 .html5-player-chrome .html5-scrubber-button,
+.player-2009 .html5-player-chrome .html5-scrubber-button:hover {
+    top: 3px; width: 0; height: 17px; margin: 0; overflow: visible; background: none;
+    -webkit-transform: none; -moz-transform: none; -ms-transform: none; transform: none;
+}
+.player-2009 .html5-scrubber-button:before { content: ""; position: absolute; top: 0; left: -8px; width: 17px; height: 17px; background: url(/site_assets/2009/html5-player.png) -114px -19px; }
+.player-2009 .html5-scrubber-button:hover:before,
+.player-2009 .html5-scrubber-button:active:before { background-position: -133px -19px; }
+
+/* The time flyout came later. */
+.yt-uix-range-tooltip-tip { display: none; }
+
+/* --- Over the video ------------------------------------------------------------------------ */
+
+.player-2009 .html5-big-play-button { background: url(/site_assets/2009/html5-player.png) 0 -105px; opacity: .7; }
+.player-2009:hover .html5-big-play-button { opacity: 1; }
+.player-2009.cued-mode .html5-big-play-button { width: 87px; height: 59px; margin: -30px 0 0 -44px; }
+
+/* --- End screen -------------------------------------------------------------------------------- */
+
+/* The last frame stays visible, under the darkening. */
+.player-2009.ended-mode .video-content { display: block; }
+.player-2009 .html5-endscreen.html5-stop-propagation { background: rgba(0, 0, 0, .7); }
+.player-2009 .html5-endscreen .html5-endscreen-content { display: none; }
+
+.player-2009 .html5-endscreen-actionbar { position: static; max-height: none; padding: 0; background: none; }
+.player-2009 .html5-endscreen-actionbar .html5-like-button,
+.player-2009 .html5-endscreen-actionbar .html5-dislike-button { display: none !important; }
+.player-2009 .html5-endscreen-actionbar .yt-uix-button.yt-uix-button-player.html5-control,
+.player-2009 .html5-endscreen-actionbar .yt-uix-button.yt-uix-button-player.html5-control-right {
+    position: absolute; top: 10px; left: 50%; z-index: 2; float: none; display: block;
+    width: 100px; height: 76px; margin: 0 0 0 26px; padding: 0; border: 0; text-align: center; background: none; outline: none; cursor: pointer;
+}
+.player-2009 .html5-endscreen-actionbar .yt-uix-button.yt-uix-button-player.html5-share-button { margin-left: -126px; }
+.player-2009 .html5-endscreen-actionbar .html5-share-button:before,
+.player-2009 .html5-endscreen-actionbar .html5-replay-button:before { content: ""; position: absolute; top: 0; left: 27px; width: 46px; height: 46px; background: url(/site_assets/2009/html5-player.png) -48px -38px; }
+.player-2009 .html5-endscreen-actionbar .html5-share-button:before { background-position: 0 -38px; }
+.player-2009 .html5-endscreen-actionbar .yt-uix-button-icon { display: none; }
+.player-2009 .html5-endscreen-actionbar .yt-uix-button.yt-uix-button-player .yt-uix-button-content { position: absolute; top: 53px; left: 0; display: block; width: 100px; margin: 0; color: #fff; font: bold 16px/19px Arial, Helvetica, sans-serif; }
+
+/* The panels are 95px apart, and html5-player.js sets how many there is room for. */
+.player-2009 .endscreen-suggestions { position: absolute; left: 50%; width: 389px; margin-left: -194px; overflow: hidden; text-align: left; }
+.player-2009 .endscreen-suggestions-list { position: relative; top: 0; }
+.player-2009 .endscreen-suggestions-list.scrolling { top: -95px; -webkit-transition: top 1s; -moz-transition: top 1s; transition: top 1s; }
+.player-2009 .endscreen-video {
+    -moz-box-sizing: border-box; -webkit-box-sizing: border-box; box-sizing: border-box;
+    position: relative; display: block; width: 388px; height: 84px; margin-bottom: 11px; overflow: hidden;
+    border: 1px solid #666; border-color: rgba(102, 102, 102, .85); -moz-border-radius: 5px; border-radius: 5px;
+    background: #d9d9d9;
+    background: -webkit-linear-gradient(top, rgba(241, 241, 241, .85), rgba(192, 192, 192, .85));
+    background: -moz-linear-gradient(top, rgba(241, 241, 241, .85), rgba(192, 192, 192, .85));
+    background: linear-gradient(to bottom, rgba(241, 241, 241, .85), rgba(192, 192, 192, .85));
+    color: #444; font: 13px/15px Arial, Helvetica, sans-serif; text-decoration: none; cursor: pointer;
+}
+.player-2009 .endscreen-video:hover {
+    color: #444; text-decoration: none;
+    background: #d9d9d9;
+    background: -webkit-linear-gradient(top, #f1f1f1, #c0c0c0);
+    background: -moz-linear-gradient(top, #f1f1f1, #c0c0c0);
+    background: linear-gradient(to bottom, #f1f1f1, #c0c0c0);
+}
+.player-2009 .endscreen-video img { position: absolute; top: 5px; left: 5px; width: 93px; height: 70px; -moz-border-radius: 5px; border-radius: 5px; background: #000; }
+.player-2009 .endscreen-video span { position: absolute; left: 110px; white-space: nowrap; }
+.player-2009 .endscreen-video b { margin-right: 6px; }
+.player-2009 .endscreen-video .endscreen-video-title { top: 1px; width: 270px; overflow: hidden; font-weight: bold; }
+.player-2009 .endscreen-video .endscreen-video-duration { top: 21px; font-weight: bold; }
+.player-2009 .endscreen-video .endscreen-video-author { top: 41px; }
+.player-2009 .endscreen-video .endscreen-video-views { top: 61px; }
+.player-2009 .endscreen-video .endscreen-video-featured { top: 61px; right: 6px; left: auto; }
+
+.player-2009 .endscreen-page { position: absolute; top: 50%; left: 0; width: 24px; height: 65px; margin: -32px 0 0; padding: 0; border: 0; background: url(/site_assets/2009/html5-player.png) -96px -38px; cursor: pointer; }
+.player-2009 .endscreen-next { right: 0; left: auto; background-position: -122px -38px; }
+
+/* The Flash player leaves the time out below this width. */
+@media (max-width: 225px) {
+    .html5-video-player.player-2009 .html5-player-chrome .progress-text { display: none; }
+}

@@ -1,4 +1,4 @@
-<div id="video-player" class="html5-video-player" style="display: none;" tabindex="-1">
+{# The player of 2012. The 2009 and 2010 templates extend it and replace the blocks. #}<div id="video-player" class="html5-video-player{% block player_class %}{% endblock %}" style="display: none;" tabindex="-1">
     <div class="video-fallback html5-stop-propagation" style="display: none;">
         <div class="video-fallback-content">
             Your browser does not currently recognize any of the video formats available.<br><a href="/html5">Click here
@@ -258,7 +258,7 @@
             </div>
             <div class="html5-info-bar-logo hid">YouTube</div>
         </div>
-        <svg class="html5-big-play-button html5-center-overlay html5-scalable-icon">
+        {% block big_play_button %}<svg class="html5-big-play-button html5-center-overlay html5-scalable-icon">
             <g opacity="0.4">
                 <path fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M88.34,9.698
           c-1.09-1.04-2.43-1.62-3.92-1.8c-23.061-1.44-46.08-1.44-69.14,0c-1.48,0.18-2.72,0.76-3.84,1.8c-1.09,1.04-1.81,2.27-2.14,3.78
@@ -281,10 +281,10 @@
             <g class="html5-overlay-button-background" opacity="0.66">
                 <polygon fill="#FFFFFF" points="39.32,16.729 39.32,52.798 68.18,34.168"></polygon>
             </g>
-        </svg>
+        </svg>{% endblock %}
 
         <div class="html5-endscreen html5-stop-propagation">
-            <div class="html5-endscreen-content"></div>
+            <div class="html5-endscreen-content"></div>{% block endscreen_list %}{% endblock %}
             <div class="html5-endscreen-actionbar">
                 <button type="button"
                     class="html5-replay-button html5-control html5-control-sep yt-uix-button yt-uix-button-player yt-uix-tooltip"
@@ -382,7 +382,7 @@
 
     </div>
     <div class="video-controls">
-        <div class="html5-progress-bar html5-stop-propagation">
+        {% block controls_top %}{% block seek_bar %}<div class="html5-progress-bar html5-stop-propagation">
             <div class="html5-progress-bar-inner yt-uix-range-tooltip"
                 data-range-tooltip-format="yt.player.utils.Controls.formatTime">
                 <div class="html5-scrubber-track">
@@ -395,7 +395,7 @@
                 <div class="html5-ad-progress-list html5-progress-list html5-progress-item"></div>
                 <div class="html5-progress-screenreader" aria-live="assertive"></div>
             </div>
-        </div>
+        </div>{% endblock %}{% endblock %}
 
         <img class="html5-watermark html5-stop-propagation html5-scalable-icon hid"
             src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="watermark">
@@ -405,7 +405,7 @@
                 tabindex="3" role="button" aria-label="Play"><img class="yt-uix-button-icon yt-uix-button-icon-html5"
                     src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="Play"></button>
 
-            <div class="yt-uix-button yt-uix-button-player html5-volume-control html5-control html5-control-sep">
+            {% block controls_left %}{% block volume %}<div class="yt-uix-button yt-uix-button-player html5-volume-control html5-control html5-control-sep">
                 <button title="Mute" data-default-title="Mute" data-alt-title="Unmute" onclick=";return false;"
                     type="button"
                     class="html5-volume-button yt-uix-button yt-uix-button-player yt-uix-tooltip yt-uix-button-empty"
@@ -413,16 +413,16 @@
                         class="yt-uix-button-icon yt-uix-button-icon-html5"
                         src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="Mute"></button>
 
-                <div class="html5-volume-panel" role="slider" tabindex="5" aria-valuemin="0" aria-valuemax="100">
+                {% block volume_slider %}{% endblock %}<div class="html5-volume-panel" role="slider" tabindex="5" aria-valuemin="0" aria-valuemax="100">
                     <div class="html5-volume-slider html5-draggable">
                         <div class="html5-volume-slider-foreground"></div>
                     </div>
                 </div>
-            </div>
-            <div class="progress-text html5-control">
+            </div>{% endblock %}
+            {% block time %}<div class="progress-text html5-control">
                 <span class="current-time html5-current-time">0:00</span><span> / </span><span
                     class="duration-time html5-duration-time">0:00</span>
-            </div>
+            </div>{% endblock %}{% endblock %}
 
 
             <button data-value="fullscreen" title="Full screen" data-default-title="Full screen"
@@ -478,6 +478,12 @@
                         </li>
                         <li class="yt-uix-button-menu-item" data-value="360p">
                             <span>360p</span>
+                        </li>
+                        {# Not in the original. Small players start with 240p, and the script fails if
+                           the menu doesn't have the quality it picks. It has no name for this one, so
+                           it looks for "undefined", and never shows the item. #}
+                        <li class="yt-uix-button-menu-item" data-value="undefined">
+                            <span>240p</span>
                         </li>
                     </ul>
                 </div>
@@ -576,7 +582,7 @@
                         </li>
                     </ul>
                 </div>
-            </button>
+            </button>{% block controls_end %}{% endblock %}
 
         </div>
 
