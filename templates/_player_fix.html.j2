@@ -35,4 +35,35 @@
         document.dispatchEvent(event);
     }, false);
 })();
+
+(function () {
+    // The F key toggles full screen. The Flash players do this themselves (see
+    // docs/flash-player-patches.md), the HTML5 ones don't. Like the player's own keys, it
+    // works while the player has the focus.
+    if (!document.addEventListener) return;
+    document.addEventListener('keydown', function (event) {
+        if (event.keyCode !== 70 || event.repeat || event.ctrlKey || event.altKey || event.metaKey
+                || /^(input|textarea|select)$/i.test(event.target.tagName)) return;
+        // In full screen Ruffle passes on few keys, like Flash Player, so F can't leave it.
+        var fullscreen = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fullscreen && /^ruffle-/i.test(fullscreen.tagName)) {
+            event.preventDefault();
+            (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            return;
+        }
+        var player = event.target;
+        while (player && !/(^|\s)html5-video-player(\s|$)/.test(player.className)) {
+            player = player.parentNode;
+        }
+        // In full screen nothing else can be meant, wherever the focus went
+        if (!player && document.body.getAttribute('data-player-size') === 'fullscreen') {
+            player = document.querySelector('.html5-video-player');
+        }
+        var button = player && player.querySelector('.html5-fullscreen-button');
+        if (button) {
+            event.preventDefault();
+            button.click();
+        }
+    }, false);
+})();
 </script>

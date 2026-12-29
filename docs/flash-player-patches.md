@@ -78,16 +78,29 @@ Recheck whether they are still needed when Ruffle changes.
 | `youtube.players.BasePlayerState`, `HTTPVideoPlayer` | `seek()` notes the stream it seeks in, and `onNetStatus()` ignores that stream's `NetStream.Buffer.Full` until the seek is answered | Ruffle sends `Buffer.Full` for every chunk it downloads. One arriving before `NetStream.Seek.Notify` made the player take the seek for finished, and never request the new position |
 | `youtube.players.SeekingState` | `resetStream(false)` when a seek needs a new request | `resetStream()` reconnects at once and requests the old URL before the new one |
 
+### The F key
+
+| Class | Edit | Why |
+| --- | --- | --- |
+| `youtube.application.VideoApplication` | F toggles full screen, unless Ctrl or Alt is held (2009, 2010 and 2011 only) | The 2012 and 2013 players already do this |
+
+In full screen Ruffle doesn't pass the key on to the player, in any version. The page
+still gets it, so `templates/_player_fix.html.j2` leaves full screen there. Flash Player also
+holds back most keys in full screen, and the page doesn't get them either: use Esc.
+
 ### Compiler workaround
 
 JPEXS can't compile the `param2:Number = NaN` default in `SeekingState`'s
 constructor, so it becomes `param2:* = undefined`. The constructor only tests it
-with `isNaN()`, so nothing else changes.
+with `isNaN()`, so nothing else changes. The same goes for `param4` of
+`VideoApplication.addCueRange()` in 2010 and 2011.
 
 ### Differences between versions
 
 **2009**
 
+- `VideoApplication` handles its keys when they are released. F gets its own `KEY_DOWN`
+  handler, or letting go of Ctrl first would make Ctrl+F count as F.
 - `SeekingState` no longer calls `resetStream()` when a seek needs a new request. The
   function takes no argument here, and the `play()` that follows starts a new stream.
 - `HTTPVideoPlayer.getTime()` also no longer adds the stream's start time to the time
@@ -188,6 +201,7 @@ Test in Ruffle, and in Flash Player if you can, with the browser's network log o
   exactly one new request, with `begin=`).
 - Seeks on a slow connection that sends many small chunks are never ignored. Stay under six
   downloads per page (see the known problems).
+- F enters and leaves full screen, and Ctrl+F doesn't.
 - Changing quality keeps the position, and replay works after the end.
 - A page left open for over five hours still plays (`/get_video_info`).
 - The player itself sends nothing to YouTube or Google.

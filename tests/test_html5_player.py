@@ -53,6 +53,13 @@ def test_template_keeps_what_the_player_script_looks_up(layout):
     assert _classes(_template('2012')) - _classes(_template(layout)) <= {'html5-overlay-button-background'}
 
 
+@pytest.mark.parametrize('layout', LAYOUTS)
+def test_f_key_has_a_button_to_press(layout):
+    assert 'html5-fullscreen-button' in _classes(_template(layout))
+    page = str(_macros(layout).player_js({'player_config': {}, 'config_vars': {}}))
+    assert 'event.keyCode !== 70' in page and "'.html5-fullscreen-button'" in page
+
+
 @pytest.mark.parametrize('layout', DESIGNS)
 def test_every_control_is_there_once(layout):
     html = _template(layout)

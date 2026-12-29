@@ -23,6 +23,7 @@ PLAYER_FACTORY = 'com/google/youtube/players/PlayerFactory.as'
 REQUEST_LOADER_2013 = 'com/google/youtube/util/RequestLoader.as'
 VIDEO_STATS_V2 = 'com/google/utils/VideoStatsVersion2.as'
 STREAMING_STATS = 'com/google/youtube/util/StreamingStats.as'
+VIDEO_APPLICATION = 'com/google/youtube/application/VideoApplication.as'
 
 Edits = list[tuple[str, str]]
 
@@ -206,6 +207,78 @@ WAIT_FOR_SEEK = (
 ''',
 )
 
+# The F key toggles full screen, as it already does in 2012 and 2013.
+# 2009 handles its keys when they are released. This one gets a KEY_DOWN handler, as in the
+# later versions: with KEY_UP, letting go of Ctrl first would make Ctrl+F count as F.
+FULLSCREEN_KEY_2009: Edits = [
+    (
+        '''            stage.addEventListener(KeyboardEvent.KEY_UP,this.onKeyUp,false,0,true);
+''',
+        '''            stage.addEventListener(KeyboardEvent.KEY_UP,this.onKeyUp,false,0,true);
+            stage.addEventListener(KeyboardEvent.KEY_DOWN,this.onKeyDown,false,0,true);
+''',
+    ),
+    (
+        '''            stage.removeEventListener(KeyboardEvent.KEY_UP,this.onKeyUp);
+''',
+        '''            stage.removeEventListener(KeyboardEvent.KEY_UP,this.onKeyUp);
+            stage.removeEventListener(KeyboardEvent.KEY_DOWN,this.onKeyDown);
+''',
+    ),
+    (
+        '''      protected function onKeyUp(param1:KeyboardEvent) : void
+''',
+        '''      protected function onKeyDown(param1:KeyboardEvent) : void
+      {
+         if(param1.keyCode == 70 && !param1.ctrlKey && !param1.altKey && !this.keyboardControlsIgnored)
+         {
+            this.onFullscreen(null);
+         }
+      }
+      
+      protected function onKeyUp(param1:KeyboardEvent) : void
+''',
+    ),
+]
+# As NAN_DEFAULT, for the class above: addCueRange() only uses the argument after an isNaN() test.
+NAN_DEFAULT_CUE_RANGE = ('param4:Number = NaN', 'param4:* = undefined')
+FULLSCREEN_KEY_2010: Edits = [
+    NAN_DEFAULT_CUE_RANGE,
+    (
+        '''               this.seekVideo(this.videoPlayer.getDuration(),true);
+               break;
+            default:
+''',
+        '''               this.seekVideo(this.videoPlayer.getDuration(),true);
+               break;
+            case 70:
+               if(!param1.ctrlKey && !param1.altKey)
+               {
+                  this.onFullscreen(null);
+               }
+               break;
+            default:
+''',
+    ),
+]
+# onKeyDown() already ignores keys pressed with Ctrl or Alt in this version.
+FULLSCREEN_KEY_2011: Edits = [
+    NAN_DEFAULT_CUE_RANGE,
+    (
+        '''               this.seekVideo(this.videoPlayer.getDuration(),true);
+               break;
+            default:
+''',
+        '''               this.seekVideo(this.videoPlayer.getDuration(),true);
+               break;
+            case 70:
+               this.onFullScreen(null);
+               break;
+            default:
+''',
+    ),
+]
+
 # 2009: send the authkey argument along with get_video_info, as the later versions do.
 SEND_AUTHKEY: Edits = [
     (
@@ -322,6 +395,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
 ''',
             ),
         ],
+        VIDEO_APPLICATION: FULLSCREEN_KEY_2009,
     }),
     '2010': ('2010/watch_as3-vfl5PVWS5.swf', {
         URL_VALIDATOR: trust_own_origin(
@@ -362,6 +436,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
         ],
         BASE_STATE: [SEEKING_STREAM_FIELD, SEEK_FROM_START],
         SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
+        VIDEO_APPLICATION: FULLSCREEN_KEY_2010,
     }),
     '2011': ('2011/watch_as3-vflYi8Mkr.swf', {
         URL_VALIDATOR: trust_own_origin(
@@ -376,6 +451,7 @@ VERSIONS: dict[str, tuple[str, dict[str, Edits]]] = {
         HTTP_PLAYER: [PAUSE_BEFORE_CLOSE, NEW_STREAM, WAIT_FOR_SEEK],
         BASE_STATE: [SEEKING_STREAM_FIELD, MARK_SEEKING_STREAM],
         SEEKING_STATE: [NAN_DEFAULT, RESET_ONLY],
+        VIDEO_APPLICATION: FULLSCREEN_KEY_2011,
     }),
     '2012': ('2012/watch_as3-vfl9enKfv.swf', {
         URL_VALIDATOR: trust_own_origin(
