@@ -30,3 +30,8 @@ The layouts up to 2012 use a readable copy of YouTube's 2012 core script,
 layout has YouTube's scripts of May 2013; the two that are changed are in
 `static/site_assets/2013/js_src/`, and the others load from YouTube.
 [Changes to YouTube's core script](core-script-patches.md) lists them.
+
+## Layout screenshots
+
+[Layout screenshots](layout-screenshots.md) lists the pages shown in the version switchers,
+and explains how to take their screenshots again.

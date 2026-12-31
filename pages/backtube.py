@@ -68,6 +68,16 @@ LAYOUT_ENDPOINTS = {
     'channel.channel_videos_page',
 }
 
+# The pages that the quick layout switcher has screenshots of, besides the home page.
+PAGE_TYPES = {
+    'watch_route': 'watch',
+    'playlist_route': 'playlist',
+    'channel.channel_featured_page': 'channel',
+    'channel.channel_about_page': 'channel',
+    'channel.channel_feed_page': 'channel',
+    'channel.channel_videos_page': 'channel',
+}
+
 # Holds the page the user came to the BackTube pages from. Kept until the browser is closed.
 RETURN_COOKIE = COOKIE_PREFIX + 'return_url'
 
@@ -131,6 +141,13 @@ def format_bytes(size: int | None) -> str:
 def format_date(value) -> str:
     moment = _to_datetime(value)
     return moment.strftime('%Y-%m-%d %H:%M') if moment else '-'
+
+
+@backtube_pages.app_template_global()
+def page_type() -> str:
+    """The type of page being drawn, as in its screenshots' names. Empty for any without their own."""
+
+    return PAGE_TYPES.get(request.endpoint, '')
 
 
 @backtube_pages.app_template_filter('bt_bytes')

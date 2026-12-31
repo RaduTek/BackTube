@@ -15,7 +15,8 @@ BackTube has the YouTube websites of five years, and every visitor can pick thei
 - **Choose on the first visit**: the home page opens the switcher until a version is
   chosen. Set `BACKTUBE_LAYOUT` to start everyone on a specific version instead.
 - **Switch from any page**: move the cursor to the left edge of the window and click the
-  "BackTube" tab. Pick a version there, and the same page opens in it. Touch screens have no
+  "BackTube" tab. Its screenshots show the type of page you are on. Pick a version there, and
+  the same page opens in it. Touch screens have no
   cursor, so use `/backtube` on those.
 - **Switch with a link**: `/?version=2009` (or `2010` to `2013`) saves that
   version and opens its home page, which is handy for bookmarks.

@@ -19,6 +19,8 @@ class Flags(TypedDict):
 
 # Layouts the user can choose from, by preferred_version value.
 # Each needs a 460x322 screenshot in static/site_assets/backtube/versions/<value>.jpg.
+# The quick layout switcher also looks for <value>-watch.jpg, <value>-playlist.jpg and
+# <value>-channel.jpg, to show on those pages.
 LAYOUTS = {
     '2009': '2009',
     '2010': '2010',

@@ -40,6 +40,25 @@ def test_error_page_loads_the_switcher(layout):
     _check(response.get_data(as_text=True), layout)
 
 
+@pytest.mark.parametrize('path, page', [
+    ('/', ''),
+    ('/results?search_query=zoo', ''),
+    ('/watch?v=jNQXAC9IVRw', 'watch'),
+    ('/playlist?list=PL1', 'playlist'),
+    ('/user/jawed', 'channel'),
+    ('/channel/UC1/videos', 'channel'),
+])
+def test_switcher_knows_the_type_of_page(path, page):
+    with app.test_request_context(path):
+        assert f'data-page="{page}"' in render_template('_layout_overlay.html.j2')
+
+
+@pytest.mark.parametrize('page', ['watch', 'playlist', 'channel'])
+@pytest.mark.parametrize('layout', LAYOUTS)
+def test_pages_have_a_screenshot(layout, page):
+    assert _get(f'/site_assets/backtube/versions/{layout}-{page}.jpg', layout).status_code == 200
+
+
 @pytest.mark.parametrize('path', ['/backtube', '/backtube/about', '/html5_player_template'])
 def test_other_pages_do_not(path):
     response = _get(path, '2012')

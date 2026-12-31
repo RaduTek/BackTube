@@ -15,6 +15,7 @@
     var GAP = 12;
 
     var IMAGES = '/site_assets/backtube/layout-overlay';  // .png and @2x.png, rendered from .svg
+    var SCREENSHOTS = '/site_assets/backtube/versions/';
 
     var CSS = [
         '#bt-overlay-root, #bt-overlay-root div, #bt-overlay-root span, #bt-overlay-root button, #bt-overlay-root a, #bt-overlay-root img, #bt-overlay-root form {',
@@ -89,6 +90,7 @@
     var script = document.getElementById('bt-overlay-js');
     var layouts = JSON.parse(script.getAttribute('data-layouts'));  // [value, label] pairs
     var current = script.getAttribute('data-current');
+    var pageType = script.getAttribute('data-page');  // empty if there are only screenshots of the home page
     var reducedMotion = !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     var items = [];
@@ -221,6 +223,19 @@
         if (layouts[index][0] === current) {
             currentIndex = index;
         }
+    }
+
+    // Of the same type of page as this one, or else of the home page.
+    function loadScreenshot(image, layout) {
+        var home = SCREENSHOTS + layout + '.jpg';
+
+        if (pageType) {
+            image.onerror = function () {
+                image.onerror = null;
+                image.src = home;
+            };
+        }
+        image.src = pageType ? SCREENSHOTS + layout + '-' + pageType + '.jpg' : home;
     }
 
     for (var i = 0; i < layouts.length; i++) {
@@ -358,7 +373,7 @@
         tab.setAttribute('aria-expanded', 'true');
         for (var i = 0; i < items.length; i++) {
             if (!items[i].image.getAttribute('src')) {
-                items[i].image.src = '/site_assets/backtube/versions/' + layouts[i][0] + '.jpg';
+                loadScreenshot(items[i].image, layouts[i][0]);
             }
         }
         hidePlayers();
