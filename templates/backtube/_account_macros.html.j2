@@ -1,0 +1,30 @@
+{% macro styles() %}
+<style>
+    .bt-note { padding: 8px 12px; margin: 0 0 15px; background: #e6f1fb; border: 1px solid #b6d0f7; font-size: 13px; }
+    .bt-note-error { background: #fbe6e6; border-color: #e0a0a0; }
+    .bt-form th { width: 160px; text-align: left; font-weight: bold; padding: 8px 15px 8px 0; vertical-align: middle; }
+    .bt-form td { padding: 6px 0; }
+    .bt-form input[type=text], .bt-form input[type=password] { box-sizing: border-box; width: 260px; }
+    .bt-channel { margin: 10px 0 15px; overflow: hidden; zoom: 1; }
+    .bt-channel img { float: left; width: 64px; height: 64px; margin-right: 12px; }
+    .bt-channel strong { font-size: 16px; }
+    .bt-text { max-width: 640px; font-size: 13px; line-height: 1.5; margin: 0 0 12px; }
+    h2 { margin-top: 20px; }
+</style>
+{% endmacro %}
+
+{% macro channel_box(channel) %}
+<div class="bt-channel">
+    <a href="/channel/{{ channel.id }}"><img src="{{ profile_image_url(channel.thumbnail_url) }}" alt=""></a>
+    <strong><a href="/channel/{{ channel.id }}">{{ channel.name }}</a></strong>
+    <div class="bt-muted">{% if channel.handle %}@{{ channel.handle }}<br>{% endif %}{{ channel.id }}</div>
+</div>
+{% endmacro %}
+
+{% macro row(label, name, type='text', value='', autocomplete='off') %}
+<tr><th><label for="bt-{{ name }}">{{ label }}</label></th><td><input type="{{ type }}" id="bt-{{ name }}" name="{{ name }}" value="{{ value }}" class="yt-uix-form-input-text" maxlength="200" autocomplete="{{ autocomplete }}" autocapitalize="off" spellcheck="false"></td></tr>
+{% endmacro %}
+
+{% macro submit(label) %}
+<tr><th></th><td><input type="submit" value="{{ label }}" class="yt-uix-button yt-uix-button-primary"></td></tr>
+{% endmacro %}

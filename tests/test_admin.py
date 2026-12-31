@@ -12,7 +12,8 @@ from helpers.innertube.api import WEB_PROFILE
 from helpers.store import maintenance
 from helpers.store import users as users_store
 
-PAGES = ['/backtube/admin', '/backtube/admin/', '/backtube/admin/users', '/backtube/admin/videos']
+PAGES = ['/backtube/admin', '/backtube/admin/', '/backtube/admin/users',
+         '/backtube/admin/invites', '/backtube/admin/videos']
 
 
 def client_of(username, **fields):

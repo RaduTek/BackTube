@@ -57,6 +57,9 @@ class Config:
     # Whether to remember what each visitor watches, to recommend videos on the home page.
     # Visitors can turn it off for themselves on the settings page.
     recommendations: bool = is_boolean_string(os.getenv('BACKTUBE_RECOMMENDATIONS', 'True'))
+    # Who can register an account: "closed" (nobody), "invite" (with a code from an admin)
+    # or "open" (everyone).
+    registration: str = os.getenv('BACKTUBE_REGISTRATION', 'invite').strip().lower()
     # Cache cleanup (helpers/cleanup.py). Downloaded media expires this many days
     # after its last view (or its download, if never viewed) unless its media doc
     # has ``keep: true``; proxied responses expire this many days after they were
@@ -86,7 +89,7 @@ EDITABLE = frozenset({
     'frontpage_scrape', 'frontpage_playlist', 'frontpage_api_playlist',
     'frontpage_window_hours', 'frontpage_timeout', 'recommendations',
     'media_retention_days', 'proxy_retention_days', 'cleanup_interval_hours', 'cleanup_grace_hours',
-    'video_token_ttl_hours', 'view_cooldown_minutes',
+    'registration', 'video_token_ttl_hours', 'view_cooldown_minutes',
 })
 
 # Returns the values saved on the dashboard. Set by helpers/settings.py, which needs the

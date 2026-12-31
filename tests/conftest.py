@@ -6,12 +6,13 @@ import pytest
 from helpers import accounts, categoryfeeds, frontpage, movies, player, settings, sources
 from helpers.store import db as store_db
 from helpers.store import history as history_store
+from helpers.store import invites as invites_store
 from helpers.store import layouts as layouts_store
 from helpers.store import settings as settings_store
 from helpers.store import users as users_store
 
 # The stores that the ``database`` fixture gives an in-memory database
-ACCOUNT_STORES = [settings_store, users_store]
+ACCOUNT_STORES = [invites_store, settings_store, users_store]
 
 
 @pytest.fixture(autouse=True)

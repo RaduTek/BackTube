@@ -1,13 +1,15 @@
 """The admin dashboard, ``/backtube/admin``: settings, users and the videos in the cache."""
 
 import secrets
+from datetime import timedelta
 from urllib.parse import urlencode
 
 from flask import Blueprint, abort, redirect, render_template, request
 
-from helpers import accounts, settings
+from helpers import accounts, registration, settings
 from helpers.pager import create_pager_props
 from helpers.player import AUDIO_QUALITY_ORDER, QUALITY_TAGS, _media_abs_path
+from helpers.store import invites as invites_store
 from helpers.store import users as users_store
 from helpers.store import views as views_store
 from logger import logger
@@ -28,6 +30,7 @@ SORT_LABELS = {
 TABS = [
     ('/backtube/admin', 'Settings'),
     ('/backtube/admin/users', 'Users'),
+    ('/backtube/admin/invites', 'Invites'),
     ('/backtube/admin/videos', 'Cached videos'),
 ]
 
@@ -101,7 +104,8 @@ def save_settings():
 def _users_page(note: str = '', new_password: tuple[str, str] | None = None):
     return render_template(
         'backtube/admin/users.html.j2',
-        users=users_store.list_all(),
+        # Those waiting for an approval first
+        users=sorted(users_store.list_all(), key=lambda user: user.get('channel_status') != 'pending'),
         note=note,
         new_password=new_password,
     )
@@ -134,7 +138,73 @@ def change_user():
     if action == 'enable':
         users_store.update(user_id, {'disabled': False})
         return _users_page(f'{name} can sign in again.')
+
+    if action == 'approve_channel':
+        if users_store.approve_channel(user_id, request.form.get('channel_id', '')):
+            return _users_page(f'{name} now appears as their channel.')
+        return _users_page(f'{name} has named another channel since. Check that one.'), 409
+    if action == 'reject_channel':
+        users_store.remove_channel(user_id, 'rejected')
+        return _users_page(f'{name} has to choose another channel.')
+    if action == 'remove_channel':
+        users_store.remove_channel(user_id)
+        return _users_page(f'{name} no longer has a channel.')
+    if action == 'set_channel':
+        channel = registration.find_channel(request.form.get('channel', ''))
+        if not channel:
+            return _users_page(registration.CHANNEL_NOT_FOUND), 400
+        if not users_store.set_channel(user_id, channel, 'approved'):
+            return _users_page('Another account already has that channel.'), 409
+        return _users_page(f"{name} now appears as {channel['name']}.")
     abort(400)
+
+
+# --- invites --------------------------------------------------------------------------
+
+MAX_INVITE_DAYS = 3650
+
+
+def _invites_page(note: str = '', new_code: str = '', entered=None):
+    return render_template(
+        'backtube/admin/invites.html.j2',
+        invites=invites_store.list_all(),
+        mode=registration.mode(),
+        note=note,
+        new_link=f'{request.host_url}backtube/register?code={new_code}' if new_code else '',
+        new_code=new_code,
+        entered=entered or {},
+    )
+
+
+@bp.get('/invites')
+def invites_page():
+    return _invites_page(new_code=request.args.get('new', ''))
+
+
+@bp.post('/invites')
+def change_invites():
+    form = request.form
+    if 'revoke' in form:
+        is_revoked = invites_store.revoke(form['revoke'])
+        return _invites_page('The code no longer works.' if is_revoked else 'That code was used already.')
+
+    days = form.get('days', '').strip()
+    if days and not (days.isascii() and days.isdigit() and 1 <= int(days) <= MAX_INVITE_DAYS):
+        return _invites_page('Enter a whole number of days, or nothing.', entered=form), 400
+    channel = None
+    if form.get('channel', '').strip():
+        channel = registration.find_channel(form['channel'])
+        if not channel:
+            return _invites_page(registration.CHANNEL_NOT_FOUND, entered=form), 400
+        if owner := users_store.with_channel(channel['id']):
+            return _invites_page(f"{owner['username']} already has the channel {channel['name']}.", entered=form), 409
+    code = invites_store.create(
+        accounts.current_user()['_id'],
+        note=form.get('note', '').strip()[:200],
+        valid_until=users_store.store_base.now() + timedelta(days=int(days)) if days else None,
+        channel=channel,
+    )
+    return redirect(f'/backtube/admin/invites?new={code}', code=303)
 
 
 # --- cached videos --------------------------------------------------------------------

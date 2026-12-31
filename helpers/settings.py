@@ -84,6 +84,10 @@ _PLAYERS = {
 _VERSION = r'\d+(\.\d+)+'
 
 GROUPS = (
+    Group('registration', 'Registration', (
+        Setting('registration', 'Who can create an account', 'You make invite codes under "Invites".',
+                choices={'closed': 'Nobody', 'invite': 'People with an invite code', 'open': 'Everyone'}),
+    )),
     Group('layout', 'Layout and player', (
         Setting('layout', 'Default layout', 'For visitors who have not chosen one.',
                 choices={'selector': 'Ask them to choose', **LAYOUTS}),

@@ -25,7 +25,7 @@
 {% macro login_tab(name, action) %}
 <div id="watch-tab-{{ name }}-body" class="watch-tab-body"><div style="padding: 2px 8px 8px;">
     <div class="close"><a href="#" onclick="return selectWatchTab(null);">close</a></div>
-    {{ action }} <strong><a href="/login">Sign In</a> or <a href="#" onclick="return false;">Sign Up</a> now!</strong>
+    {{ action }} <strong><a href="/login">Sign In</a> or <a href="/backtube/register">Sign Up</a> now!</strong>
 </div></div>
 {% endmacro %}
 
@@ -173,7 +173,7 @@
             </tr></table>
             <div id="watch-comment-post">
                 <h2>Would you like to comment?</h2>
-                <div><a href="#" onclick="return false;">Join YouTube</a> for a free account, or <a href="/login">sign in</a> if you are already a member.</div>
+                <div><a href="/backtube/register">Join YouTube</a> for a free account, or <a href="/login">sign in</a> if you are already a member.</div>
             </div>
         </div>
     </div>

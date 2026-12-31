@@ -7,6 +7,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="user" value="{{ user._id }}">
     <input type="hidden" name="action" value="{{ name }}">
+    {%- if name == 'approve_channel' %}<input type="hidden" name="channel_id" value="{{ user.channel.id }}">{% endif %}
     <input type="submit" value="{{ label }}" class="yt-uix-button yt-uix-button-default">
 </form>
 {% endmacro %}
@@ -18,10 +19,28 @@
 {% endif %}
 <h2>Users</h2>
 <table class="bt-table">
-    <tr><th>Username</th><th>Created</th><th>Last sign-in</th><th></th></tr>
+    <tr><th>Username</th><th>Channel</th><th>Created</th><th>Last sign-in</th><th></th></tr>
     {%- for user in users %}
     <tr>
         <td><strong>{{ user.username }}</strong>{% if user.is_admin %} <span class="bt-muted">admin</span>{% endif %}{% if user.disabled %} <span class="bt-error">disabled</span>{% endif %}</td>
+        <td>
+            {%- if user.channel %}
+            <a href="/channel/{{ user.channel.id }}">{{ user.channel.name }}</a>
+            {%- if user.channel_status == 'pending' %}
+            <div class="bt-error">Waiting for your approval</div>
+            {{ action(user, 'approve_channel', 'Approve') }} {{ action(user, 'reject_channel', 'Reject') }}
+            {%- else %}
+            {{ action(user, 'remove_channel', 'Unlink', 'Unlink ' ~ user.username ~ ' from their channel?') }}
+            {%- endif %}
+            {%- endif %}
+            <form action="/backtube/admin/users" method="post">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="user" value="{{ user._id }}">
+                <input type="hidden" name="action" value="set_channel">
+                <input type="text" name="channel" class="yt-uix-form-input-text" style="width: 130px;" placeholder="URL, @handle or ID" aria-label="Channel of {{ user.username }}">
+                <input type="submit" value="{{ 'Change' if user.channel else 'Link' }}" class="yt-uix-button yt-uix-button-default">
+            </form>
+        </td>
         <td class="bt-muted">{{ user.created_at | bt_date }}</td>
         <td class="bt-muted">{{ user.last_login_at | bt_date }}</td>
         <td>

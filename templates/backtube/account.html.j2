@@ -1,0 +1,57 @@
+{% extends "backtube/_root.html.j2" %}
+{% import "backtube/_account_macros.html.j2" as account with context %}
+
+{% block title %}Account - Backtube{% endblock %}
+
+{% block extra_css %}{{ account.styles() }}{% endblock %}
+
+{% block content %}
+<h1>Account</h1>
+<br>
+{% if error %}<p class="bt-note bt-note-error">{{ error }}</p>{% elif note %}<p class="bt-note">{{ note }}</p>{% endif %}
+<p class="bt-text">Signed in as <strong>{{ user.username }}</strong>. <a href="{{ sign_out_url() }}">Sign out</a></p>
+
+<h2>Channel</h2>
+{% if found %}
+{{ account.channel_box(found) }}
+<form class="bt-form" action="/backtube/account" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form" value="channel">
+    <input type="hidden" name="channel" value="{{ found.id }}">
+    <p><input type="submit" value="This is my channel" class="yt-uix-button yt-uix-button-primary"> <a href="/backtube/account">Cancel</a></p>
+</form>
+{% else %}
+{% if user.channel %}
+{{ account.channel_box(user.channel) }}
+<p class="bt-text">
+    {%- if user.channel_status == 'approved' %}You appear as this channel on this server.
+    {%- else %}An admin still has to check that this channel is yours. Until then, you appear as {{ user.username }} and can't comment.{% endif -%}
+</p>
+{% elif user.channel_status == 'rejected' %}
+<p class="bt-text">The admin didn't accept the channel you chose. You can choose another one.</p>
+{% else %}
+<p class="bt-text">You have no channel, so you appear as {{ user.username }} and can't comment.</p>
+{% endif %}
+{% if user.channel_status != 'approved' or user.is_admin %}
+<form class="bt-form" action="/backtube/account" method="get">
+    <table>
+        {{ account.row('Choose a channel', 'channel', value=channel_text or '') }}
+        <tr><th></th><td class="bt-muted">Its URL, @handle or ID.</td></tr>
+        {{ account.submit('Find') }}
+    </table>
+</form>
+{% endif %}
+{% endif %}
+
+<h2>Password</h2>
+<form class="bt-form" action="/backtube/account" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="form" value="password">
+    <table>
+        {{ account.row('Current password', 'current', 'password', autocomplete='current-password') }}
+        {{ account.row('New password', 'password', 'password', autocomplete='new-password') }}
+        {{ account.row('Repeat new password', 'repeat', 'password', autocomplete='new-password') }}
+        {{ account.submit('Change password') }}
+    </table>
+</form>
+{% endblock %}

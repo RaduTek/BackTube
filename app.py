@@ -4,7 +4,7 @@ from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from pages import accounts, admin, api, browse, home, search, watch, channel, embed, login, playlist, music_api, share as share_pages, get_preferred_template
+from pages import account, accounts, admin, api, browse, home, search, watch, channel, embed, login, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
 from helpers import accounts as user_accounts, cleanup, flv, player, recommendations, share, video_token, viewcount, visitor
 from helpers.flags import LAYOUTS, get_layout, has_unknown_layout, use_layout
@@ -41,6 +41,7 @@ app.add_template_global(user_accounts.csrf_token)
 # one worker per cycle deletes expired / unknown cache files (helpers/cleanup.py)
 cleanup.start_scheduler()
 
+backtube_pages.register_blueprint(account.bp)
 backtube_pages.register_blueprint(admin.bp)
 app.register_blueprint(backtube_pages)
 app.register_blueprint(api.bp)

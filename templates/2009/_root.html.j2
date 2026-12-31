@@ -40,7 +40,7 @@
                     {%- for url, label in account_menu() %}<li><a href="{{ url }}">{{ label }}</a></li>{% endfor -%}
                 </ul></span></span><span class="utility-item"><a href="{{ sign_out_url() }}">Sign Out</a></span>
                 {%- else -%}
-                <span class="utility-item"><a href="#" onclick="return false;"><strong>Create Account</strong></a> <span class="utility-joiner">or</span> <a href="/login">Sign In</a></span>
+                <span class="utility-item"><a href="/backtube/register"><strong>Create Account</strong></a> <span class="utility-joiner">or</span> <a href="/login">Sign In</a></span>
                 {%- endif -%}
             </div>
             <div id="masthead-nav-user"><a href="/my_subscriptions">Subscriptions</a><a href="/my_history">History</a><a class="yt-button yt-button-urgent yt-button-short" href="/my_videos_upload"><span>Upload</span></a></div>

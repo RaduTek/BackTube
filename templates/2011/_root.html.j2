@@ -28,7 +28,7 @@
                 <a href="/videos?feature=mh">Browse</a><a href="/movies?feature=mh">Movies</a><a href="/my_videos_upload" class="split">Upload</a>
                 {% if current_user() %}<button type="button" class="yt-uix-button yt-uix-button-text" onclick="return false;" role="button"><span class="yt-uix-button-content">{{ display_name(current_user()) | truncate(24, true) }}</span> <img class="yt-uix-button-arrow" src="{{ pixel }}" alt=""><ul class="yt-uix-button-menu yt-uix-button-menu-text hid">
                     {%- for url, label in account_menu() %}<li><a class="yt-uix-button-menu-item" href="{{ url }}">{{ label }}</a></li>{% endfor -%}
-                </ul></button><a class="end" href="{{ sign_out_url() }}">Sign Out</a>{% else %}<a class="start" href="#" onclick="return false;">Create Account</a><a class="end" href="/login">Sign In</a>{% endif %}
+                </ul></button><a class="end" href="{{ sign_out_url() }}">Sign Out</a>{% else %}<a class="start" href="/backtube/register">Create Account</a><a class="end" href="/login">Sign In</a>{% endif %}
             </div>
             <form id="masthead-search" class="search-form" action="/results" onsubmit="if (document.getElementById('masthead-search-term').value == '') return false;">
                 <button class="search-button yt-uix-button" type="submit" id="search-btn" dir="ltr" tabindex="2" role="button"><span class="yt-uix-button-content">Search</span></button><div id="search-input-container"><input id="masthead-search-term" class="search-term" name="search_query" value="{{ search_query }}" type="text" tabindex="1" title="Search" autocomplete="off"></div>

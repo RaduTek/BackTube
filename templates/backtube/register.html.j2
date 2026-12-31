@@ -1,0 +1,48 @@
+{% extends "backtube/_root.html.j2" %}
+{% import "backtube/_account_macros.html.j2" as account with context %}
+
+{% block title %}Create an account - Backtube{% endblock %}
+
+{% block extra_css %}{{ account.styles() }}{% endblock %}
+
+{% block content %}
+<h1>Create an account</h1>
+<br>
+{% if error %}<p class="bt-note bt-note-error">{{ error }}</p>{% endif %}
+
+{% if mode == 'closed' %}
+<p class="bt-text">This server doesn't take new accounts at the moment.</p>
+
+{% elif channel %}
+<p class="bt-text">{% if is_fixed %}Your invite is for this channel:{% else %}You will use this server as this channel:{% endif %}</p>
+{{ account.channel_box(channel) }}
+<p class="bt-text">
+    {%- if is_fixed %}Not yours? Ask the admin who invited you for another code.
+    {%- else %}Not yours? <a href="/backtube/register?code={{ code | urlencode }}">Choose another one</a>. An admin checks that it belongs to you. Until then, you appear under your username and can't comment.{% endif -%}
+</p>
+<form class="bt-form" action="/backtube/register" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="code" value="{{ code }}">
+    <input type="hidden" name="channel" value="{{ channel.id }}">
+    <table>
+        {{ account.row('Username', 'username', value=username or '', autocomplete='username') }}
+        {{ account.row('Password', 'password', 'password', autocomplete='new-password') }}
+        {{ account.row('Repeat password', 'repeat', 'password', autocomplete='new-password') }}
+        {{ account.submit('Create account') }}
+    </table>
+</form>
+
+{% else %}
+<p class="bt-text">An account lets you use this BackTube server as your YouTube channel. Your likes, playlists, comments and history stay on this server: nothing is sent to YouTube, and it never asks for your Google password.</p>
+<form class="bt-form" action="/backtube/register" method="get">
+    <table>
+        {{ account.row('Invite code' if mode == 'invite' else 'Invite code, if any', 'code', value=code or '') }}
+        {{ account.row('Your YouTube channel', 'channel', value=channel_text or '') }}
+        <tr><th></th><td class="bt-muted">Its URL, @handle or ID. Leave it empty if your invite is for a channel.</td></tr>
+        {{ account.submit('Continue') }}
+    </table>
+</form>
+{% endif %}
+
+<p class="bt-text">Already have an account? <a href="/login">Sign in</a></p>
+{% endblock %}

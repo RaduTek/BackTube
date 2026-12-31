@@ -3,7 +3,7 @@
 A user's ``_id`` is their username in lowercase, so that no two differ only by case::
 
     {_id, username, password_hash, is_admin, disabled, created_at, last_login_at,
-     channel: {id, name, handle, thumbnail_url}, channel_status: 'approved' | 'pending'}
+     channel: {id, name, handle, thumbnail_url}, channel_status: 'approved' | 'pending' | 'rejected'}
 
 Sessions are stored by the hash of their token. Unlike the caches' stores, these functions
 let datastore errors through: whoever asks has to decide what a failure means.
@@ -50,6 +50,10 @@ def get(user_id: str) -> dict | None:
     return get_collection(USERS_COLLECTION).find_one({'_id': user_key(user_id)})
 
 
+def with_channel(channel_id: str) -> dict | None:
+    return get_collection(USERS_COLLECTION).find_one({'channel.id': channel_id})
+
+
 def list_all() -> list[dict]:
     return list(get_collection(USERS_COLLECTION).find().sort('_id', ASCENDING))
 
@@ -58,6 +62,31 @@ def update(user_id: str, changes: dict[str, Any]) -> bool:
     """Set fields of a user. Whether there is such a user."""
 
     return get_collection(USERS_COLLECTION).update_one({'_id': user_id}, {'$set': changes}).matched_count > 0
+
+
+
+def set_channel(user_id: str, channel: dict, status: str) -> bool:
+    """Give a user a channel. ``False`` if another user has it."""
+
+    try:
+        return update(user_id, {'channel': channel, 'channel_status': status})
+    except DuplicateKeyError:
+        return False
+
+
+def approve_channel(user_id: str, channel_id: str) -> bool:
+    """Approve the channel that an admin saw, unless the user named another one meanwhile."""
+
+    result = get_collection(USERS_COLLECTION).update_one(
+        {'_id': user_id, 'channel.id': channel_id}, {'$set': {'channel_status': 'approved'}},
+    )
+    return result.matched_count > 0
+
+
+def remove_channel(user_id: str, status: str = '') -> None:
+    get_collection(USERS_COLLECTION).update_one(
+        {'_id': user_id}, {'$unset': {'channel': ''}, '$set': {'channel_status': status}},
+    )
 
 
 # --- sessions -------------------------------------------------------------------------

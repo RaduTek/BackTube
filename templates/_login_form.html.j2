@@ -6,5 +6,6 @@
         <tr><th><label for="bt-login-username">Username:</label></th><td><input type="text" id="bt-login-username" name="username" class="{{ input_class }}" value="{{ username }}" maxlength="30" autocomplete="username" autocapitalize="off" spellcheck="false"{% if not username %} autofocus{% endif %}></td></tr>
         <tr><th><label for="bt-login-password">Password:</label></th><td><input type="password" id="bt-login-password" name="password" class="{{ input_class }}" maxlength="200" autocomplete="current-password"{% if username %} autofocus{% endif %}></td></tr>
         <tr><th></th><td>{{ submit }}</td></tr>
+        <tr><th></th><td>No account yet? <a href="/backtube/register">Create Account</a></td></tr>
     </table>
 </form>

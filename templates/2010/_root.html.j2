@@ -35,7 +35,7 @@
                 <div id="masthead-nav"><a href="/videos?feature=mh">Browse</a><a href="/my_videos_upload">Upload</a></div>
                 <div id="masthead-utility">{% if current_user() %}<button type="button" class="yt-uix-button yt-uix-button-text" onclick="return false;" role="button"><span class="yt-uix-button-content">{{ display_name(current_user()) | truncate(24, true) }}</span> <img class="yt-uix-button-arrow" src="{{ pixel }}" alt=""><ul class="yt-uix-button-menu yt-uix-button-menu-text hid">
                     {%- for url, label in account_menu() %}<li><a class="yt-uix-button-menu-item" href="{{ url }}">{{ label }}</a></li>{% endfor -%}
-                </ul></button><a class="end" href="{{ sign_out_url() }}">Sign Out</a>{% else %}<a class="start" href="#" onclick="return false;">Create Account</a><a class="end" href="/login">Sign In</a>{% endif %}</div>
+                </ul></button><a class="end" href="{{ sign_out_url() }}">Sign Out</a>{% else %}<a class="start" href="/backtube/register">Create Account</a><a class="end" href="/login">Sign In</a>{% endif %}</div>
             </div>
         </div>
     </div>

@@ -24,6 +24,7 @@ is reset there.
 | `BACKTUBE_FRONTPAGE_WINDOW_HOURS` \* | `12` | Hours either side of the target time to search for a Wayback Machine capture |
 | `BACKTUBE_FRONTPAGE_TIMEOUT` \* | `8` | Seconds to wait for front page videos that aren't stored yet before showing others (at most 4 for the searches) |
 | `BACKTUBE_RECOMMENDATIONS` \* | `True` | Remember what each visitor watches for 30 days, to [recommend videos](layouts.md#recommendations); `False` turns this off for everyone |
+| `BACKTUBE_REGISTRATION` \* | `invite` | Who can [register an account](accounts.md#registration): `closed` (nobody), `invite` (people with an invite code) or `open` (everyone) |
 | `BACKTUBE_INNERTUBE_WEB_VERSION` \* | `2.20260911.01.00` | InnerTube client version for www.youtube.com |
 | `BACKTUBE_INNERTUBE_MUSIC_VERSION` \* | `1.20261206.14.00` | InnerTube client version for music.youtube.com |
 | `BACKTUBE_MEDIA_RETENTION_DAYS` \* | `30` | Days after its last view (or download) that a cached video is deleted; `0` disables media cleanup |

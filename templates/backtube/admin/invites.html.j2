@@ -1,0 +1,42 @@
+{% extends "backtube/admin/_root.html.j2" %}
+
+{% block title %}Invites - Backtube{% endblock %}
+
+{% block admin_content %}
+{% if note %}<p class="bt-note">{{ note }}</p>{% endif %}
+{% if new_code %}<p class="bt-note">New invite code: <strong>{{ new_code }}</strong><br>Send this link: <input type="text" value="{{ new_link }}" readonly onclick="this.select();" class="yt-uix-form-input-text" style="width: 520px;" aria-label="Invite link"></p>{% endif %}
+{% if mode != 'invite' %}
+<p class="bt-note">{% if mode == 'open' %}Everyone can register at the moment. Codes still work, and approve the channel they are for.{% else %}Nobody can register at the moment, not even with a code.{% endif %} <a href="/backtube/admin#bt-registration">Change this</a></p>
+{% endif %}
+
+<form class="bt-form" action="/backtube/admin/invites" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>New invite</h2>
+    <table>
+        <tr><th><label for="bt-channel">YouTube channel</label></th><td><input type="text" id="bt-channel" name="channel" value="{{ entered.channel }}" class="yt-uix-form-input-text"><div class="bt-muted">URL, @handle or ID. The account can only be for this channel, and you don't need to approve it. Empty lets them choose, and you check it later.</div></td></tr>
+        <tr><th><label for="bt-days">Valid for</label></th><td><input type="text" id="bt-days" name="days" value="{{ entered.days }}" class="yt-uix-form-input-text bt-number"> days<div class="bt-muted">Empty for no limit. A code works once.</div></td></tr>
+        <tr><th><label for="bt-note-text">Note</label></th><td><input type="text" id="bt-note-text" name="note" value="{{ entered.note }}" maxlength="200" class="yt-uix-form-input-text"><div class="bt-muted">Only for admins, such as who it is for.</div></td></tr>
+        <tr><th></th><td><input type="submit" value="Create invite" class="yt-uix-button yt-uix-button-primary"></td></tr>
+    </table>
+</form>
+
+<h2>Invites</h2>
+{% if invites %}
+<table class="bt-table">
+    <tr><th>Code</th><th>Channel</th><th>Note</th><th>Created</th><th>Valid until</th><th>State</th><th></th></tr>
+    {%- for invite in invites %}
+    <tr>
+        <td><a href="/backtube/register?code={{ invite._id }}">{{ invite._id }}</a></td>
+        <td>{% if invite.channel %}<a href="/channel/{{ invite.channel.id }}">{{ invite.channel.name }}</a>{% else %}<span class="bt-muted">any</span>{% endif %}</td>
+        <td>{{ invite.note }}</td>
+        <td class="bt-muted">{{ invite.created_at | bt_date }} by {{ invite.created_by }}</td>
+        <td class="bt-muted">{{ invite.valid_until | bt_date }}</td>
+        <td>{{ invite.state }}{% if invite.used_by %} by {{ invite.used_by }}{% endif %}</td>
+        <td>{% if invite.state == 'unused' %}<form class="bt-inline" action="/backtube/admin/invites" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="revoke" value="{{ invite._id }}"><input type="submit" value="Revoke" class="yt-uix-button yt-uix-button-default"></form>{% endif %}</td>
+    </tr>
+    {%- endfor %}
+</table>
+{% else %}
+<p class="bt-empty">No invites yet.</p>
+{% endif %}
+{% endblock %}

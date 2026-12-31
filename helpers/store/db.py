@@ -35,6 +35,7 @@ MAINTENANCE_COLLECTION = 'maintenance'
 SETTINGS_COLLECTION = 'settings'
 USERS_COLLECTION = 'users'
 SESSIONS_COLLECTION = 'sessions'
+INVITES_COLLECTION = 'invites'
 LOGIN_ATTEMPTS_COLLECTION = 'login_attempts'
 
 # Index specifications applied once per collection on first access. Each entry is
@@ -72,6 +73,7 @@ _INDEX_SPECS: dict[str, list[tuple[tuple, dict]]] = {
     USERS_COLLECTION: [
         (('channel.id',), {'unique': True, 'partialFilterExpression': {'channel.id': {'$exists': True}}}),
     ],
+    INVITES_COLLECTION: [],  # durable: used codes show who invited whom
     SESSIONS_COLLECTION: [(('user_id',), {}), _TTL_INDEX],
     LOGIN_ATTEMPTS_COLLECTION: [_TTL_INDEX],
     FEED_ENTRIES_COLLECTION: [
