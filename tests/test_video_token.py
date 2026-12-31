@@ -346,10 +346,10 @@ def test_live_delivery_in_api_urls_is_signed():
     assert contents and all('&delivery=live&' in c['url'] and verified(c['url']) for c in contents)
 
 
-def test_cached_videos_page_urls_are_signed():
+def test_cached_videos_page_urls_are_signed(as_admin):
     row = {'video_id': 'abc', 'has_meta': False, 'title': None, 'views': 0, 'last_saved_at': 1766300000,
            'saved': {'medium': {'file': 'video_medium.mp4', 'type': 'video/mp4', 'saved_at': 1766300000}}}
     with mock.patch.object(views_store, 'list_cached', return_value=([row], 1)):
-        body = get('/backtube/videos').get_data(as_text=True)
+        body = get('/backtube/admin/videos').get_data(as_text=True)
     url = body.split('href="/get_video')[1].split('"')[0].replace('&amp;', '&')
     assert verified('/get_video' + url)

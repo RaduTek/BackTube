@@ -80,4 +80,5 @@ so nothing is remembered about them.
 ## Dashboard
 
 Besides the version switcher, `/backtube` has local view counts, the popularity of each
-version, the most-watched videos and the videos cached on disk.
+version and the most-watched videos. Admins also get the [admin dashboard](accounts.md#admin-dashboard),
+with the server's settings, its users and the videos cached on disk.

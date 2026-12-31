@@ -58,12 +58,16 @@ class ResponseError(InnerTubeError):
 class ClientProfile:
     client_name: str
     client_id: int
-    client_version: str
+    version_setting: str  # the setting that has the client's version
     host: str
     user_agent: str = DESKTOP_USER_AGENT
     hl: str = 'en'
     gl: str = 'US'
     api_key: str | None = None
+
+    @property
+    def client_version(self) -> str:
+        return getattr(config, self.version_setting)
 
     @property
     def origin(self) -> str:
@@ -77,14 +81,14 @@ class ClientProfile:
 WEB_PROFILE = ClientProfile(
     client_name='WEB',
     client_id=1,
-    client_version=config.innertube_web_version,
+    version_setting='innertube_web_version',
     host='www.youtube.com',
 )
 
 MUSIC_PROFILE = ClientProfile(
     client_name='WEB_REMIX',
     client_id=67,
-    client_version=config.innertube_music_version,
+    version_setting='innertube_music_version',
     host='music.youtube.com',
 )
 

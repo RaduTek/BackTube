@@ -30,7 +30,8 @@ def try_claim(job: str, interval: timedelta, now: datetime | None = None) -> boo
     update = {'$set': {'next_run_at': now + interval, 'started_at': now}}
     try:
         claimed = _collection().find_one_and_update(
-            {'_id': job, 'next_run_at': {'$lte': now}},
+            # the second is for an interval that has become shorter since
+            {'_id': job, '$or': [{'next_run_at': {'$lte': now}}, {'started_at': {'$lte': now - interval}}]},
             update,
             return_document=ReturnDocument.AFTER,
         )

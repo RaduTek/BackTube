@@ -3,14 +3,15 @@ from unittest import mock
 import mongomock
 import pytest
 
-from helpers import categoryfeeds, frontpage, movies, player, sources
+from helpers import accounts, categoryfeeds, frontpage, movies, player, settings, sources
 from helpers.store import db as store_db
 from helpers.store import history as history_store
 from helpers.store import layouts as layouts_store
+from helpers.store import settings as settings_store
 from helpers.store import users as users_store
 
 # The stores that the ``database`` fixture gives an in-memory database
-ACCOUNT_STORES = [users_store]
+ACCOUNT_STORES = [settings_store, users_store]
 
 
 @pytest.fixture(autouse=True)
@@ -74,13 +75,26 @@ def database(monkeypatch):
 
     memory = mongomock.MongoClient(tz_aware=False)['backtube']
 
+    indexed = set()
+
     def get_collection(name):
-        collection = memory[name]
-        for args, kwargs in store_db._INDEX_SPECS.get(name, []):
-            if 'expireAfterSeconds' not in kwargs:
-                collection.create_index(*args, **kwargs)
-        return collection
+        if name not in indexed:
+            indexed.add(name)
+            for args, kwargs in store_db._INDEX_SPECS.get(name, []):
+                if 'expireAfterSeconds' not in kwargs:
+                    memory[name].create_index(*args, **kwargs)
+        return memory[name]
 
     for store in ACCOUNT_STORES:
         monkeypatch.setattr(store, 'get_collection', get_collection)
+    monkeypatch.setattr(settings, '_values', {})
+    monkeypatch.setattr(settings, '_next_load', 0)
     return memory
+
+
+@pytest.fixture
+def as_admin():
+    """Every request comes from an admin."""
+
+    with mock.patch.object(accounts, 'is_admin', return_value=True):
+        yield

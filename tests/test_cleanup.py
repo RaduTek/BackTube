@@ -248,7 +248,10 @@ def test_try_claim_is_conditional_on_next_run_at():
     with mock.patch.object(maintenance_store, 'get_collection', return_value=collection):
         assert not maintenance_store.try_claim('job', timedelta(hours=6), now=NOW)
         query, update = collection.find_one_and_update.call_args.args
-        assert query == {'_id': 'job', 'next_run_at': {'$lte': NOW}}
+        assert query == {'_id': 'job', '$or': [
+            {'next_run_at': {'$lte': NOW}},
+            {'started_at': {'$lte': NOW - timedelta(hours=6)}},
+        ]}
         assert update['$set']['next_run_at'] == NOW + timedelta(hours=6)
 
         collection.insert_one.side_effect = None

@@ -32,3 +32,14 @@ Passwords and session tokens are only stored as hashes.
 
 Without HTTPS, passwords and session cookies can be read on the way. Put BackTube behind
 an HTTPS proxy if it is reachable from the internet.
+
+## Admin dashboard
+
+Admins have an "Admin" link on the BackTube pages, and "Admin Dashboard" in the menu with
+their name. For everyone else, `/backtube/admin` doesn't exist.
+
+- **Settings** has the options that apply to the whole server. They win over the
+  [environment variables](configuration.md) and reach all workers within a few seconds.
+  "Reset" goes back to the environment's value.
+- **Users** can be disabled, which also signs them out, or given a new password.
+- **Cached videos** lists the videos on disk, and when they were last watched.

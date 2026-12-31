@@ -13,7 +13,7 @@ from app import app
 from config import config
 from helpers import dash, player, sources, stream
 from helpers.dash import DashError, Track
-from pages import backtube
+from pages import admin
 from test_flash import tags
 
 pytestmark = pytest.mark.skipif(not shutil.which('ffmpeg'), reason='ffmpeg is not installed')
@@ -397,7 +397,7 @@ def test_dashboard_lists_the_kept_audio_as_a_quality():
     saved = {'medium': {'file': 'video_medium.mp4'}, 'track_140': track}
 
     def listed():
-        return [entry['quality'] for entry in backtube._saved_qualities({'video_id': 'abc', 'saved': saved})]
+        return [entry['quality'] for entry in admin._saved_qualities({'video_id': 'abc', 'saved': saved})]
 
     assert sorted(listed()) == ['audio_high', 'medium']
     saved['audio_high'] = {'file': 'audio_high.m4a'}

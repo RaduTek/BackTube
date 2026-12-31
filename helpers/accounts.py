@@ -161,7 +161,10 @@ def display_name(user: dict) -> str:
 def account_menu() -> list[tuple[str, str]]:
     """The links of the signed-in user's menu, in the mastheads of all layouts."""
 
-    return [('/backtube', 'BackTube Settings')]
+    links = [('/backtube', 'BackTube Settings')]
+    if is_admin():
+        links.append(('/backtube/admin', 'Admin Dashboard'))
+    return links
 
 
 def sign_out_url() -> str:

@@ -1,17 +1,15 @@
 import os
 from datetime import datetime, timezone
 from typing import Callable
-from urllib.parse import unquote, urlencode, urlsplit
+from urllib.parse import unquote, urlsplit
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from helpers import cleanup, flash, visitor
+from helpers import accounts, cleanup, flash, visitor
 from helpers.commit import COMMIT
 from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, get_flag_bool, get_layout, set_flag
-from helpers.pager import create_pager_props
-from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
 from helpers.store import history as history_store
 from helpers.store import layouts as layouts_store
 from helpers.store import views as views_store
@@ -19,7 +17,6 @@ from helpers.useragent import browser_name, os_name
 
 backtube_pages = Blueprint("backtube", __name__, url_prefix="/backtube")
 
-PER_PAGE = 30
 TOP_LIMIT = 25
 
 # Flash player versions the user can choose from, by preferred_flash_version value.
@@ -47,18 +44,11 @@ PERIOD_LABELS = {
     'all': 'All time',
 }
 
-SORT_LABELS = {
-    'recent': 'Recently downloaded',
-    'views': 'Most viewed',
-    'title': 'Title',
-}
-
 # Shown in the masthead and mirrored on the footer's first row.
 NAV_LINKS = [
     ('/backtube', 'Settings'),
     ('/backtube/stats', 'Statistics'),
     ('/backtube/popular', 'Popular videos'),
-    ('/backtube/videos', 'Cached videos'),
 ]
 
 # The pages drawn with the chosen layout, which the BackTube pages can lead back to.
@@ -91,10 +81,8 @@ PAGE_TYPES = {
 # Holds the page the user came to the BackTube pages from. Kept until the browser is closed.
 RETURN_COOKIE = COOKIE_PREFIX + 'return_url'
 
-_QUALITY_ORDER = QUALITY_TAGS + AUDIO_QUALITY_ORDER
 
-
-def _file_size(path: str) -> int | None:
+def file_size(path: str) -> int | None:
     try:
         return os.path.getsize(path)
     except OSError:
@@ -105,28 +93,8 @@ def _media_dir_size() -> int:
     total = 0
     for root, _dirs, files in os.walk(os.path.join(config.cache_dir, 'media')):
         for name in files:
-            total += _file_size(os.path.join(root, name)) or 0
+            total += file_size(os.path.join(root, name)) or 0
     return total
-
-
-def _saved_qualities(row: dict) -> list[dict]:
-    """The row's saved files, best quality first, each with its size on disk."""
-
-    saved = row.get('saved') or {}
-    entries = []
-    for quality, entry in saved.items():
-        file_name = (entry or {}).get('file')
-        if quality.startswith('track_'):  # an audio stream, listed as the quality it plays as
-            quality = entry.get('quality')
-            if not quality or quality in saved:
-                continue
-        entries.append({
-            'quality': quality,
-            'type': (entry or {}).get('type', ''),
-            'size': _file_size(_media_abs_path(row['video_id'], file_name)) if file_name else None,
-        })
-    entries.sort(key=lambda e: _QUALITY_ORDER.index(e['quality']) if e['quality'] in _QUALITY_ORDER else 99)
-    return entries
 
 
 def _to_datetime(value) -> datetime | None:
@@ -173,7 +141,8 @@ def _date_filter(value):
 @backtube_pages.context_processor
 def _nav_context():
     return_url = _layout_url(request.referrer) or _layout_url(request.cookies.get(RETURN_COOKIE)) or '/'
-    return {'nav_links': NAV_LINKS, 'return_url': return_url}
+    nav_links = NAV_LINKS + [('/backtube/admin', 'Admin')] if accounts.is_admin() else NAV_LINKS
+    return {'nav_links': nav_links, 'return_url': return_url}
 
 
 @backtube_pages.after_request
@@ -345,36 +314,4 @@ def popular_page():
         period_labels=PERIOD_LABELS,
         videos=views_store.top_videos(period, limit=TOP_LIMIT),
         total_views=views_store.views_since(period),
-    )
-
-
-@backtube_pages.get("/videos")
-def videos_page():
-    query = request.args.get('q', '').strip()
-    sort = request.args.get('sort', 'recent')
-    if sort not in views_store.SORTS:
-        sort = 'recent'
-    try:
-        page = max(1, int(request.args.get('page', 1)))
-    except ValueError:
-        page = 1
-
-    rows, total = views_store.list_cached(query, sort, page, PER_PAGE)
-    for row in rows:
-        row['qualities'] = _saved_qualities(row)
-
-    def page_url(number: int) -> str:
-        params = {key: value for key, value in (('q', query), ('sort', sort)) if value}
-        params['page'] = number
-        return f'/backtube/videos?{urlencode(params)}'
-
-    total_pages = max(1, -(-total // PER_PAGE))
-    return render_template(
-        'backtube/videos.html.j2',
-        query=query,
-        sort=sort,
-        sort_labels=SORT_LABELS,
-        videos=rows,
-        total=total,
-        pager=create_pager_props(min(page, total_pages), total_pages, page_url),
     )

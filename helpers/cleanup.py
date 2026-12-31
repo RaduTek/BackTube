@@ -35,6 +35,7 @@ from typing import Any
 from config import config
 from logger import logger
 
+from . import settings  # noqa: F401 - the values saved on the dashboard, also when run by hand
 from .store import base as store_base
 from .store import maintenance as maintenance_store
 from .store import media as media_store
@@ -266,6 +267,8 @@ def run_if_due() -> Report | None:
     """Run a cycle if this worker wins the lease for it."""
 
     interval = timedelta(hours=config.cleanup_interval_hours)
+    if interval <= timedelta(0):  # turned off
+        return None
     if not maintenance_store.try_claim(JOB, interval):
         return None
     report = run_cleanup()
@@ -288,21 +291,20 @@ _scheduler: threading.Thread | None = None
 
 def _scheduler_loop() -> None:
     time.sleep(random.uniform(*_STARTUP_DELAY))
-    poll = min(timedelta(hours=config.cleanup_interval_hours), _POLL).total_seconds()
     while True:
         try:
             run_if_due()
         except Exception:
             logger.exception('cleanup: scheduled run failed')
-        time.sleep(poll)
+        interval = timedelta(hours=config.cleanup_interval_hours)
+        time.sleep((min(interval, _POLL) if interval > timedelta(0) else _POLL).total_seconds())
 
 
 def start_scheduler() -> None:
-    """Start this process's cleanup thread (once; no-op when the interval is 0)."""
+    """Start this process's cleanup thread (once). It waits while the interval is 0, as an
+    admin can change that at any time."""
 
     global _scheduler
-    if config.cleanup_interval_hours <= 0:
-        return
     with _scheduler_lock:
         if _scheduler is None:
             _scheduler = threading.Thread(target=_scheduler_loop, name='cache-cleanup', daemon=True)

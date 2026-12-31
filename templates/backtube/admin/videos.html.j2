@@ -1,14 +1,14 @@
-{% extends "backtube/_root.html.j2" %}
+{% extends "backtube/admin/_root.html.j2" %}
 {% import "backtube/_nav.html.j2" as bt %}
 {% import "2012/_macros.html.j2" as macros %}
 
 {% block title %}Cached videos - Backtube{% endblock %}
 
-{% block content %}
+{% block admin_content %}
 
-<h1>Cached videos</h1>
+<h2>Cached videos</h2>
 
-<form class="bt-search" action="/backtube/videos" method="get">
+<form class="bt-search" action="/backtube/admin/videos" method="get">
     <input type="text" name="q" value="{{ query }}" placeholder="Search by title, channel or video ID" class="yt-uix-form-input-text" />
     <select name="sort" class="yt-uix-form-input-select">
         {%- for key, label in sort_labels.items() %}
@@ -16,7 +16,7 @@
         {%- endfor %}
     </select>
     <button type="submit" class="yt-uix-button yt-uix-button-default"><span class="yt-uix-button-content">Search</span></button>
-    {% if query %}<a href="/backtube/videos?sort={{ sort }}">Clear</a>{% endif %}
+    {% if query %}<a href="/backtube/admin/videos?sort={{ sort }}">Clear</a>{% endif %}
 </form>
 
 <p class="bt-muted">{{ '{:,}'.format(total) }} video{{ '' if total == 1 else 's' }}{% if query %} matching &ldquo;{{ query }}&rdquo;{% endif %}</p>

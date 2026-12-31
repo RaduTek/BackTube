@@ -32,6 +32,7 @@ VIEW_DEDUPE_COLLECTION = 'view_dedupe'
 VISITOR_HISTORY_COLLECTION = 'visitor_history'
 LAYOUT_STATS_COLLECTION = 'layout_stats'
 MAINTENANCE_COLLECTION = 'maintenance'
+SETTINGS_COLLECTION = 'settings'
 USERS_COLLECTION = 'users'
 SESSIONS_COLLECTION = 'sessions'
 LOGIN_ATTEMPTS_COLLECTION = 'login_attempts'
@@ -66,6 +67,7 @@ _INDEX_SPECS: dict[str, list[tuple[tuple, dict]]] = {
     ],
     LAYOUT_STATS_COLLECTION: [],  # durable: one small doc per layout per UTC day
     MAINTENANCE_COLLECTION: [],  # one small doc per background job (lease + last report)
+    SETTINGS_COLLECTION: [],  # durable: one doc per setting changed on the admin dashboard
     # durable: one doc per account, by lowercase username. A channel belongs to one account.
     USERS_COLLECTION: [
         (('channel.id',), {'unique': True, 'partialFilterExpression': {'channel.id': {'$exists': True}}}),

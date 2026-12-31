@@ -169,18 +169,18 @@ def test_popular_page_renders():
     assert '/watch?v=abc123' in body
 
 
-def test_videos_page_renders_with_search_and_pager(media_file):
+def test_videos_page_renders_with_search_and_pager(media_file, as_admin):
     row = dict(ROW, has_meta=False, title=None, saved={
         'medium': {'file': 'video_medium.mp4', 'type': 'video/mp4', 'saved_at': 1766300000},
     }, last_saved_at=1766300000)
     with mock.patch.object(views_store, 'list_cached', return_value=([row], 61)) as listing:
-        response = app.test_client().get('/backtube/videos?q=cats&sort=views&page=2')
+        response = app.test_client().get('/backtube/admin/videos?q=cats&sort=views&page=2')
     assert response.status_code == 200
     listing.assert_called_once_with('cats', 'views', 2, 30)
     body = response.get_data(as_text=True)
     assert 'metadata expired' in body
     assert '<a href="/get_video?v=abc123&amp;q=medium">medium</a> &middot; 2.0 KB' in body
-    assert '/backtube/videos?q=cats&amp;sort=views&amp;page=3' in body
+    assert '/backtube/admin/videos?q=cats&amp;sort=views&amp;page=3' in body
 
 
 def test_settings_page_renders():

@@ -1,0 +1,27 @@
+{% extends "backtube/_root.html.j2" %}
+
+{% block extra_css %}
+<style>
+    .bt-admin-tabs { margin: 10px 0 20px; border-bottom: 1px solid #ccc; }
+    .bt-admin-tabs a { display: inline-block; padding: 8px 14px; font-size: 13px; color: #333; }
+    .bt-admin-tabs a.selected { font-weight: bold; border-bottom: 3px solid #c00; }
+    .bt-note { padding: 8px 12px; margin: 0 0 15px; background: #e6f1fb; border: 1px solid #b6d0f7; font-size: 13px; }
+    .bt-error { color: #c00; font-size: 12px; }
+    .bt-form { margin: 0 0 30px; }
+    .bt-form th { width: 300px; text-align: left; font-weight: bold; padding: 8px 15px 8px 0; vertical-align: top; }
+    .bt-form td { padding: 6px 0; vertical-align: top; }
+    .bt-form input[type=text], .bt-form select { box-sizing: border-box; width: 260px; }
+    .bt-form input.bt-number { width: 90px; }
+    .bt-inline { display: inline; }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1>Admin dashboard</h1>
+<div class="bt-admin-tabs">
+    {%- for url, label in admin_tabs %}
+    <a href="{{ url }}"{% if admin_tab == url %} class="selected"{% endif %}>{{ label }}</a>
+    {%- endfor %}
+</div>
+{% block admin_content %}{% endblock %}
+{% endblock %}

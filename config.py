@@ -1,5 +1,6 @@
 import os
 from dataclasses import dataclass
+from typing import Any, Callable, Mapping
 
 from utils import is_boolean_string
 
@@ -77,4 +78,46 @@ class Config:
     view_cooldown_minutes: float = float(os.getenv('BACKTUBE_VIEW_COOLDOWN_MINUTES', '30'))
 
 
-config = Config()
+# Settings that admins can change on the dashboard (helpers/settings.py describes them).
+# Everything else needs the environment, and mostly a restart.
+EDITABLE = frozenset({
+    'enable_proxy', 'layout', 'player', 'gdata_streaming', 'store_ttl_minutes',
+    'innertube_web_version', 'innertube_music_version',
+    'frontpage_scrape', 'frontpage_playlist', 'frontpage_api_playlist',
+    'frontpage_window_hours', 'frontpage_timeout', 'recommendations',
+    'media_retention_days', 'proxy_retention_days', 'cleanup_interval_hours', 'cleanup_grace_hours',
+    'video_token_ttl_hours', 'view_cooldown_minutes',
+})
+
+# Returns the values saved on the dashboard. Set by helpers/settings.py, which needs the
+# database, which in turn needs this module.
+_saved_values: Callable[[], Mapping[str, Any]] = dict
+
+
+def use_saved_values(source: Callable[[], Mapping[str, Any]]) -> None:
+    global _saved_values
+    _saved_values = source
+
+
+class LiveConfig(Config):
+    """The configuration, with the values saved on the dashboard in place of the environment's.
+
+    They can change at any time: read them where they are used, not when a module loads.
+    """
+
+    __slots__ = ()
+
+    def __getattribute__(self, name: str) -> Any:
+        if name in EDITABLE:
+            saved = _saved_values()
+            if name in saved:
+                return saved[name]
+        return object.__getattribute__(self, name)
+
+    def unsaved(self, name: str) -> Any:
+        """The environment's value of a setting, or else its default."""
+
+        return object.__getattribute__(self, name)
+
+
+config = LiveConfig()

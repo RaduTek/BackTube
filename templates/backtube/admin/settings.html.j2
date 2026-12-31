@@ -1,0 +1,54 @@
+{% extends "backtube/admin/_root.html.j2" %}
+
+{% block title %}Admin settings - Backtube{% endblock %}
+
+{% macro show(setting, value) -%}
+{%- if value is sameas true %}on{% elif value is sameas false %}off{% elif setting.choices %}{{ setting.choices.get(value, value) }}{% elif value == '' %}empty{% else %}{{ value if value is string else '%g' % value }}{% endif -%}
+{%- endmacro %}
+
+{% block admin_content %}
+{% if note or errors %}
+<p class="bt-note">{{ 'Settings saved.' if note == 'saved' else 'The setting has its default value again.' if note == 'reset' else 'Nothing was saved: correct the values in red first.' if errors else "The settings couldn't be saved. Try again later." }}</p>
+{% endif %}
+<p class="bt-muted">These apply to the whole server within a few seconds, and replace the values from the environment variables.</p>
+
+{%- for group in groups %}
+<form class="bt-form" id="bt-{{ group.key }}" action="/backtube/admin" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="group" value="{{ group.key }}">
+    <h2>{{ group.title }}</h2>
+    <table>
+        {%- for setting in group.settings %}
+        {%- set current = state[setting.name] %}
+        {%- set id = 'bt-setting-' ~ setting.name %}
+        <tr>
+            <th><label for="{{ id }}">{{ setting.label }}</label></th>
+            <td>
+                {%- if setting.kind.__name__ == 'bool' %}
+                {%- set checked = entered[setting.name] == 'true' if setting.name in entered else current.value %}
+                <input type="checkbox" id="{{ id }}" name="{{ setting.name }}" value="true"{% if checked %} checked{% endif %}>
+                {%- elif setting.choices %}
+                {%- set chosen = entered.get(setting.name, current.value) %}
+                <select id="{{ id }}" name="{{ setting.name }}" class="yt-uix-form-input-select">
+                    {%- if chosen not in setting.choices %}<option value="" selected>{{ chosen }}</option>{% endif %}
+                    {%- for value, label in setting.choices.items() %}
+                    <option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ label }}</option>
+                    {%- endfor %}
+                </select>
+                {%- else %}
+                {%- set is_text = setting.kind.__name__ == 'str' %}
+                <input type="text" id="{{ id }}" name="{{ setting.name }}" value="{{ entered[setting.name] if setting.name in entered else current.value if is_text else '%g' % current.value }}" class="yt-uix-form-input-text{{ '' if is_text else ' bt-number' }}"> {{ setting.unit }}
+                {%- endif %}
+                {%- if current.is_saved %}
+                <input type="submit" name="reset:{{ setting.name }}" value="Reset" class="yt-uix-button yt-uix-button-default" title="Back to {{ show(setting, current.unsaved) }}">
+                {%- endif %}
+                {%- if errors[setting.name] %}<div class="bt-error">{{ errors[setting.name] }}</div>{% endif %}
+                <div class="bt-muted">{{ setting.help }}{% if current.is_saved %} Changed here. Without that: {{ show(setting, current.unsaved) }}.{% endif %}</div>
+            </td>
+        </tr>
+        {%- endfor %}
+        <tr><th></th><td><input type="submit" value="Save" class="yt-uix-button yt-uix-button-primary"></td></tr>
+    </table>
+</form>
+{%- endfor %}
+{% endblock %}
