@@ -41,7 +41,7 @@ from werkzeug.wrappers import Request, Response
 
 from logger import logger
 from . import flv, sources
-from .dash import DashError, Entry, Sample, Track, boxes, child, uint32
+from .dash import HEADER_REQUESTS, DashError, Entry, Sample, Track, boxes, child, uint32
 
 # Paced streams: this much right away, then so many times as fast as it plays
 BURST_SECONDS = 20
@@ -316,11 +316,9 @@ class OrdinaryMp4(_Mp4):
 
     @classmethod
     def _make(cls, video: Track, audio: Track, order: list[tuple[Track, int]]) -> bytes:
-        with ThreadPoolExecutor(1) as executor:
-            filled = executor.submit(audio.fill)  # it is small, and kept anyway
-            entries = {id(video): video.all_entries()}
-            filled.result()
-        entries[id(audio)] = audio.all_entries()
+        with ThreadPoolExecutor(HEADER_REQUESTS) as requests, ThreadPoolExecutor(1) as executor:
+            audio_entries = executor.submit(audio.all_entries, requests)
+            entries = {id(video): video.all_entries(requests), id(audio): audio_entries.result()}
         found = [entries[id(track)][number] for track, number in order]
         skips = [skip for skip, _ in found]
         sizes = [track.fragments[number].size - skip for (track, number), skip in zip(order, skips)]

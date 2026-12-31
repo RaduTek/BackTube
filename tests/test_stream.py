@@ -3,6 +3,7 @@
 import dataclasses
 import shutil
 import subprocess
+import threading
 import time
 from unittest import mock
 
@@ -10,7 +11,7 @@ import pytest
 
 from app import app
 from config import config
-from helpers import player, sources, stream
+from helpers import dash, player, sources, stream
 from helpers.dash import DashError, Track
 from pages import backtube
 from test_flash import tags
@@ -146,16 +147,20 @@ def packets(path):
 
 def test_ordinary_mp4(server, youtube, tmp_path):
     location = get('/get_video?v=abc&q=medium&delivery=paced').location
-    # So far only the audio and the fragments' headers, besides the first fragment
-    assert not server.saved.get('medium') and server.saved['track_140']
-    assert server.batches == [('134', 5)]
+    # So far only the fragments' headers, besides the first fragment of each stream
+    assert not server.saved
+    missing = {name: len(Track(server.folder, f'{name}.{VERSIONS[name]}', None).fragments) - 1
+               for name in ('134', '140')}
+    assert missing['140'] > 1
+    assert sorted(server.batches) == sorted(missing.items())
     server.requests.clear()
     with mock.patch.object(stream.time, 'sleep'):
         data = get(location).data
     for start, stop in ((0, 1), (50, 9000), (len(data) - 9, len(data))):
         assert get(location, Range=f'bytes={start}-{stop - 1}').data == data[start:stop]
     assert b'moof' not in data and b'mvex' not in data and data.index(b'moov') < data.index(b'mdat')
-    assert len(server.requests) == 5  # the index isn't made again
+    assert len(server.requests) == sum(missing.values())  # the index isn't made again
+    wait_for(lambda: {'medium', 'track_140'} <= set(server.saved))
 
     ours, expected = tmp_path / 'ours.mp4', tmp_path / 'expected.mp4'
     ours.write_bytes(data)
@@ -164,6 +169,26 @@ def test_ordinary_mp4(server, youtube, tmp_path):
     ffmpeg('-i', tmp_path / 'v.mp4', '-i', tmp_path / 'a.mp4', '-map', '0', '-map', '1', '-c', 'copy', expected)
     assert sorted(packets(ours)) == sorted(packets(expected))
     assert frames(ours)[0] == frames(expected)[0]
+
+
+def test_frame_lists_share_the_request_limit(server, monkeypatch):
+    lock, running, most = threading.Lock(), 0, 0
+
+    def fetch_many(*args):
+        nonlocal running, most
+        with lock:
+            running += 1
+            most = max(most, running)
+        time.sleep(0.05)
+        with lock:
+            running -= 1
+        return server.fetch_many(*args)
+
+    monkeypatch.setattr(sources, 'fetch_many', fetch_many)
+    monkeypatch.setattr(dash, '_HEADERS_PER_REQUEST', 1)
+    get('/get_video?v=abc&q=medium&delivery=paced')
+    assert {name for name, _ in server.batches} == {'134', '140'}
+    assert most == dash.HEADER_REQUESTS
 
 
 def test_client_playback_is_prepared_once(server, monkeypatch):

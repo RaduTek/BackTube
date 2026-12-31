@@ -15,8 +15,8 @@ A new video still takes a few seconds: YouTube makes every new viewer wait about
 
 Once a video has been fetched completely, it is saved as an ordinary MP4, which later plays
 use. What was fetched of a partly watched one is used again until cleanup deletes it.
-The audio stream is kept as well, and shared by all qualities that have the same audio and
-by the audio-only streams of the music API.
+Once complete, the audio stream is kept as well, and shared by all qualities that have the
+same audio and by the audio-only streams of the music API.
 
 ## Long videos in older browsers and API clients
 

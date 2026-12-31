@@ -28,9 +28,10 @@ FetchMany = Callable[[list[tuple[int, int]]], list[bytes]]
 
 _HEADER_GUESS = 16 * 1024
 _FRAGMENT_HEADER_GUESS = 4 * 1024
-# YouTube is slow to find each header, but refuses many small requests at once (8 were too many)
-_HEADERS_PER_REQUEST = 10
-_HEADER_REQUESTS = 3
+# YouTube is slow to find each header, but refuses many small requests at once (8 were too many),
+# and more than about 100 in quick succession: it answers 401, which costs another lookup
+_HEADERS_PER_REQUEST = 30
+HEADER_REQUESTS = 3
 _MAX_HEADER = 4 * 1024 * 1024
 _FILL_SIZE = 8 * 1024 * 1024  # YouTube slows down requests for more than 10 MB
 _locks = [threading.Lock() for _ in range(64)]
@@ -276,8 +277,12 @@ class Track:
                 self._store(each + 1, fragment.offset, data[position:position + fragment.size])
         self._finish_if_complete()
 
-    def all_entries(self) -> list[tuple[int, list[Entry]]]:
-        """``(where the frames start, frames)`` of every fragment, without fetching the frames."""
+    def all_entries(self, executor: ThreadPoolExecutor) -> list[tuple[int, list[Entry]]]:
+        """``(where the frames start, frames)`` of every fragment, without fetching the frames.
+
+        ``executor`` makes the requests. Streams that are read at once share it, with
+        ``HEADER_REQUESTS`` workers, to stay within what YouTube accepts.
+        """
 
         starts: dict[int, bytes] = {}
         missing = [number for number in range(len(self.fragments)) if not self.has(number)]
@@ -295,9 +300,8 @@ class Track:
                 for fragment in fragments
             ])
 
-        with ThreadPoolExecutor(_HEADER_REQUESTS) as executor:
-            for numbers, found in zip(batches, executor.map(fetch, batches)):
-                starts |= zip(numbers, found)
+        for numbers, found in zip(batches, executor.map(fetch, batches)):
+            starts |= zip(numbers, found)
         return [self._entries(number, starts.get(number)) for number in range(len(self.fragments))]
 
     def _entries(self, number: int, data: bytes | None) -> tuple[int, list[Entry]]:
