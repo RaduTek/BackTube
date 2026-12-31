@@ -1,6 +1,7 @@
 """Where the BackTube pages' "Back to YouTube" and version buttons lead. No network, no database."""
 
-from html import escape
+import re
+from html import escape, unescape
 
 import pytest
 
@@ -43,3 +44,48 @@ def test_buttons_lead_back_to_layout_pages(layout_stats, referrer, target):
 def test_version_form_without_a_page_opens_the_home_page(layout_stats):
     response = app.test_client().post('/backtube', data={'layout': '2010'})
     assert response.location == HOME
+
+
+WATCH = '/watch?v=abc&list=PL1'
+
+
+def _open(client, path, referrer):
+    """The page's "Back to YouTube" target."""
+
+    html = client.get(path, headers={'Referer': f'http://localhost{referrer}'}).get_data(as_text=True)
+    back = re.search(r'id="bt-back"[^>]* href="([^"]*)"', html).group(1)
+    if 'name="next"' in html:
+        assert f'name="next" value="{back}"' in html
+    return unescape(back)
+
+
+@pytest.mark.parametrize('data', [{'player': 'html5', 'flash_version': 'default'}, {'reset': 'Reset to defaults'}])
+def test_saving_advanced_settings_keeps_the_page(layout_stats, data):
+    client = app.test_client()
+    assert _open(client, '/backtube', WATCH) == WATCH
+    response = client.post('/backtube', data=data, headers={'Referer': 'http://localhost/backtube'})
+    assert response.status_code == 303
+    # Twice, as the page can be saved again
+    assert _open(client, response.location, '/backtube') == WATCH
+    assert _open(client, response.location, '/backtube?saved=1') == WATCH
+
+
+def test_other_backtube_pages_keep_the_page(layout_stats):
+    client = app.test_client()
+    _open(client, '/backtube', '/user/caf%C3%A9/videos?page=2')
+    assert _open(client, '/backtube/about', '/backtube') == '/user/caf%C3%A9/videos?page=2'
+    assert _open(client, '/backtube', '/backtube/about') == '/user/caf%C3%A9/videos?page=2'
+
+
+def test_a_newer_page_replaces_the_saved_one(layout_stats):
+    client = app.test_client()
+    _open(client, '/backtube', WATCH)
+    assert _open(client, '/backtube', HOME) == HOME
+    assert _open(client, '/backtube/about', '/backtube') == HOME
+
+
+@pytest.mark.parametrize('value', ['http://example.com/watch?v=abc', '//example.com/watch', '/nothing/here', ''])
+def test_saved_page_is_not_trusted(layout_stats, value):
+    client = app.test_client()
+    client.set_cookie('backtube_return_url', value, path='/backtube')
+    assert _open(client, '/backtube', '/backtube') == HOME

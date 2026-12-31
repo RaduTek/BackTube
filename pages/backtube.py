@@ -65,6 +65,9 @@ LAYOUT_ENDPOINTS = {
     'channel.channel_videos_page',
 }
 
+# Holds the page the user came to the BackTube pages from. Kept until the browser is closed.
+RETURN_COOKIE = COOKIE_PREFIX + 'return_url'
+
 _QUALITY_ORDER = QUALITY_TAGS + AUDIO_QUALITY_ORDER
 
 
@@ -139,21 +142,34 @@ def _date_filter(value):
 
 @backtube_pages.context_processor
 def _nav_context():
-    return {'nav_links': NAV_LINKS, 'return_url': _return_url(request.referrer)}
+    return_url = _layout_url(request.referrer) or _layout_url(request.cookies.get(RETURN_COOKIE)) or '/'
+    return {'nav_links': NAV_LINKS, 'return_url': return_url}
 
 
-def _return_url(url: str | None) -> str:
-    """The path and query of a URL on this site that uses the chosen layout, or else the home page."""
+@backtube_pages.after_request
+def _remember_return_url(response):
+    """Save the page the user came from, as the referrer is lost once they save or open another BackTube page."""
+
+    if request.method == 'GET' and (url := _layout_url(request.referrer)):
+        response.set_cookie(RETURN_COOKIE, url, path=backtube_pages.url_prefix, samesite='Lax', httponly=True)
+    return response
+
+
+def _layout_url(url: str | None) -> str | None:
+    """The path and query of a URL on this site that uses the chosen layout, or else ``None``."""
+
+    if not url:
+        return None
 
     try:
-        parts = urlsplit(url or '')
+        parts = urlsplit(url)
         if parts.netloc and parts.netloc.lower() != request.host.lower():
-            return '/'
+            return None
         endpoint, _args = current_app.url_map.bind('').match(unquote(parts.path), method='GET')
     except (ValueError, HTTPException):
-        return '/'
+        return None
     if endpoint not in LAYOUT_ENDPOINTS:
-        return '/'
+        return None
     return f'{parts.path}?{parts.query}' if parts.query else parts.path
 
 
@@ -192,7 +208,7 @@ def save_settings():
 
     if 'layout' in request.form:
         fields = {'layout': ('preferred_version', LAYOUTS)}
-        target = _return_url(request.form.get('next'))
+        target = _layout_url(request.form.get('next')) or '/'
     else:
         fields = ADVANCED_SETTINGS
         target = '/backtube?saved=1#bt-advanced'
