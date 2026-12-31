@@ -1,6 +1,11 @@
+import re
 from datetime import datetime
 
+from markupsafe import Markup, escape
+
 from . import links
+
+_URL = re.compile(r'https?://[^\s<>"]+|(?<![\w./@-])www\.[^\s<>"]+', re.IGNORECASE)
 
 def format_string_limit_words(string: str, limit: int = 10) -> str:
     """
@@ -15,6 +20,44 @@ def format_string_limit_words(string: str, limit: int = 10) -> str:
 
 def format_string_multiline(string: str) -> str:
     return string.replace("\n", "<br>")
+
+
+def _split_url_end(url: str) -> tuple[str, str]:
+    """Split off the punctuation after a URL, such as the end of "(see http://example.com/)."."""
+
+    end = len(url)
+    while end:
+        char = url[end - 1]
+        if char in '.,;:!?\'*”’»…。、' or any(
+            char == closing and url.count(closing, 0, end) > url.count(opening, 0, end)
+            for opening, closing in ('()', '[]', '{}')
+        ):
+            end -= 1
+        else:
+            break
+    return url[:end], url[end:]
+
+
+def format_description(text: str | None) -> Markup:
+    """
+    Format a description as HTML: its URLs become links and its line breaks are kept.
+    Links to YouTube's videos, playlists and channels open on this server.
+    """
+    text = text or ''
+    parts = []
+    position = 0
+    for match in _URL.finditer(text):
+        url, rest = _split_url_end(match.group())
+        parts.append(escape(text[position:match.start()]))
+        position = match.end()
+        href = url if url.lower().startswith('http') else f'http://{url}'
+        if local := links.local_url(href):
+            parts.append(Markup('<a href="{}">{}</a>').format(local, url))
+        else:
+            parts.append(Markup('<a href="{}" target="_blank" rel="nofollow noopener">{}</a>').format(href, url))
+        parts.append(escape(rest))
+    parts.append(escape(text[position:]))
+    return Markup('').join(parts).replace('\n', Markup('<br>'))
 
 
 def format_number(number: int):
@@ -126,6 +169,7 @@ def get_all_formatters():
     return {
         'format_string_limit_words': format_string_limit_words,
         'format_string_multiline': format_string_multiline,
+        'format_description': format_description,
         'format_view_count': format_view_count,
         'format_relative_date': format_relative_date,
         'format_duration': format_duration,

@@ -90,7 +90,7 @@
                                 <a class="author" rel="author" href="{{ video.channel_url }}">{{ video.channel_name }}</a>
                                 {%- endif %} {{ 'on ' if not video.published_date.endswith('ago') }}<span id="eow-date" class="watch-video-date">{{ video.published_date }}</span>
                             </p>
-                            <div id="watch-description-text"><p id="eow-description">{{ m.multiline(video.description) }}</p></div>
+                            <div id="watch-description-text"><p id="eow-description">{{ format_description(video.description) }}</p></div>
                             <div id="watch-description-extras">
                                 {% if video.tags %}
                                 <h4>Tags:</h4>

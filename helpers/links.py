@@ -1,4 +1,5 @@
-from urllib.parse import urlparse
+import re
+from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
 from config import config
 from helpers.proxy import is_allowed_proxy_host
@@ -56,6 +57,41 @@ def user_url(user_id: str) -> str:
         return ''
     
     return f'/user/{user_id}'
+
+
+def local_url(url: str) -> str:
+    """This server's page for a YouTube video, playlist or channel URL; '' for any other."""
+
+    try:
+        parsed = urlparse(url)
+        host = (parsed.hostname or '').removeprefix('www.').removeprefix('m.')
+    except ValueError:
+        return ''
+    query = {key: values[0] for key, values in parse_qs(parsed.query).items()}
+    path = [unquote(part) for part in parsed.path.split('/') if part]
+
+    video_id = ''
+    if host == 'youtu.be' and len(path) == 1:
+        video_id = path[0]
+    elif host != 'youtube.com':
+        return ''
+    elif path == ['watch']:
+        video_id = query.get('v', '')
+    elif len(path) == 2 and path[0] in ('shorts', 'live', 'embed', 'v'):
+        video_id = path[1]
+    elif path == ['playlist'] and query.get('list') and not is_mix_playlist(query['list']):
+        return f'/playlist?{urlencode({"list": query["list"]})}'
+    elif len(path) == 2 and path[0] == 'channel':
+        return channel_url(quote(path[1], safe=''))
+    elif len(path) == 2 and path[0] in ('user', 'c'):
+        return user_url(quote(path[1], safe=''))
+    elif len(path) == 1 and len(path[0]) > 1 and path[0].startswith('@'):
+        return user_url(quote(path[0][1:], safe=''))
+
+    if not re.fullmatch(r'[\w-]{11}', video_id, re.ASCII):
+        return ''
+    kept = {key: query[key] for key in ('list', 'index', 't') if key in query}
+    return f'/watch?{urlencode({"v": video_id, **kept})}'
 
 
 def is_mix_playlist(playlist_id: str) -> bool:

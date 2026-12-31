@@ -59,7 +59,7 @@
         <div id="watch-video-details"><div id="watch-video-details-inner">
             <div id="watch-video-details-inner-less"><div class="watch-video-desc" dir="ltr"><span class="description">{{ (video.description or '') | truncate(160) }}</span></div></div>
             <div id="watch-video-details-inner-more" style="display: none;">
-                <div class="watch-video-desc description" dir="ltr"><span>{{ m.multiline(video.description) }}</span></div>
+                <div class="watch-video-desc description" dir="ltr"><span>{{ format_description(video.description) }}</span></div>
                 {% if video.collaborators | length > 1 %}
                 <div id="watch-category"><span class="watch-channel-stat">With:</span> {% for collab in video.collaborators %}<a class="hLink" href="{{ collab.channel_url }}">{{ collab.channel_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</div>
                 {% endif %}

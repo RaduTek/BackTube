@@ -102,7 +102,7 @@ def _video_feeditem(entry: dict, rec: video_store.VideoRecord | None, playlist_i
             'length_text': rec.length_text or '',
             'viewcount_text': rec.view_count_text or '',
             'published_text': rec.published_date or '',
-            'description': rec.description or '',
+            'description': rec.description_snippet or rec.description or '',
         })
         if rec.view_count is not None:
             fi['view_count'] = rec.view_count

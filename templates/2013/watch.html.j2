@@ -178,7 +178,7 @@
                             <div id="watch-description-content">
                                 <div id="watch-description-clip">
                                     <p id="watch-uploader-info"><strong>Published on <span id="eow-date" class="watch-video-date">{{ video.published_date }}</span></strong></p>
-                                    <div id="watch-description-text"><p id="eow-description">{{ macros.multiline(video.description) }}</p></div>
+                                    <div id="watch-description-text"><p id="eow-description">{{ format_description(video.description) }}</p></div>
                                     <div id="watch-description-extras">
                                         <ul class="watch-extras-section">
                                             {% if video.tags %}

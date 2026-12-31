@@ -76,7 +76,7 @@
                         <div class="watch-expander-body yt-uix-expander-body"><div id="watch-description-body">
                             <div class="watch-info-description">
                                 {{ description_head('eow-date') }}
-                                <p id="eow-description" dir="ltr">{{ m.multiline(video.description) }}</p>
+                                <p id="eow-description" dir="ltr">{{ format_description(video.description) }}</p>
                                 <div id="watch-description-extras">
                                     {% if video.featured_music %}
                                     <h4>Artist:</h4> <p>{{ video.featured_music[0].artist }}</p>

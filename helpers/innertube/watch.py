@@ -844,7 +844,6 @@ def parse_watch_page_video(
         channel_id = owner_browse_endpoint.get('browseId', '')
     channel_handle = _channel_handle_from_browse_endpoint(owner_browse_endpoint)
 
-    description = video_secondary_info.get('attributedDescription', {}).get('content', '')
     view_count = _parse_view_count(video_primary_info)
     like_count, dislike_count = _parse_like_dislike_counts(
         video_primary_info.get('videoActions', {})
@@ -875,8 +874,11 @@ def parse_watch_page_video(
         channel_thumbnail_url = channel_thumbnail_url or primary['channel_thumbnail_url']
         channel_is_verified = channel_is_verified or primary['channel_is_verified']
         subscriber_count = subscriber_count or primary['subscriber_count']
-    if not description:
-        description = video_details.get('shortDescription', '')
+    # As the uploader wrote it. The page's own text shortens the URLs in it.
+    description = (
+        video_details.get('shortDescription', '')
+        or video_secondary_info.get('attributedDescription', {}).get('content', '')
+    )
     if not view_count:
         raw_view_count = video_details.get('viewCount', '')
         view_count = str(raw_view_count) if raw_view_count else ''

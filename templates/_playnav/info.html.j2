@@ -9,7 +9,7 @@
 </div>
 <div class="cb"></div>
 <div id="playnav-curvideo-description-container">
-    <div id="playnav-curvideo-description" dir="ltr">{{ m.multiline(video.description) }}
+    <div id="playnav-curvideo-description" dir="ltr">{{ format_description(video.description) }}
         <div id="playnav-curvideo-description-more-holder"><div id="playnav-curvideo-description-more" class="inner-box-bg-color">...&nbsp;<a class="channel-cmd" href="{{ video.url }}" onclick="return playnav.toggleDescription(true);">(more info)</a>&nbsp;&nbsp;</div><div class="cb"></div></div>
         <span id="playnav-curvideo-description-less"><a class="channel-cmd" href="{{ video.url }}" onclick="return playnav.toggleDescription(false);">(less info)</a></span>
     </div>

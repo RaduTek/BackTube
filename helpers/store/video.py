@@ -38,6 +38,7 @@ class VideoRecord(BaseModel):
 
     title: str | None = None
     description: str | None = None
+    description_snippet: str | None = None  # shortened, from lists of videos
     url: str | None = None
     thumbnail_url: str | None = None
 
@@ -95,7 +96,7 @@ def from_feed_item(item: Mapping[str, Any]) -> dict[str, Any]:
 
     return {
         'title': item.get('title'),
-        'description': item.get('description'),
+        'description_snippet': item.get('description'),  # must not replace the full one
         'url': item.get('url'),
         'thumbnail_url': item.get('thumbnail_url'),
         'channel_id': item.get('channel_id'),
