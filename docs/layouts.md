@@ -5,7 +5,7 @@ BackTube has the YouTube websites of five years, and every visitor can pick thei
 | Version | What you get |
 | --- | --- |
 | **2013** | The white design of May 2013: the guide beside every page, the watch page with its tabs, and channels with a large banner |
-| **2012** | The 2012 home page with the channel guide, search results, watch pages, comments, channels and playlists |
+| **2012** | The 2012 home page with the channel guide, the browse pages, search results, watch pages, comments, channels and playlists |
 | **2011** | The same pages in the style of mid-2011, including the old channel design and home page |
 | **2010** | The pages of late 2010, with the playlist bar at the bottom of the watch page |
 | **2009** | The pages of December 2009: star ratings, and playlists in a panel beside the video |
@@ -38,6 +38,16 @@ The categories in the guides of 2012 and 2013 start with the week's videos too, 
 by popular ones from the whole year. The first visit to a category runs two more searches,
 which are then stored for good. In 2012, "Trending" has the week's most viewed videos and
 "Popular" the year's.
+
+In 2012, "Browse" opens `/videos`, with a row of the week's videos for each category, which
+needs no searches of its own. The categories in its sidebar have their own pages (such as
+`/comedy`), and so do Music, Sports and News, which start with a carousel. In other versions
+these addresses lead to the home page.
+
+"Movies" has trailers in the place of the films that YouTube rented out: popular ones of the
+year by genre, and the previous month's as the new releases. The first visit waits a few
+seconds at most for nine searches, which are then stored for good; the new releases need one
+more search every month. The posters are cropped from the videos' thumbnails.
 
 Set `BACKTUBE_FRONTPAGE_SCRAPE=True` to see the real youtube.com front page instead, as the
 Wayback Machine archived it on the same date and hour. These pages take several seconds to

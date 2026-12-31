@@ -1,0 +1,57 @@
+{% import "2012/_macros.html.j2" as macros with context %}
+{% extends "2012/_root.html.j2" %}
+
+{% block title %}{{ page_title }} - YouTube{% endblock %}
+
+{% block page_class %}browse-base browse-videos{% endblock %}
+
+{% block core_css %}
+<link id="www-core-css" rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-core-vflnhJKDt.css">
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-the-rest-vflNb6rAI.css">
+<link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-refresh-browse-vflJvXBPl.css">
+<link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-videos-nav-vflzeu9IF.css">
+{% endblock %}
+
+{% block content_container %}
+<div id="baseDiv" class="video-info">
+    {{ macros.browse_tabs(tabs, selected_tab) }}
+    <div class="ytg-fl browse-header"></div>
+    <div class="browse-container ytg-wide ytg-box no-stage browse-bg-gradient">
+        <div class="ytg-fl browse-content">
+            <div id="browse-side-column" class="ytg-2col ytg-last">
+                <ol class="navigation-menu">
+                    {% for item in sidebar %}
+                    <li class="menu-item"><a class="{{ 'selected' if item.selected }}" href="{{ item.url }}">{{ item.title }}</a></li>
+                    {% endfor %}
+                </ol>
+            </div>
+            <div id="browse-main-column" class="ytg-4col">
+                {% for section in sections %}
+                <div class="browse-collection">
+                    <div class="ytg-box collection-header with-icon">
+                        {% set tag = 'a' if section.url else 'div' %}
+                        <{{ tag }} class="heading ytg-box"{% if section.url %} href="{{ section.url }}"{% endif %}>
+                            <img class="header-icon {{ section.icon }}" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="">
+                            <div class="header-container">
+                                <h2>{{ section.title }}{% if section.url %} &raquo;{% endif %}</h2>
+                            </div>
+                        </{{ tag }}>
+                    </div>
+                    {% for row in section.rows %}
+                    <div class="browse-item-row ytg-box">
+                        {% for video in row %}
+                        {{ macros.browse_item(video, 194, last=loop.index == 4) }}
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="clear"></div>
+</div>
+{% endblock %}

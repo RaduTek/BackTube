@@ -1,0 +1,36 @@
+{% import "2012/_macros.html.j2" as macros with context %}
+{% extends "2012/browse_stage.html.j2" %}
+
+{% set movies = true %}
+
+{% block stage_css %}
+    .movie-thumb {
+        display: block;
+        overflow: hidden;
+        background: #000;
+    }
+    {#- The slider moves by a slide's width, so they must all fill the carousel. #}
+    #movies-spotlights .yt-uix-slider-slide {
+        width: 962px;
+    }
+{% endblock %}
+
+{% block carousel %}{{ macros.movie_carousel(carousel) }}{% endblock %}
+
+{% block side_column %}
+{% if top %}
+<div class="browse-sidebar-collection">
+    <h2>Top Movie Trailers</h2>
+    <ul class="trending-list">
+        {% for video in top %}
+        <li>{{ macros.movie_item(video, 61, 88, 'browse-item-inline movie-item', loop.index) }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% else %}
+<p class="no-entries">No movies are available right now. Please try again in a few minutes.</p>
+{% endif %}
+<span class="yt-vertical-rule-main"></span>
+<span class="yt-vertical-rule-corner-top"></span>
+<span class="yt-vertical-rule-corner-bottom"></span>
+{% endblock %}

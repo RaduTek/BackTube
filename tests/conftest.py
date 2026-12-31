@@ -2,7 +2,7 @@ from unittest import mock
 
 import pytest
 
-from helpers import categoryfeeds, frontpage, player, sources
+from helpers import categoryfeeds, frontpage, movies, player, sources
 from helpers.store import layouts as layouts_store
 
 
@@ -41,3 +41,12 @@ def year_videos():
 
     with mock.patch.object(categoryfeeds, 'year_videos', return_value=[]) as videos:
         yield videos
+
+
+@pytest.fixture(autouse=True)
+def film_trailers():
+    """The same for the trailers of the Movies page: the year's and last month's."""
+
+    with mock.patch.object(movies, 'genre_trailers', return_value=[]) as by_genre, \
+         mock.patch.object(movies, 'new_trailers', return_value=[]) as new:
+        yield by_genre, new

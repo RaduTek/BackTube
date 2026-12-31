@@ -87,7 +87,7 @@ def _mostly_latin(text: str) -> bool:
     return sum(char < '\u0250' for char in letters) * 3 >= len(letters) * 2
 
 
-def _fits(entry: dict[str, Any], category: str) -> bool:
+def fits(entry: dict[str, Any], category: str) -> bool:
     title = entry.get('title') or ''
     return bool(
         entry.get('type') == 'video'
@@ -102,7 +102,7 @@ def _fits(entry: dict[str, Any], category: str) -> bool:
     )
 
 
-def _video(entry: dict[str, Any], category: str) -> dict[str, Any]:
+def video_of(entry: dict[str, Any], category: str) -> dict[str, Any]:
     return {
         'type': 'video',
         'id': entry['id'],
@@ -131,22 +131,25 @@ def _search(term: str, start: datetime, end: datetime) -> list[dict[str, Any]]:
     return []
 
 
-def _search_all(day: datetime) -> dict[str, list[dict[str, Any]]]:
+def search_all(terms: dict[str, str], start: datetime, end: datetime) -> dict[str, list[dict[str, Any]]]:
+    """Search for each of the terms, which are by category. A failed one has no results,
+    until there are ``MAX_FAILURES`` or all have failed."""
+
     failures: list[Exception] = []
 
     def search(category: str) -> list[dict[str, Any]]:
         if len(failures) >= MAX_FAILURES:
             return []
         try:
-            return _search(CATEGORIES[category], day - WINDOW, day)
+            return _search(terms[category], start, end)
         except Exception as e:
-            logger.warning('Front page search for %s failed: %s', category, e)
+            logger.warning('Search for %s failed: %s', category, e)
             failures.append(e)
             return []
 
     with ThreadPoolExecutor(PARALLEL_SEARCHES, thread_name_prefix='frontpage-search') as executor:
-        results = dict(zip(CATEGORIES, executor.map(search, CATEGORIES)))
-    if len(failures) >= MAX_FAILURES:
+        results = dict(zip(terms, executor.map(search, terms)))
+    if len(failures) >= min(MAX_FAILURES, len(terms)):
         raise failures[0]
     return results
 
@@ -159,17 +162,17 @@ def find_videos(day: datetime) -> list[dict[str, Any]]:
 
     videos: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for category, entries in _search_all(day).items():
+    for category, entries in search_all(CATEGORIES, day - WINDOW, day).items():
         count = 0
         for entry in entries:
             channel = entry.get('channel_id') or entry['id']
             if count == MAX_PER_CATEGORY:
                 break
-            if not _fits(entry, category) or entry['id'] in seen or channel in seen:
+            if not fits(entry, category) or entry['id'] in seen or channel in seen:
                 continue
             seen.update((entry['id'], channel))
             count += 1
-            videos.append(_video(entry, category))
+            videos.append(video_of(entry, category))
     return videos
 
 
@@ -181,10 +184,10 @@ def find_year_videos(year: int, category: str) -> list[dict[str, Any]]:
     for term in YEAR_TERMS[category]:
         for entry in _search(term, datetime(year, 1, 1), datetime(year + 1, 1, 1)):
             channel = entry.get('channel_id') or entry.get('id')
-            if not _fits(entry, category) or entry['id'] in videos or channels[channel] == YEAR_MAX_PER_CHANNEL:
+            if not fits(entry, category) or entry['id'] in videos or channels[channel] == YEAR_MAX_PER_CHANNEL:
                 continue
             channels[channel] += 1
-            videos[entry['id']] = _video(entry, category)
+            videos[entry['id']] = video_of(entry, category)
     return list(videos.values())
 
 

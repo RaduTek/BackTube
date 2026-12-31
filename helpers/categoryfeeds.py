@@ -105,3 +105,31 @@ def get_category_videos(
     rng.shuffle(week)
     rng.shuffle(rest)
     return (week + rest)[:limit]
+
+
+def get_browse_videos(
+    year: int,
+    slugs: list[str],
+    popular_limit: int,
+    limit: int,
+    now: datetime | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    """This week's most viewed videos, and up to ``limit`` others of each category. Never
+    searches for a category: one without videos this week has those of the year, if they
+    are already stored."""
+
+    target = frontpage.slot_target(year, now)
+    pool = frontpage.search_pool(year, target)
+    popular = _most_viewed(pool, MAX_TRENDING_PER_CATEGORY, popular_limit)
+    used = {video['id'] for video in popular}
+    rng = random.Random(f'browse:{frontpage.slot_id(target)}')
+
+    by_category = {}
+    for slug in slugs:
+        name = CATEGORY_DISPLAY_NAMES[slug]
+        videos = [video for video in pool if video['category_name'] == name and video['id'] not in used]
+        if not videos:
+            videos = [video for video in year_videos(year, slug, fetch=False) if video['id'] not in used]
+        by_category[slug] = rng.sample(videos, min(limit, len(videos)))
+        used.update(video['id'] for video in by_category[slug])
+    return popular, by_category

@@ -331,3 +331,197 @@ yt.setConfig({{ player.config_vars | tojson }});
 })();
 </script>
 {% endmacro %}
+
+
+{% macro browse_tabs(tabs, selected) %}
+    <div id="masthead-subnav" class="yt-nav yt-nav-dark">
+        <ul>
+            {% for tab in tabs %}
+            {% if tab.url == selected %}
+            <li class="selected"><span class="yt-nav-item">{{ tab.title }}</span></li>
+            {% else %}
+            <li><a class="yt-nav-item" href="{{ tab.url }}">{{ tab.title }}</a></li>
+            {% endif %}
+            {% endfor %}
+        </ul>
+    </div>
+{% endmacro %}
+
+{#- A video on the browse pages. kind: "" in the rows of /videos, "tile" in a slider's rows,
+    "large" in the carousel or "inline" in the side column. #}
+{% macro browse_item(data, width, kind='', last=false) %}
+    <div class="browse-item {{ {
+        'tile': 'yt-tile-default yt-uix-tile',
+        'large': 'browse-item-large',
+        'inline': 'yt-tile-default yt-uix-tile browse-item-inline',
+    }.get(kind, 'yt-tile-default') }}{{ ' last' if last }}">
+        <a href="{{ data.url }}" class="ux-thumb-wrap contains-addto"><span
+            class="video-thumb ux-thumb yt-thumb-default-{{ width }}"><span
+                class="yt-thumb-clip"><span class="yt-thumb-clip-inner"><img
+                    src="//i1.ytimg.com/vi/{{ data.id }}/mqdefault.jpg" alt="Thumbnail" width="{{ width }}"
+                    /><span class="vertical-align"></span></span></span></span>
+            {%- if data.length_text %}<span class="video-time">{{ data.length_text }}</span>{% endif %}
+            <button onclick=";return false;" title="Watch Later" type="button"
+                class="addto-button video-actions addto-watch-later-button-sign-in yt-uix-button yt-uix-button-default yt-uix-button-short yt-uix-tooltip"
+                data-button-menu-id="shared-addto-watch-later-login" data-video-ids="{{ data.id }}" role="button"><span
+                    class="yt-uix-button-content">
+                    <span class="addto-label">Watch Later</span>
+                    <span class="addto-label-error">Error</span>
+                    <img src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="">
+                </span><img class="yt-uix-button-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""></button></a>
+        <div class="browse-item-content">
+            <h3 dir="ltr"><a href="{{ data.url }}" title="{{ data.title }}"
+                {%- if kind in ('tile', 'inline') %} class="yt-uix-tile-link"{% endif %}>
+                {{- data.title|truncate(30 if kind == 'large' else 60) -}}
+            </a></h3>
+            {% if kind == 'large' %}
+            <p class="description" dir="ltr">{{ data.description|default('', true)|truncate(90) }}</p>
+            {% else %}
+            <div class="browse-item-info">
+                {% if data.view_count %}
+                <div class="metadata-line">
+                    <span class="viewcount">{{ format_number(data.view_count) }} view{{ "s" if data.view_count != 1 }}</span>
+                </div>
+                {% endif %}
+                <a href="{{ data.channel_url }}" class="yt-user-name" dir="ltr">{{ data.channel_name }}</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+{% endmacro %}
+
+{#- Rows of videos that page sideways. yt.uix.Slider in the core script moves them. #}
+{% macro browse_slider(title, slides, movies=false) %}
+    <div class="yt-uix-slider browse-collection yt-rounded" data-slider-slides="{{ slides|length }}" data-slider-slide-selected="0">
+        <div class="yt-uix-slider-head">
+            {% if slides|length > 1 %}
+            <div class="slider-buttons">
+                <span class="yt-uix-slider-nums"><span class="pager-info"><span
+                    class="yt-uix-pager-current-page">1</span> of {{ slides|length }}</span><span
+                    class="yt-uix-pager browse-collection-pager"><button type="button" disabled="disabled"
+                        class="yt-uix-button yt-uix-button-default yt-uix-slider-prev" rel="prev"><img
+                            class="yt-uix-slider-prev-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif"
+                            alt="previous"></button><button type="button"
+                        class="yt-uix-button yt-uix-button-default yt-uix-slider-next" rel="next"><img
+                            class="yt-uix-slider-next-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif"
+                            alt="next"></button></span></span>
+            </div>
+            {% endif %}
+            <div class="yt-uix-slider-title"><h2>{{ title }}</h2></div>
+        </div>
+        <div class="yt-uix-slider-body">
+            <div class="yt-uix-slider-slides">
+                {% for slide in slides %}
+                <ul class="yt-uix-slider-slide">
+                    {% for video in slide %}
+                    <li class="yt-uix-slider-slide-item{{ ' last' if loop.index == 4 }}">
+                        {{ movie_item(video, 126, 181) if movies else browse_item(video, 138, 'tile') }}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro browse_carousel(slides) %}
+    <div class="yt-uix-slider spotlight-collection yt-rounded{{ ' single-pane' if slides|length == 1 }}"
+        data-slider-slides="{{ slides|length }}" data-slider-slide-selected="0">
+        <div class="yt-uix-slider-body">
+            <div class="yt-uix-slider-slides">
+                {% for slide in slides %}
+                <ul class="yt-uix-slider-slide">
+                    {%- for video in slide -%}
+                    <li class="yt-uix-slider-slide-item{{ ' last' if loop.index == 3 }}">
+                        {{ browse_item(video, 288, 'large') }}
+                    </li>
+                    {%- endfor -%}
+                </ul>
+                {%- endfor %}
+            </div>
+        </div>
+        {{ carousel_pagination(slides) }}
+    </div>
+{% endmacro %}
+
+
+{#- A film's trailer on the Movies page. The thumbnail is cropped to the shape of a poster:
+    wide films have black bars in it, so only the middle 200 of its 360 lines are shown. #}
+{% macro movie_item(data, width, height, kind='movie-item', rank=none) %}
+    {% set scale = [height / 200, width / 480]|max %}
+    <div class="browse-item {{ kind }} yt-uix-hovercard">
+        <div class="yt-uix-hovercard-target">
+            <a href="{{ data.url }}" class="ux-thumb-wrap contains-addto"><span class="video-thumb ux-thumb movie-thumb"
+                style="width: {{ width }}px; height: {{ height }}px;"><img
+                    src="//i1.ytimg.com/vi/{{ data.id }}/hqdefault.jpg" alt="Thumbnail"
+                    style="width: {{ (480 * scale)|round|int }}px; height: {{ (360 * scale)|round|int }}px; margin: {{ ((height - 360 * scale) / 2)|round|int }}px 0 0 {{ ((width - 480 * scale) / 2)|round|int }}px;"
+                    /></span></a>
+            {% if kind in ('movie-item', 'browse-item-inline movie-item') %}
+            <div class="browse-item-content">
+                {% if rank %}<div class="trending-rank"><span>{{ rank }}</span></div>{% endif %}
+                <h3 dir="ltr"><a href="{{ data.url }}" title="{{ data.title }}">{{ data.film_name }}</a></h3>
+                {% if rank %}<span class="stat">{{ format_number(data.view_count) }} views</span>{% endif %}
+            </div>
+            {% endif %}
+        </div>
+        <div class="yt-uix-hovercard-content">
+            <div class="info">
+                <h3 dir="ltr">{{ data.film_name }}</h3>
+                <span class="duration">{{ data.length_text }}</span>
+                <span class="meta-separator">|</span>
+                <span class="movie-date">{{ format_number(data.view_count) }} views</span>
+            </div>
+            <div class="details">
+                <p class="description" dir="ltr">{{ data.description|default('', true)|truncate(300) }}</p>
+                <p class="starring" dir="ltr">Trailer by {{ data.channel_name }}</p>
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro movie_carousel(slides) %}
+    <div id="movies-spotlights">
+        <div class="yt-uix-slider spotlight-collection yt-rounded" data-slider-slides="{{ slides|length }}" data-slider-slide-selected="0">
+            <div class="yt-uix-slider-body">
+                <div class="yt-uix-slider-slides">
+                    {% for slide in slides %}
+                    {% set wide_slide = loop.first %}
+                    <ul class="yt-uix-slider-slide">
+                        {%- for video in slide -%}
+                        <li class="yt-uix-slider-slide-item{{ ' last' if loop.last }}">
+                            {% if wide_slide and loop.first %}
+                            {{ movie_item(video, 527, 243, 'movie-item-superspotlight') }}
+                            {% else %}
+                            {{ movie_item(video, 169, 243, 'movie-item-large') }}
+                            {% endif %}
+                        </li>
+                        {%- endfor -%}
+                    </ul>
+                    {%- endfor %}
+                </div>
+            </div>
+            {{ carousel_pagination(slides) }}
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro carousel_pagination(slides) %}
+        {% if slides|length > 1 %}
+        <div class="pagination">
+            <button type="button" disabled="disabled" rel="prev" onclick=";return false;" role="button"
+                class="yt-uix-slider-prev yt-uix-button yt-uix-button-default"><span
+                    class="yt-uix-button-content">&lsaquo; </span></button>
+            <span class="yt-uix-slider-nums yt-uix-pager">
+                {%- for slide in slides -%}
+                <button type="button" onclick=";return false;" data-slider-num="{{ loop.index0 }}" role="button"
+                    class="yt-uix-slider-num{{ ' yt-uix-slider-num-current' if loop.first }} yt-uix-button yt-uix-button-default"><span
+                        class="yt-uix-button-content">&bull; </span></button>
+                {%- endfor -%}
+            </span>
+            <button type="button" rel="next" onclick=";return false;" role="button"
+                class="yt-uix-slider-next yt-uix-button yt-uix-button-default"><span
+                    class="yt-uix-button-content">&rsaquo; </span></button>
+        </div>
+        {% endif %}
+{% endmacro %}

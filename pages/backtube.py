@@ -55,6 +55,9 @@ NAV_LINKS = [
 LAYOUT_ENDPOINTS = {
     'home_route',
     'feed_route',
+    'browse_route',
+    'movies_route',
+    'browse_category_route',
     'search_route',
     'watch_route',
     'playlist_route',

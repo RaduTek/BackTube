@@ -4,7 +4,7 @@ from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from pages import accounts, api, home, search, watch, channel, embed, playlist, music_api, share as share_pages, get_preferred_template
+from pages import accounts, api, browse, home, search, watch, channel, embed, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
 from helpers import cleanup, flv, player, share, video_token, viewcount, visitor
 from helpers.flags import LAYOUTS, get_layout, has_unknown_layout, use_layout
@@ -94,6 +94,18 @@ def home_route():
 @app.get("/feed/<feed_name>")
 def feed_route(feed_name):
     return home.feed_page(feed_name)
+
+@app.get("/videos")
+def browse_route():
+    return browse.videos_page()
+
+@app.get("/movies")
+def movies_route():
+    return browse.movies_page()
+
+@app.get(f"/<any({','.join(browse.CATEGORY_PAGES)}):name>")
+def browse_category_route(name):
+    return browse.category_page(name)
 
 @app.route("/backtube_test")
 def backtube_test():

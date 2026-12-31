@@ -1,0 +1,75 @@
+{% import "2012/_macros.html.j2" as macros with context %}
+{% extends "2012/_root.html.j2" %}
+
+{% block title %}{{ page_title }} - YouTube{% endblock %}
+
+{% block page_class %}browse-base{{ ' browse-movies' if movies }}{% endblock %}
+
+{% block core_css %}
+<link id="www-core-css" rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-core-vflnhJKDt.css">
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-the-rest-vflNb6rAI.css">
+<link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-refresh-browse-vflJvXBPl.css">
+<style>
+    .browse-stage {
+        min-width: 970px;
+        padding: 10px 0;
+        border: 1px solid #444;
+        border-width: 1px 0;
+        background-color: #2C2C2C;
+        background-image: -moz-radial-gradient(50% 50%, rgba(255,255,255,0.15), rgba(0,0,0,.15));
+        background-image: -webkit-gradient(radial, 50% 50%, 0, 50% 50%, 480, from(rgba(255,255,255,0.15)), to(rgba(0,0,0,.15)));
+        background-image: radial-gradient(480px circle at 50% 50%, rgba(255,255,255,0.15), rgba(0,0,0,.15));
+        -moz-box-shadow: inset 0 1px 5px rgba(0,0,0,0.5);
+        -webkit-box-shadow: inset 0 1px 5px rgba(0,0,0,0.5);
+        box-shadow: inset 0 1px 5px rgba(0,0,0,0.5);
+    }
+    {% block stage_css %}{% endblock %}
+</style>
+{% endblock %}
+
+{% block content_container %}
+<div id="baseDiv" class="video-info">
+    <div{% if page_name %} id="browse-{{ page_name }}"{% endif %} class="browse-container ytg-box">
+        <div class="ytg-fl browse-stage">
+            {{ macros.browse_tabs(tabs, selected_tab) }}
+            <div class="ytg-fl browse-header"><h1>{{ page_title }}</h1></div>
+            {% if carousel %}
+            <div class="ytg-fl browse-spotlight">
+                {% block carousel %}{{ macros.browse_carousel(carousel) }}{% endblock %}
+            </div>
+            {% endif %}
+        </div>
+        <div class="ytg-fl browse-bg-gradient">
+            <div class="ytg-fl browse-content">
+                <div id="browse-main-column" class="ytg-4col">
+                    {% for section in sections %}
+                    {{ macros.browse_slider(section.title, section.slides, movies|default(false)) }}
+                    {% if not loop.last %}
+                    <div class="yt-horizontal-rule"><span class="first"></span><span class="second"></span><span class="third"></span></div>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+                <div id="browse-side-column" class="ytg-2col ytg-last">
+                    {% block side_column %}
+                    {% if trending %}
+                    <div class="browse-sidebar-collection">
+                        <h2>Trending Videos</h2>
+                        {% for video in trending %}
+                        {{ macros.browse_item(video, 106, 'inline') }}
+                        {% endfor %}
+                    </div>
+                    <span class="yt-vertical-rule-main"></span>
+                    <span class="yt-vertical-rule-corner-top"></span>
+                    <span class="yt-vertical-rule-corner-bottom"></span>
+                    {% endif %}
+                    {% endblock %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="clear"></div>
+</div>
+{% endblock %}
