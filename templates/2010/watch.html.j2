@@ -54,8 +54,7 @@
             <div id="watch-panel">
                 <div id="watch-info" class="yt-rounded">
                     {% set views = format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count %}
-                    {# Collapsed for good: the statistics below it are gone. #}
-                    <div id="watch-views" class="watch-expander yt-uix-expander-collapsed"><div class="watch-expander-head yt-rounded"><span class="watch-expander-head-content"><strong class="watch-view-count">{{ views }}</strong><br>views</span></div></div>
+                    <div id="watch-views" class="watch-expander yt-uix-expander yt-uix-expander-collapsed" data-expander-action="backtubeToggleStats"><div class="watch-expander-head yt-uix-expander-head yt-rounded" title="Show video statistics"><button class="yt-uix-expander-arrow master-sprite" onclick="return false;"></button><span class="watch-expander-head-content"><strong class="watch-view-count">{{ views }}</strong><br>views</span></div></div>
                     {% macro description_head(date_id) %}
                     <div class="watch-info-description-head">
                         {% for uploader in (video.collaborators if video.collaborators | length > 1 else [video]) -%}
@@ -95,6 +94,7 @@
                         </div></div>
                     </div>
                     <div class="clearR"></div>
+                    <div id="watch-stats-container" class="collapsed"><div id="watch-stats-main-column">Loading...</div></div>
                 </div>
 
                 <div id="watch-actions">
@@ -176,6 +176,36 @@
 
 {% block body_js %}
 {{ m.player_js(player) }}
+<script>
+// Called by the views box, an expander. The core script is from 2012, when it was gone.
+var backtubeToggleStats = (function () {
+    var state = '';
+    return function (expander) {
+        var container = document.getElementById('watch-stats-container');
+        var content = document.getElementById('watch-stats-main-column');
+        var collapsed = /yt-uix-expander-collapsed/.test(expander.className);
+        function fit() { container.style.height = content.offsetHeight + 'px'; }
+
+        container.className = collapsed ? 'collapsed' : '';
+        if (collapsed) return;
+        if (!state) {
+            state = 'loading';
+            content.innerHTML = 'Loading...';
+            yt.net.ajax.sendRequest('/insight_ajax?action_get_statistics_and_data=1&v=' + encodeURIComponent(yt.getConfig('VIDEO_ID')), {
+                method: 'GET',
+                update: content,
+                onComplete: function () { state = 'loaded'; fit(); },
+                onError: function () {
+                    state = '';  // try again the next time it opens
+                    content.innerHTML = 'Statistics are not available right now.';
+                    fit();
+                }
+            });
+        }
+        fit();
+    };
+})();
+</script>
 {% if playlist_hud %}
 <script>
 yt.setMsg({

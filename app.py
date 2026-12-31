@@ -141,6 +141,13 @@ def watch_ajax_route():
 
     return "Invalid request", 400
 
+@app.get("/insight_ajax")
+def insight_ajax_route():
+    if request.args.get('action_get_statistics_and_data', '') == '1':
+        return watch.statistics_ajax()
+
+    return "Invalid request", 400
+
 @app.post("/video_info_ajax")
 def playlist_video_info_ajax_route():
     return watch.playlist_video_info_ajax()

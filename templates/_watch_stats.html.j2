@@ -1,0 +1,7 @@
+{# The numbers behind each layout's statistics button. `backtube_views` is None if unknown. #}
+{% set video = data.video %}
+{% set ratings = data.rydratings or {} %}
+Added: <strong>{{ video.published_date }}</strong><br>
+Views: <strong>{{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}</strong>
+{% if ratings and not ratings.deleted and ratings.likes %}<br>Likes: <strong>{{ format_number(ratings.likes) }}</strong><br>Dislikes: <strong>{{ format_number(ratings.dislikes) }}</strong>{% endif %}
+{% if backtube_views is not none %}<br>BackTube views: <strong>{{ format_number(backtube_views) }}</strong>{% endif %}

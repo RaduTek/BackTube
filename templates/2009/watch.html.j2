@@ -155,9 +155,7 @@
     <div id="watch-stats-data-wrapper" class="yt-uix-expander yt-uix-expander-collapsed expander-small">
         <h4 class="yt-uix-expander-head"><button type="button" class="yt-uix-expander-arrow master-sprite"></button>Statistics &amp; Data</h4>
         <div id="watch-tab-stats-body" class="yt-uix-expander-body" style="padding: 5px 16px;">
-            Added: <strong>{{ video.published_date }}</strong><br>
-            Views: <strong>{{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}</strong>
-            {% if ratings and not ratings.deleted and ratings.likes %}<br>Likes: <strong>{{ format_number(ratings.likes) }}</strong><br>Dislikes: <strong>{{ format_number(ratings.dislikes) }}</strong>{% endif %}
+            {% include '_watch_stats.html.j2' %}
         </div>
     </div>
 

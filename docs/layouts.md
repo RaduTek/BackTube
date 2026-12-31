@@ -30,6 +30,13 @@ archived on the same date and hour in the year of your chosen version. When no c
 usable, it samples videos from a fallback playlist. The `BACKTUBE_FRONTPAGE_*` variables
 [configure this](configuration.md).
 
+## Video statistics
+
+The statistics button on the watch page shows when the video was added, its views, likes
+and dislikes on YouTube, and its **BackTube views**: how often it was played on this server,
+in any layout or embedded player. In 2010 it is the box with the view count, and in 2009
+the "Statistics & Data" section.
+
 ## Dashboard
 
 Besides the version switcher, `/backtube` has local view counts, the popularity of each

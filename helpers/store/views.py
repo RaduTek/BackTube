@@ -110,6 +110,17 @@ def record_view(video_id: str, now: datetime | None = None) -> None:
         logger.exception('views.record_view failed for %s', video_id)
 
 
+def video_views(video_id: str) -> int | None:
+    """All-time views of one video on this server, or ``None`` if the database fails."""
+
+    try:
+        doc = get_collection(MEDIA_COLLECTION).find_one({'_id': video_id}, {'views': 1})
+    except Exception:
+        logger.exception('views.video_views failed for %s', video_id)
+        return None
+    return int((doc or {}).get('views') or 0)
+
+
 def _meta_stages() -> list[dict[str, Any]]:
     """Join each row's ``_id`` to its ``videos`` metadata as ``meta``."""
 

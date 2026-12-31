@@ -14,6 +14,7 @@ from helpers.innertube.playlist import (
 )
 from helpers.innertube.watch import get_watch_comments, get_watch_data, get_watch_related, WatchPageData
 from helpers.store import layouts as layouts_store
+from helpers.store import views as views_store
 from logger import logger
 
 
@@ -90,6 +91,9 @@ def watch_page():
         use_flash=flash.wants_flash(),
     )
 
+    # the other layouts load their statistics when they are opened
+    backtube_views = views_store.video_views(video_id) if get_layout() == '2009' else None
+
     html = render_template(
         get_preferred_template('watch'), 
         video_id=video_id, 
@@ -99,6 +103,7 @@ def watch_page():
         comments_pager=comments_pager,
         player=player,
         playlist_hud=playlist_hud,
+        backtube_views=backtube_views,
     )
     if request.method == 'GET':  # not HEAD
         layouts_store.record_view(get_layout())
@@ -180,6 +185,22 @@ def comments_ajax():
     return _xml_ajax_response(
         render_template('2013/comments_ajax.html.j2', comments=comments, page=page)
         if comments['comments'] else ''
+    )
+
+
+def statistics_ajax():
+    """The video's numbers, for the statistics button of the watch pages."""
+
+    video_id = request.args.get('v', '')
+    if not video_id:
+        return _xml_ajax_response(''), 400
+
+    return _xml_ajax_response(
+        render_template(
+            '_watch_stats.html.j2',
+            data=get_watch_data(video_id),
+            backtube_views=views_store.video_views(video_id),
+        )
     )
 
 
