@@ -16,6 +16,7 @@ from ..parsers import (
     parse_count,
     parse_published_at,
 )
+from .related import PAGE_SIZE as RELATED_PAGE_SIZE, first_suggestions, more_suggestions
 from .search import _channel_handle_from_browse_endpoint, parse_innertube_search_item
 from .utils import get_text, get_channel_from_byline, get_thumbnail_url
 from ..rydratings import get_ratings, RydRatings
@@ -137,6 +138,7 @@ class WatchPageVideo(TypedDict):
     featured_music: list[FeaturedMusic]
     featured_socials: list[FeaturedSocial]
 
+    category_name: str
     tags: list[str]
 
 
@@ -152,7 +154,6 @@ class WatchPageRelated(TypedDict):
     related_token: str
 
 
-RELATED_PAGE_SIZE = 20
 COMMENTS_PAGE_SIZE = 20
 
 
@@ -182,10 +183,21 @@ def _comment_entry(comment: dict) -> dict:
 def _related_fetch_batch(video_id: str):
     def fetch(continuation_token):
         page = get_watch_related_innertube(video_id, continuation_token or '')
-        video_store.merge_many(page['related'], source='related')
+        items = page['related']
+        token = page.get('related_token') or None
+        video_store.merge_many(items, source='related')
+        # Without the video's own details there is nothing to compare them with
+        if rec := video_store.get(video_id):
+            video = video_store.to_watch_video(rec)
+            if continuation_token:
+                stored = feed_store.get_entries(_related_feed_id(video_id), 0, 1000)
+                items, useful = more_suggestions(video, items, {entry['id'] for entry in stored})
+                token = token if useful else None
+            else:
+                items = first_suggestions(video_id, video, items)
         return feed_store.Batch(
-            entries=feed_resolve.to_feed_entries(page['related']),
-            continuation_token=page.get('related_token') or None,
+            entries=feed_resolve.to_feed_entries(items),
+            continuation_token=token,
         )
     return fetch
 
@@ -895,6 +907,11 @@ def parse_watch_page_video(
         comments_count_text=comments_count_text,
         featured_music=featured_music,
         featured_socials=featured_socials,
+        category_name=(
+            (player_response or {}).get('microformat', {})
+            .get('playerMicroformatRenderer', {})
+            .get('category', '')
+        ),
         tags=video_details.get('keywords', [])
     )
 
@@ -1025,7 +1042,9 @@ def get_watch_data(video_id: str, nocache: bool = False) -> WatchPageData:
     feed_store.seed(
         _related_feed_id(video_id),
         'related',
-        feed_resolve.to_feed_entries(related_data['related']),
+        feed_resolve.to_feed_entries(
+            first_suggestions(video_id, watch_data['video'], related_data['related'])
+        ),
         continuation_token=related_data.get('related_token') or None,
     )
     feed_store.seed(

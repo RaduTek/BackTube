@@ -135,6 +135,7 @@ def from_watch_video(video: Mapping[str, Any]) -> dict[str, Any]:
         'dislike_count': video.get('dislike_count'),
         'published_date': video.get('published_date'),
         'duration': video.get('duration'),
+        'category_name': video.get('category_name'),
         'tags': video.get('tags'),
         'featured_music': video.get('featured_music'),
         'featured_socials': video.get('featured_socials'),
@@ -169,6 +170,7 @@ def to_watch_video(rec: 'VideoRecord') -> dict[str, Any]:
         'comments_count_text': rec.comments_count_text or '',
         'featured_music': rec.featured_music or [],
         'featured_socials': rec.featured_socials or [],
+        'category_name': rec.category_name or '',
         'tags': rec.tags or [],
     }
 

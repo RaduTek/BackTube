@@ -119,19 +119,27 @@ def video_of(entry: dict[str, Any], category: str) -> dict[str, Any]:
     }
 
 
-def _search(term: str, start: datetime, end: datetime) -> list[dict[str, Any]]:
-    """The most viewed videos uploaded from ``start`` until the day before ``end``."""
+def _search(term: str, start: datetime, end: datetime, purpose: str) -> list[dict[str, Any]]:
+    """The most viewed videos uploaded from ``start`` until the day before ``end``.
+    ``purpose`` is for the log."""
 
     query = f'{term} after:{start:%Y-%m-%d} before:{end:%Y-%m-%d}'
     # YouTube occasionally returns 0 results spuriously; retry once.
     for _ in range(2):
         entries = get_search_results_innertube(query, search_params=SEARCH_PARAMS)['entries']
+        logger.debug('Search for %s: "%s" found %d results', purpose, query, len(entries))
         if entries:
             return [dict(entry) for entry in entries]
     return []
 
 
-def search_all(terms: dict[str, str], start: datetime, end: datetime) -> dict[str, list[dict[str, Any]]]:
+def search_all(
+    terms: dict[str, str],
+    start: datetime,
+    end: datetime,
+    *,
+    purpose: str,
+) -> dict[str, list[dict[str, Any]]]:
     """Search for each of the terms, which are by category. A failed one has no results,
     until there are ``MAX_FAILURES`` or all have failed."""
 
@@ -141,7 +149,7 @@ def search_all(terms: dict[str, str], start: datetime, end: datetime) -> dict[st
         if len(failures) >= MAX_FAILURES:
             return []
         try:
-            return _search(terms[category], start, end)
+            return _search(terms[category], start, end, f'{purpose} ({category})')
         except Exception as e:
             logger.warning('Search for %s failed: %s', category, e)
             failures.append(e)
@@ -162,7 +170,7 @@ def find_videos(day: datetime) -> list[dict[str, Any]]:
 
     videos: list[dict[str, Any]] = []
     seen: set[str] = set()
-    for category, entries in search_all(CATEGORIES, day - WINDOW, day).items():
+    for category, entries in search_all(CATEGORIES, day - WINDOW, day, purpose='the home page').items():
         count = 0
         for entry in entries:
             channel = entry.get('channel_id') or entry['id']
@@ -182,7 +190,7 @@ def find_year_videos(year: int, category: str) -> list[dict[str, Any]]:
     videos: dict[str, dict[str, Any]] = {}
     channels: Counter[str] = Counter()
     for term in YEAR_TERMS[category]:
-        for entry in _search(term, datetime(year, 1, 1), datetime(year + 1, 1, 1)):
+        for entry in _search(term, datetime(year, 1, 1), datetime(year + 1, 1, 1), f'the {category} page'):
             channel = entry.get('channel_id') or entry.get('id')
             if not fits(entry, category) or entry['id'] in videos or channels[channel] == YEAR_MAX_PER_CHANNEL:
                 continue

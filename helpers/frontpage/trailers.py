@@ -88,7 +88,7 @@ def _find(terms: dict[str, str], start: datetime, end: datetime) -> list[dict[st
     """One trailer per film, with its genre in ``category_name``."""
 
     films: dict[str, dict[str, Any]] = {}
-    for genre, entries in search.search_all(terms, start, end).items():
+    for genre, entries in search.search_all(terms, start, end, purpose='film trailers').items():
         for entry in entries:
             if _is_trailer(entry, genre, start.year):
                 name = film_name(entry['title'])
