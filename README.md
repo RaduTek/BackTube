@@ -2,7 +2,7 @@
 
 **The old YouTube, with today's videos.** BackTube is a self-hosted YouTube front end that brings back the YouTube websites of 2009 to 2013, and the API that the apps of that time used.
 
-![Browsing the BackTube version switcher from 2009 to 2013, then switching to the 2012 layout and landing on its home page](docs/screenshots/version-switcher.gif)
+![Choosing the 2009 layout in the BackTube version switcher, then going through the home pages of 2010, 2011, 2012 and 2013 with the tab on the left edge of the page](docs/screenshots/version-switcher.gif)
 
 ## Highlights
 
