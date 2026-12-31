@@ -661,7 +661,7 @@ def _fetch_initial_comments(video_id: str, response: dict) -> tuple[list[WatchPa
         return [], ''
 
     comments_response = client.next(continuation=initial_token)
-    debug_dump("watch", response, f"innertube_next_comments_initial_{video_id}")
+    debug_dump("watch", comments_response, f"innertube_next_comments_initial_{video_id}")
 
     return parse_watch_comments(comments_response)
 
@@ -978,16 +978,15 @@ def get_watch_comments_innertube(
     video_id: str,
     continuation_token: str | None = None,
 ) -> WatchPageComments:
-    """Fetch a continuation page of comments from the innertube next API."""    
+    """Fetch a page of comments from the innertube next API, the first one without a token."""
 
-    response = (
-        client.next(video_id, continuation=continuation_token)
-        if continuation_token
-        else client.next(video_id)
-    )
-    debug_dump("watch", response, f"innertube_next_comments_{video_id}")
-
-    comments, comments_token = parse_watch_comments(response)
+    if continuation_token:
+        response = client.next(video_id, continuation=continuation_token)
+        debug_dump("watch", response, f"innertube_next_comments_{video_id}")
+        comments, comments_token = parse_watch_comments(response)
+    else:
+        # The video's own response only has the token for the first page, not the comments
+        comments, comments_token = _fetch_initial_comments(video_id, client.next(video_id))
 
     return WatchPageComments(
         video_id=video_id,
