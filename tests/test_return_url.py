@@ -54,6 +54,7 @@ def _open(client, path, referrer):
 
     html = client.get(path, headers={'Referer': f'http://localhost{referrer}'}).get_data(as_text=True)
     back = re.search(r'id="bt-back"[^>]* href="([^"]*)"', html).group(1)
+    assert f'<ul id="footer-links-primary">\n                    <li><a href="{back}">Return to YouTube</a></li>' in html
     if 'name="next"' in html:
         assert f'name="next" value="{back}"' in html
     return unescape(back)
