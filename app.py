@@ -7,7 +7,7 @@ from config import config
 from pages import accounts, api, home, search, watch, channel, embed, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
 from helpers import cleanup, flv, player, share, video_token, viewcount, visitor
-from helpers.flags import LAYOUTS, has_unknown_layout, use_layout
+from helpers.flags import LAYOUTS, get_layout, has_unknown_layout, use_layout
 from helpers.formats import get_all_formatters
 from helpers.gdata.params import requested_delivery
 from helpers.proxy import proxy_handler
@@ -31,6 +31,7 @@ app.add_template_global(requested_delivery)
 app.add_template_global(share.watch_url, 'share_watch_url')
 app.add_template_global(share.embed_url, 'share_embed_url')
 app.jinja_env.globals['embed_versions'] = LAYOUTS
+app.add_template_global(get_layout)
 
 # one worker per cycle deletes expired / unknown cache files (helpers/cleanup.py)
 cleanup.start_scheduler()

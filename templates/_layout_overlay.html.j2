@@ -1,0 +1,2 @@
+{# The quick layout switcher. Shared by all layouts; must be the last thing in the body. #}
+<script id="bt-overlay-js" src="/site_assets/backtube/layout-overlay.js" data-layouts='{{ embed_versions.items() | list | tojson }}' data-current="{{ get_layout() }}"></script>
