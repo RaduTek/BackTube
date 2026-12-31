@@ -7,6 +7,7 @@ from typing import TypedDict
 from xml.etree import ElementTree
 
 from config import config
+from .categoryfeeds import get_category_videos
 from .flags import get_layout
 from .frontpage import get_frontpage, template_year
 from .homepage import (
@@ -33,6 +34,8 @@ CATEGORY_FEED_PREFIXES = (
     'top_favorites',
     'most_popular',
 )
+
+CATEGORY_FEED_SIZE = 50
 
 
 class StandardFeedData(TypedDict):
@@ -151,15 +154,19 @@ def get_standard_feed(
         if featured is not None:
             return featured
 
-    entries = load_homepage_content()
-    if category:
+    slug = category['slug'] if category else 'popular'
+    entries = get_category_videos(slug, template_year(get_layout()), CATEGORY_FEED_SIZE)
+    fetched_at = int(time.time())
+    if not entries:
+        # The searches failed, or don't cover the category: use the built-in list.
+        fetched_at = int(HOMEPAGE_CONTENT_PATH.stat().st_mtime)
         entries = [
             entry
-            for entry in entries
-            if category_slug(str(entry.get('category') or ''))
-            == category['slug']
+            for entry in load_homepage_content()
+            if not category
+            or category_slug(str(entry.get('category') or '')) == slug
         ]
-    if feed_type == 'most_popular':
+    if feed_type in ('most_popular', 'most_viewed'):
         entries.sort(key=_view_count, reverse=True)
 
     title = feed_type.replace('_', ' ').title()
@@ -168,6 +175,6 @@ def get_standard_feed(
 
     return StandardFeedData(
         title=title,
-        fetched_at=int(HOMEPAGE_CONTENT_PATH.stat().st_mtime),
+        fetched_at=fetched_at,
         entries=entries,
     )

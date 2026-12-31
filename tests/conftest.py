@@ -2,7 +2,7 @@ from unittest import mock
 
 import pytest
 
-from helpers import player, sources
+from helpers import categoryfeeds, frontpage, player, sources
 from helpers.store import layouts as layouts_store
 
 
@@ -23,3 +23,21 @@ def no_prefetch(monkeypatch):
     monkeypatch.setattr(player, '_client_quality', None)
     with mock.patch.object(sources, 'prefetch') as prefetch:
         yield prefetch
+
+
+@pytest.fixture(autouse=True)
+def frontpage_pool():
+    """Keep pages under test from searching YouTube for the home page's videos, and from
+    reading those in a real database."""
+
+    with mock.patch.object(frontpage, 'search_pool', return_value=[]) as pool, \
+         mock.patch.object(frontpage, 'stored_pool', return_value=([], False)):
+        yield pool
+
+
+@pytest.fixture(autouse=True)
+def year_videos():
+    """The same for the videos of the categories' pages."""
+
+    with mock.patch.object(categoryfeeds, 'year_videos', return_value=[]) as videos:
+        yield videos

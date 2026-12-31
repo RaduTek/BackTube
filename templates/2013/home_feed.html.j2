@@ -55,8 +55,8 @@
             {% for module in row %}
             {% set size = module.videos | length %}
             <div class="lohp-shelf-cell-container lohp-category-shelf{{ ' last-shelf-in-line' if loop.last else '' }}">
-                <div class="lohp-category-shelf-item-list lohp-shelf-size-{{ size }}">
-                    {{ shelf_title(module) }}
+                <div class="lohp-category-shelf-item-list lohp-shelf-size-{{ size }}"{% if not module.title %} style="padding-top: 20px"{% endif %}>
+                    {% if module.title %}{{ shelf_title(module) }}{% endif %}
                     {% for video in module.videos %}
                     <div class="lohp-category-shelf-item{{ ' first-shelf-item' if loop.first else '' }}{{ ' last-shelf-item' if loop.last else '' }}">
                         {{ macros.video_thumb(video, widths[size], 'lohp-thumb-wrap') }}

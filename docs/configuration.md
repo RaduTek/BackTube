@@ -14,11 +14,11 @@ Flask CLI also reads them from a `.env` file.
 | `BACKTUBE_STORE_TTL` | `30` | Minutes before cached YouTube data is refreshed |
 | `BACKTUBE_ENABLE_PROXY` | `True` | Enable the image and asset proxy |
 | `BACKTUBE_ALLOWED_PROXY_HOSTS` | `youtube.com,ytimg.com,yt3.googleusercontent.com,yt3.ggpht.com` | Hosts the proxy may fetch from |
-| `BACKTUBE_FRONTPAGE_SCRAPE` | `True` | Show archived front pages (from the year of the layout in use) from the Wayback Machine |
-| `BACKTUBE_FRONTPAGE_PLAYLIST` | `PLF5K1Hl3ddFE` | Fallback playlist for the front page; empty disables it |
-| `BACKTUBE_FRONTPAGE_API_PLAYLIST` | `True` | Serve the API `recently_featured` feed from the fallback playlist only |
-| `BACKTUBE_FRONTPAGE_WINDOW_HOURS` | `12` | Hours either side of the target time to search for a capture |
-| `BACKTUBE_FRONTPAGE_TIMEOUT` | `8` | Seconds to wait for a first-time front page fetch before using the fallback |
+| `BACKTUBE_FRONTPAGE_SCRAPE` | `False` | Show the front pages that the Wayback Machine archived instead of searching YouTube for videos of the time. Each takes several seconds to load the first time |
+| `BACKTUBE_FRONTPAGE_PLAYLIST` | empty | Playlist to fill the front page from when the searches fail |
+| `BACKTUBE_FRONTPAGE_API_PLAYLIST` | `True` | Fill the API `recently_featured` feed from the playlist, or from the searches if none is set; `False` makes it the same as the home page |
+| `BACKTUBE_FRONTPAGE_WINDOW_HOURS` | `12` | Hours either side of the target time to search for a Wayback Machine capture |
+| `BACKTUBE_FRONTPAGE_TIMEOUT` | `8` | Seconds to wait for front page videos that aren't stored yet before showing others (at most 4 for the searches) |
 | `BACKTUBE_INNERTUBE_WEB_VERSION` | `2.20260911.01.00` | InnerTube client version for www.youtube.com |
 | `BACKTUBE_INNERTUBE_MUSIC_VERSION` | `1.20261206.14.00` | InnerTube client version for music.youtube.com |
 | `BACKTUBE_MEDIA_RETENTION_DAYS` | `30` | Days after its last view (or download) that a cached video is deleted; `0` disables media cleanup |

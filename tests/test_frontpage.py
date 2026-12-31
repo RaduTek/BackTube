@@ -1,21 +1,33 @@
 """Tests for the hourly historical front page (helpers/frontpage).
 
-No network or database: archive.org, the Mongo snapshot store and the fallback
-playlist are stubbed. The HTML fixtures are trimmed from real 2012 captures.
+No network or database: archive.org, YouTube, the Mongo snapshot store and the
+fallback playlist are stubbed. The HTML fixtures are trimmed from real 2012 captures.
 """
 
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
+import pytest
+
 import helpers.frontpage as frontpage
 from app import app
-from helpers.frontpage import parse, wayback
+from helpers.frontpage import search_pool, stored_pool  # conftest replaces them in the module
+from helpers.frontpage import parse, search, wayback
 from helpers.store import base as store_base
 from helpers.store import frontpage as frontpage_store
 
 
 CAPTURE = datetime(2012, 6, 15, 12, 0, 0)
+
+
+@pytest.fixture(autouse=True)
+def scrape_and_playlist():
+    """Most tests cover the archived pages and the playlist, which are off by default."""
+
+    enabled = replace(frontpage.config, frontpage_scrape=True, frontpage_playlist='PLtest')
+    with mock.patch.object(frontpage, 'config', enabled):
+        yield
 
 GUIDE_HTML = """
 <html><body>
@@ -226,7 +238,7 @@ def test_save_error_backs_off_exponentially_with_cap():
 def test_ok_snapshot_is_never_reclaimed():
     with mock.patch.object(frontpage_store, 'get', return_value={'status': 'ok', 'feed_videos': []}), \
          mock.patch.object(frontpage_store, 'try_claim') as try_claim:
-        frontpage._ensure_snapshot('2012-06-15T12', 2012, datetime(2012, 6, 15, 12))
+        frontpage.ensure_snapshot('2012-06-15T12', 2012, datetime(2012, 6, 15, 12))
     try_claim.assert_not_called()
 
 
@@ -246,7 +258,7 @@ PLAYLIST = [
 
 
 def test_get_frontpage_serves_snapshot():
-    with mock.patch.object(frontpage, '_ensure_snapshot', return_value=OK_DOC), \
+    with mock.patch.object(frontpage, 'ensure_snapshot', return_value=OK_DOC), \
          mock.patch.object(frontpage, '_fill_from_store', side_effect=lambda v: v):
         page = frontpage.get_frontpage(2012, NOW)
 
@@ -257,7 +269,7 @@ def test_get_frontpage_serves_snapshot():
 
 
 def test_get_frontpage_falls_back_to_playlist_deterministically():
-    with mock.patch.object(frontpage, '_ensure_snapshot', return_value={'status': 'miss'}), \
+    with mock.patch.object(frontpage, 'ensure_snapshot', return_value={'status': 'miss'}), \
          mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
         first = frontpage.get_frontpage(2012, NOW)
         again = frontpage.get_frontpage(2012, NOW + timedelta(minutes=20))
@@ -273,7 +285,7 @@ def test_get_frontpage_falls_back_to_playlist_deterministically():
 def test_get_frontpage_scrape_disabled_skips_archive():
     disabled = replace(frontpage.config, frontpage_scrape=False)
     with mock.patch.object(frontpage, 'config', disabled), \
-         mock.patch.object(frontpage, '_ensure_snapshot') as ensure, \
+         mock.patch.object(frontpage, 'ensure_snapshot') as ensure, \
          mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
         page = frontpage.get_frontpage(2012, NOW)
     ensure.assert_not_called()
@@ -283,7 +295,7 @@ def test_get_frontpage_scrape_disabled_skips_archive():
 def test_get_frontpage_without_playlist_is_empty():
     no_playlist = replace(frontpage.config, frontpage_playlist='')
     with mock.patch.object(frontpage, 'config', no_playlist), \
-         mock.patch.object(frontpage, '_ensure_snapshot', return_value=None):
+         mock.patch.object(frontpage, 'ensure_snapshot', return_value=None):
         page = frontpage.get_frontpage(2012, NOW)
     assert page['source'] == 'none'
     assert page['videos'] == []
@@ -292,7 +304,7 @@ def test_get_frontpage_without_playlist_is_empty():
 # --- integration ----------------------------------------------------------------
 
 def _snapshot_page():
-    with mock.patch.object(frontpage, '_ensure_snapshot', return_value=OK_DOC), \
+    with mock.patch.object(frontpage, 'ensure_snapshot', return_value=OK_DOC), \
          mock.patch.object(frontpage, '_fill_from_store', side_effect=lambda v: v):
         return frontpage.get_frontpage(2012, NOW)
 
@@ -316,7 +328,7 @@ def test_home_page_renders_feed_and_sidebar():
 
 
 def test_home_page_hides_sidebar_for_fallback():
-    with mock.patch.object(frontpage, '_ensure_snapshot', return_value=None), \
+    with mock.patch.object(frontpage, 'ensure_snapshot', return_value=None), \
          mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
         page = frontpage.get_frontpage(2012, NOW)
     with mock.patch('pages.home.get_frontpage', return_value=page):
@@ -334,7 +346,7 @@ def test_guide_ajax_youtube_feed_uses_frontpage():
 
 
 def test_recently_featured_standard_feed_uses_playlist_by_default():
-    with mock.patch.object(frontpage, '_ensure_snapshot') as ensure, \
+    with mock.patch.object(frontpage, 'ensure_snapshot') as ensure, \
          mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
         resp = app.test_client().get('/feeds/api/standardfeeds/recently_featured')
     body = resp.get_data(as_text=True)
@@ -362,8 +374,167 @@ def test_recently_featured_standard_feed_can_use_capture():
 
 
 def test_get_frontpage_use_archive_false_skips_capture():
-    with mock.patch.object(frontpage, '_ensure_snapshot') as ensure, \
+    with mock.patch.object(frontpage, 'ensure_snapshot') as ensure, \
          mock.patch.object(frontpage, '_playlist_videos', return_value=PLAYLIST):
         page = frontpage.get_frontpage(2012, NOW, use_archive=False)
     ensure.assert_not_called()
     assert page['source'] == 'playlist'
+
+
+# --- searches -------------------------------------------------------------------
+
+DAY = datetime(2012, 6, 15)
+
+
+def _result(video_id, **fields):
+    return {
+        'type': 'video', 'id': video_id, 'title': f'Title {video_id}', 'url': f'/watch?v={video_id}',
+        'thumbnail_url': '', 'length_text': '3:20', 'viewcount_text': '1,234 views',
+        'channel_id': f'UC{video_id}', 'channel_name': 'Someone', 'channel_url': '/user/someone', **fields,
+    }
+
+
+def _find_videos(results):
+    """Run the searches with a function from the search query to its results."""
+
+    def fetch(query, search_params=None):
+        return {'entries': results(query)}
+
+    with mock.patch.object(search, 'get_search_results_innertube', side_effect=fetch) as get_results:
+        return search.find_videos(DAY), get_results
+
+
+def _pool(per_category=15):
+    return [
+        {**_result(f'{n:02}-{i:02}'), 'view_count': 1234, 'category_name': category}
+        for n, category in enumerate(search.CATEGORIES) for i in range(per_category)
+    ]
+
+
+def test_find_videos_searches_the_week_before_the_day():
+    videos, get_results = _find_videos(lambda query: [_result(query.split(' after')[0])])
+    queries = [call.args[0] for call in get_results.call_args_list]
+    assert len(queries) == len(videos) == len(search.CATEGORIES)
+    assert 'funny after:2012-06-08 before:2012-06-15' in queries
+    comedy = next(video for video in videos if video['id'] == 'funny')
+    assert (comedy['category_name'], comedy['view_count']) == ('Comedy', 1234)
+
+
+def test_find_videos_leaves_unsuitable_results_out():
+    unsuitable = [
+        _result('film', length_text='1:25:05'),
+        _result('live', length_text=''),
+        _result('foreign', title='वृन्दावन का दुलारा'),
+        _result('song', title='Eminem - Just Lose It (Official Music Video)'),
+        _result('channel', type='channel'),
+        _result('nursery', title='Old MacDonald - Nursery Rhymes'),
+        _result('kids', channel_name='Some Kids'),
+        _result('same-channel', channel_id='UCgood'),
+        _result('good'),
+    ]
+    videos, _ = _find_videos(lambda query: [_result('good'), *unsuitable] if query.startswith('funny') else [])
+    assert [video['id'] for video in videos] == ['good']
+
+
+def test_find_videos_keeps_music_videos_in_music():
+    song = _result('song', title='Usher - Lemme See (Official Video)')
+    videos, _ = _find_videos(lambda query: [song] if query.startswith('music video') else [])
+    assert [video['category_name'] for video in videos] == ['Music']
+
+
+def test_find_videos_survives_a_failed_search():
+    def results(query):
+        if query.startswith('funny'):
+            raise OSError('boom')
+        return [_result(query.split(' after')[0])]
+
+    videos, _ = _find_videos(results)
+    assert len(videos) == len(search.CATEGORIES) - 1
+
+    with pytest.raises(OSError):
+        _find_videos(mock.Mock(side_effect=OSError('boom')))
+
+
+@pytest.mark.parametrize('found, saved', [(search.MIN_POOL_SIZE, 'save_ok'), (search.MIN_POOL_SIZE - 1, 'save_error')])
+def test_fetch_search_stores_the_outcome(found, saved):
+    with mock.patch.object(search, 'find_videos', return_value=_pool()[:found]), \
+         mock.patch.object(frontpage, 'frontpage_store') as store:
+        frontpage.fetch_search('2012-06-15:search', 2012, DAY)
+    assert [call[0] for call in store.method_calls] == [saved]
+
+
+def test_find_videos_stops_searching_when_blocked():
+    # The searches that are already running when the last failure comes in still finish.
+    fetch = mock.Mock(side_effect=OSError('403'))
+    with mock.patch.object(search, 'get_search_results_innertube', fetch), \
+         pytest.raises(OSError):
+        search.find_videos(DAY)
+    assert search.MAX_FAILURES <= fetch.call_count < search.MAX_FAILURES + search.PARALLEL_SEARCHES
+
+
+@pytest.mark.parametrize('recent', [['old'], []])
+def test_search_pool_waits_only_without_recent_videos(recent):
+    docs = {'2012-06-13:search': {'status': 'ok', 'feed_videos': recent}} if recent else {}
+    with mock.patch.object(frontpage, 'ensure_snapshot', return_value={'status': 'pending'}) as ensure, \
+         mock.patch.object(frontpage, 'stored_pool', stored_pool), \
+         mock.patch.object(frontpage_store, 'get', side_effect=docs.get):
+        assert search_pool(2012, datetime(2012, 6, 15, 12)) == recent
+    *args, timeout = ensure.call_args.args
+    assert args == ['2012-06-15:search', 2012, DAY, frontpage.fetch_search]
+    assert timeout == (0 if recent else frontpage.MAX_SEARCH_WAIT)
+
+
+def test_search_pool_does_not_search_again():
+    with mock.patch.object(frontpage, 'ensure_snapshot') as ensure, \
+         mock.patch.object(frontpage, 'stored_pool', stored_pool), \
+         mock.patch.object(frontpage_store, 'get', return_value={'status': 'ok', 'feed_videos': ['new']}):
+        assert search_pool(2012, datetime(2012, 6, 15, 12)) == ['new']
+    ensure.assert_not_called()
+
+
+@pytest.mark.parametrize('year', [2009, 2010, 2011, 2012, 2013])
+def test_arrange_changes_hourly_and_repeats_no_video(year):
+    first = search.arrange(_pool(), year, '2012-06-15T12')
+    assert first == search.arrange(_pool(), year, '2012-06-15T12')
+    assert first != search.arrange(_pool(), year, '2012-06-15T13')
+    ids = [video['id'] for video in first['feed_videos'] + first['featured']]
+    assert len(ids) >= 20
+    assert len(ids) == len(set(ids))
+
+
+def test_get_frontpage_searches_by_default(frontpage_pool):
+    from config import Config
+
+    frontpage_pool.return_value = _pool()
+    with mock.patch.object(frontpage, 'config', Config(frontpage_scrape=False, frontpage_playlist='')), \
+         mock.patch.object(frontpage, 'ensure_snapshot') as ensure:
+        page = frontpage.get_frontpage(2012, NOW)
+        api = frontpage.get_frontpage(2012, NOW, use_archive=False)
+    ensure.assert_not_called()
+    assert page['source'] == api['source'] == 'search'
+    assert len(page['videos']) == 20
+
+
+def test_get_frontpage_searches_when_there_is_no_capture(frontpage_pool):
+    frontpage_pool.return_value = _pool()
+    with mock.patch.object(frontpage, 'ensure_snapshot', return_value={'status': 'miss'}):
+        assert frontpage.get_frontpage(2012, NOW)['source'] == 'search'
+
+
+@pytest.mark.parametrize('layout, titles', [
+    ('2009', ['Videos Being Watched Now', 'Featured Videos', 'Most Popular']),
+    ('2010', ['Videos Being Watched Now', 'Featured Videos', 'Most Popular']),
+    ('2011', ['Most Popular', 'Comedy', 'Howto &amp; Style']),
+    ('2012', ['uploaded in <strong>Comedy</strong>']),
+    ('2013', ['Music', 'Comedy', 'People &amp; Blogs']),
+])
+def test_home_page_shows_every_video_found(layout, titles, frontpage_pool):
+    frontpage_pool.return_value = _pool()
+    client = app.test_client()
+    client.set_cookie('backtube_preferred_version', layout)
+    with mock.patch.object(frontpage, 'ensure_snapshot', return_value=None):
+        html = client.get('/').get_data(as_text=True)
+        page = frontpage.get_frontpage(int(layout))
+    assert all(title in html for title in titles)
+    shown = page['videos'] + (page['featured'] if layout != '2009' else [])
+    assert [video['id'] for video in shown if f'/watch?v={video["id"]}' not in html] == []

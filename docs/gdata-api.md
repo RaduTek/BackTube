@@ -33,10 +33,14 @@ All paths start with `/feeds/api`.
 | `/users/<user>/recommendations`, `/users/<user>/newsubscriptionvideos` | Redirects to `recently_featured` |
 | `/events?author=<user>` | A channel's latest uploads, as activity |
 
+Feeds with a category have its videos from the [home page's guide](layouts.md#home-page), and
+`most_popular` the most viewed ones of the year.
+
 The region of a standard feed is accepted, but doesn't change what it contains.
-`recently_featured` comes from the fallback playlist of the
-[home page](layouts.md#home-page), or from its archived front pages with
-`BACKTUBE_FRONTPAGE_API_PLAYLIST=False`.
+`recently_featured` has the videos of the [home page](layouts.md#home-page), or those of
+the playlist in `BACKTUBE_FRONTPAGE_PLAYLIST` if there is one. With
+`BACKTUBE_FRONTPAGE_API_PLAYLIST=False` it also follows the home page when that shows
+archived front pages.
 
 ## Parameters
 

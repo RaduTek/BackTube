@@ -37,14 +37,16 @@ class Config:
     # music.youtube.com (WEB_REMIX). Override when YouTube starts rejecting them.
     innertube_web_version: str = os.getenv('BACKTUBE_INNERTUBE_WEB_VERSION', '2.20260911.01.00')
     innertube_music_version: str = os.getenv('BACKTUBE_INNERTUBE_MUSIC_VERSION', '1.20261206.14.00')
-    # Historical front page: each hour, show the youtube.com front page archived
-    # by the Wayback Machine at the same date and hour of the template year.
-    frontpage_scrape: bool = is_boolean_string(os.getenv('BACKTUBE_FRONTPAGE_SCRAPE', 'True'))
-    # Playlist sampled (deterministically per hour) when no capture is usable or
-    # scraping is off. Empty disables the fallback.
-    frontpage_playlist: str = os.getenv('BACKTUBE_FRONTPAGE_PLAYLIST', 'PLF5K1Hl3ddFE')
-    # API standard feeds (recently_featured) use only the fallback playlist,
-    # not the archived captures shown on the home page.
+    # Historical front page: the home page shows popular videos from the same week of
+    # the template year, found by searching YouTube. With this on, it shows the
+    # youtube.com front page archived by the Wayback Machine at the same date and hour
+    # instead, which takes several seconds to load the first time.
+    frontpage_scrape: bool = is_boolean_string(os.getenv('BACKTUBE_FRONTPAGE_SCRAPE', 'False'))
+    # Playlist sampled (deterministically per hour) when the searches fail. Empty
+    # disables it.
+    frontpage_playlist: str = os.getenv('BACKTUBE_FRONTPAGE_PLAYLIST', '')
+    # API standard feeds (recently_featured) use the playlist above if there is one, or
+    # else the searches, and not the archived captures shown on the home page.
     frontpage_api_playlist: bool = is_boolean_string(os.getenv('BACKTUBE_FRONTPAGE_API_PLAYLIST', 'True'))
     # How far either side of the target hour to look for a capture.
     frontpage_window_hours: int = int(os.getenv('BACKTUBE_FRONTPAGE_WINDOW_HOURS', '12'))

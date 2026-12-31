@@ -1,6 +1,7 @@
 from flask import abort, redirect, render_template, request
 
 from . import get_preferred_template
+from helpers.categoryfeeds import get_category_videos
 from helpers.flags import LAYOUTS, chosen_layout, get_layout, set_flag
 from helpers.frontpage import get_frontpage, template_year
 from helpers.homepage import get_homepage_categories, get_homepage_videos
@@ -12,6 +13,14 @@ def _current_frontpage():
         # Neither a capture nor the fallback playlist is available.
         frontpage['videos'] = get_homepage_videos()
     return frontpage
+
+
+def _category_videos(feed_name: str, limit: int = 20) -> list[dict]:
+    return (
+        get_category_videos(feed_name, template_year(get_layout()), limit)
+        # The searches failed: use the built-in list.
+        or get_homepage_videos(feed_name, limit)
+    )
 
 
 def _home_2012():
@@ -194,6 +203,31 @@ def _home_2013():
     )
 
 
+# Videos on a category's page in 2013. The side column has the end of the last section.
+FEED_SIZE = 40
+FEED_SIDE_SIZE = 8
+
+
+def _category_context_2013(videos: list[dict], title: str) -> dict:
+    """Lay a category's videos out like the 2013 home page, with as many rows of shelves
+    as its sections need. Only the first row of a section has its title."""
+
+    lead, rest = videos[:4], videos[4:]
+    side = rest[SHELF_ROW_SIZE:][-FEED_SIDE_SIZE:]
+    shelf_rows = []
+    for module in _group_by_section(rest[:len(rest) - len(side)], title):
+        for start in range(0, len(module['videos']), SHELF_ROW_SIZE):
+            shelf_rows.append([{
+                'title': '' if start else module['title'],
+                'videos': module['videos'][start:start + SHELF_ROW_SIZE],
+            }])
+    return {
+        'lead': lead,
+        'shelf_rows': shelf_rows,
+        'side_modules': _group_by_section(side, title),
+    }
+
+
 def feed_page(feed_name: str):
     """A category's page, which the 2013 guide links to."""
 
@@ -205,22 +239,17 @@ def feed_page(feed_name: str):
     return render_template(
         get_preferred_template('home'),
         guide_selected=feed_name,
-        **_feed_context_2013(get_homepage_videos(feed_name, limit=30), category['display_name']),
+        **_category_context_2013(_category_videos(feed_name, FEED_SIZE), category['display_name']),
     )
 
 
 def guide_feeds() -> list[dict]:
     """The items of the 2013 guide, for its template."""
 
-    feeds = [{'feed_id': 'youtube', 'display_name': 'Popular on YouTube', 'url': '/', 'thumbnail_url': ''}]
-    for category in get_homepage_categories():
-        first = get_homepage_videos(category['feed_id'], limit=1)
-        feeds.append({
-            **category,
-            'url': f"/feed/{category['feed_id']}",
-            'thumbnail_url': f"//i.ytimg.com/vi/{first[0]['id']}/default.jpg" if first else '',
-        })
-    return feeds
+    return [
+        {'feed_id': 'youtube', 'display_name': 'Popular on YouTube', 'url': '/'},
+        *({**category, 'url': f"/feed/{category['feed_id']}"} for category in get_homepage_categories()),
+    ]
 
 
 def home_page():
@@ -273,7 +302,7 @@ def guide_ajax():
     videos = (
         _current_frontpage()['videos']
         if feed_name == 'youtube'
-        else get_homepage_videos(feed_name)
+        else _category_videos(feed_name)
     )
     context = (
         _feed_context_2013(videos, display_name)

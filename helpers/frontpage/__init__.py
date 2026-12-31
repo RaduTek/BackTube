@@ -1,26 +1,30 @@
 """Hourly historical front page.
 
-For the current UTC hour, show what youtube.com's front page looked like at the
-same month, day and hour of the template year (e.g. 2012), as captured by the
-Wayback Machine. Every fetched slot is archived in Mongo with no TTL.
+For the current UTC hour, show popular videos from the same time of the template year
+(e.g. 2012), found with YouTube searches (``search``). The searches run once per day of
+each year and their results are archived in Mongo with no TTL.
 
-When scraping is disabled, the slot has no usable capture, or a first fetch is
-still running, videos are sampled from a configured playlist instead, using the
-slot id as the random seed so every worker shows the same set all hour.
+With ``frontpage_scrape`` on, the page is what youtube.com's front page really looked like
+at that month, day and hour, as captured by the Wayback Machine (``wayback``). These slots
+are archived too, and the searches fill in for a slot with no usable capture, or while a
+first fetch is still running.
+
+If the searches fail as well, videos are sampled from a playlist, if one is configured,
+using the slot id as the random seed so every worker shows the same set all hour.
 """
 
 from __future__ import annotations
 
 import random
 import threading
-from datetime import datetime, timezone
-from typing import Any, Literal, TypedDict
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Literal, TypedDict
 
 from config import config
 from logger import logger
 from ..parsers import parse_count
 from ..store import frontpage as frontpage_store
-from . import wayback
+from . import search, wayback
 from .parse import PARSERS, parse_frontpage
 
 DEFAULT_YEAR = 2012
@@ -28,12 +32,13 @@ FALLBACK_SIZE = 20
 FALLBACK_MAX_PAGES = 2
 NETWORK_TIMEOUT = 30
 MAX_CAPTURE_TRIES = 3
+MAX_SEARCH_WAIT = 4  # seconds; the searches usually take one or two
 
 
 class Frontpage(TypedDict):
     slot_id: str
     target: datetime
-    source: Literal['wayback', 'playlist', 'none']
+    source: Literal['wayback', 'search', 'playlist', 'none']
     capture_ts: str
     captured_at: datetime | None
     videos: list[dict[str, Any]]
@@ -99,11 +104,37 @@ def fetch_slot(sid: str, year: int, target: datetime, attempts: int = 1) -> None
         frontpage_store.save_error(sid, attempts, f'{type(e).__name__}: {e}')
 
 
-def _ensure_snapshot(sid: str, year: int, target: datetime) -> dict | None:
-    """Return the stored snapshot, starting a fetch when the slot is due.
+def search_id(day: datetime) -> str:
+    return day.strftime('%Y-%m-%d:search')
 
-    A first fetch runs in a background thread; the request waits up to
-    ``frontpage_timeout`` seconds for it and then serves whatever is stored.
+
+def fetch_search(sid: str, year: int, day: datetime, attempts: int = 1) -> None:
+    """Search for the videos of ``day`` and store them. Runs after this worker has
+    claimed the slot."""
+
+    try:
+        videos = search.find_videos(day)
+        if len(videos) < search.MIN_POOL_SIZE:
+            frontpage_store.save_error(sid, attempts, f'only {len(videos)} videos found')
+            return
+        frontpage_store.save_ok(sid, '', {'feed_videos': videos})
+        logger.info('Archived %d videos for the front pages of %s', len(videos), day.date())
+    except Exception as e:  # network / YouTube errors
+        logger.exception('Searching for front page videos of %s failed', day.date())
+        frontpage_store.save_error(sid, attempts, f'{type(e).__name__}: {e}')
+
+
+def ensure_snapshot(
+    sid: str,
+    year: int,
+    target: datetime,
+    fetch: Callable[[str, int, datetime, int], None] = fetch_slot,
+    timeout: float | None = None,
+) -> dict | None:
+    """Return the stored snapshot, starting ``fetch`` when the slot is due.
+
+    A first fetch runs in a background thread; the request waits up to ``timeout``
+    (by default ``frontpage_timeout``) seconds for it and then serves whatever is stored.
     """
 
     doc = frontpage_store.get(sid)
@@ -114,14 +145,41 @@ def _ensure_snapshot(sid: str, year: int, target: datetime) -> dict | None:
 
     attempts = int((doc or {}).get('attempts') or 0) + 1
     thread = threading.Thread(
-        target=fetch_slot,
+        target=fetch,
         args=(sid, year, target, attempts),
         name=f'frontpage-{sid}',
         daemon=True,
     )
     thread.start()
-    thread.join(config.frontpage_timeout)
+    thread.join(config.frontpage_timeout if timeout is None else timeout)
     return frontpage_store.get(sid)
+
+
+def stored_pool(target: datetime) -> tuple[list[dict[str, Any]], bool]:
+    """The stored videos for the day of ``target``, or else for the latest day of the
+    week before it, and whether they are the day's own."""
+
+    for days in range(search.WINDOW.days + 1):
+        doc = frontpage_store.get(search_id(target - timedelta(days=days)))
+        if doc and doc.get('status') == 'ok':
+            return doc.get('feed_videos') or [], days == 0
+    return [], False
+
+
+def search_pool(year: int, target: datetime) -> list[dict[str, Any]]:
+    """The videos found for the day of ``target``. Until those are stored, the videos
+    of the last few days are used, and only without any does the request wait."""
+
+    videos, current = stored_pool(target)
+    if current:
+        return videos
+
+    day = target.replace(hour=0)
+    timeout = 0 if videos else min(config.frontpage_timeout, MAX_SEARCH_WAIT)
+    doc = ensure_snapshot(search_id(day), year, day, fetch_search, timeout)
+    if doc and doc.get('status') == 'ok':
+        return doc.get('feed_videos') or []
+    return videos
 
 
 # --- fallback playlist ------------------------------------------------------
@@ -203,8 +261,8 @@ def get_frontpage(
 ) -> Frontpage:
     """Return the front page for the current hour of ``year``.
 
-    ``use_archive=False`` skips Wayback captures and serves the fallback
-    playlist sample only.
+    ``use_archive=False`` skips Wayback captures, and prefers the playlist, if one is
+    configured, to the searches.
     """
 
     target = slot_target(year, now)
@@ -212,7 +270,7 @@ def get_frontpage(
 
     doc = None
     if use_archive and config.frontpage_scrape and year in PARSERS:
-        doc = _ensure_snapshot(sid, year, target)
+        doc = ensure_snapshot(sid, year, target)
 
     if doc and doc.get('status') == 'ok' and doc.get('feed_videos'):
         capture_ts = doc.get('capture_ts') or ''
@@ -234,14 +292,21 @@ def get_frontpage(
             featured=prepare(doc.get('featured') or []),
         )
 
-    videos = fallback_videos(sid)
-    return Frontpage(
+    page = Frontpage(
         slot_id=sid,
         target=target,
-        source='playlist' if videos else 'none',
+        source='none',
         capture_ts='',
         captured_at=None,
-        videos=videos,
+        videos=[],
         spotlight=None,
         featured=[],
     )
+    if not use_archive and (videos := fallback_videos(sid)):
+        return {**page, 'source': 'playlist', 'videos': videos}
+    if pool := search_pool(year, target):
+        data = search.arrange(pool, year, sid)
+        return {**page, 'source': 'search', 'videos': data['feed_videos'], 'featured': data['featured']}
+    if use_archive and (videos := fallback_videos(sid)):
+        return {**page, 'source': 'playlist', 'videos': videos}
+    return page

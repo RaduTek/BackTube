@@ -1,4 +1,6 @@
-"""Durable archive of historical front page snapshots, one per hourly slot.
+"""Durable archive of historical front pages: Wayback Machine snapshots, one per
+hourly slot, and the videos found by searching, one document per day and one per
+category of a year.
 
 Documents live in ``frontpage_snapshots`` with no TTL: an ``ok`` snapshot is
 final (archived pages never change), so the archive only grows. ``miss`` and
@@ -8,10 +10,11 @@ with a lease lets exactly one worker fetch a slot at a time.
 
 Document shape::
 
-    _id            "2012-12-21T09"
+    _id            "2012-12-21T09", "2012-12-21:search" for a day's videos, or
+                   "2012:comedy" for a category's
     status         ok | miss | error | pending
     target         datetime (the slot time in the template year, UTC)
-    capture_ts     "20121221091717" (ok only)
+    capture_ts     "20121221091717" (ok only, empty for searches)
     feed_videos    [FeedItem-shaped dicts]
     spotlight      {title, description, items} | None
     featured       [FeedItem-shaped dicts]

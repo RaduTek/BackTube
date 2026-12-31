@@ -14,14 +14,19 @@ HOMEPAGE_CONTENT_PATH = (
     / 'homepage_content.json'
 )
 
+# By the names that YouTube's 2012 stylesheets have for the categories' icons.
 CATEGORY_DISPLAY_NAMES = {
     'animals': 'Pets & Animals',
     'comedy': 'Comedy',
     'entertainment': 'Entertainment',
     'film': 'Film & Animation',
     'gadgets': 'Gaming',
+    'howto': 'Howto & Style',
     'music': 'Music',
+    'news': 'News & Politics',
     'people': 'People & Blogs',
+    'science': 'Science & Technology',
+    'sports': 'Sports',
     'travel': 'Travel & Events',
 }
 
@@ -67,19 +72,9 @@ def load_homepage_content() -> list[FeedItem]:
 
 
 def get_homepage_categories() -> list[dict[str, str]]:
-    categories = sorted({
-        video['category']
-        for video in load_homepage_content()
-    })
     return [
-        {
-            'feed_id': category,
-            'display_name': CATEGORY_DISPLAY_NAMES.get(
-                category,
-                category.replace('-', ' ').title(),
-            ),
-        }
-        for category in categories
+        {'feed_id': category, 'display_name': display_name}
+        for category, display_name in CATEGORY_DISPLAY_NAMES.items()
     ]
 
 

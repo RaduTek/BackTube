@@ -28,10 +28,21 @@ BackTube has the YouTube websites of five years, and every visitor can pick thei
 
 ## Home page
 
-Each hour, the home page shows the youtube.com front page that the Wayback Machine
-archived on the same date and hour in the year of your chosen version. When no capture is
-usable, it samples videos from a fallback playlist. The `BACKTUBE_FRONTPAGE_*` variables
-[configure this](configuration.md).
+The home page shows popular videos that were uploaded in the week before today's date, in
+the year of your chosen version. BackTube finds them with one YouTube search per category
+and stores them. The first visit to a version waits a few seconds at most for the
+searches; after that, each day's searches run in the background while the page shows the
+videos of the days before. The selection changes every hour. View counts are today's.
+
+The categories in the guides of 2012 and 2013 start with the week's videos too, followed
+by popular ones from the whole year. The first visit to a category runs two more searches,
+which are then stored for good. In 2012, "Trending" has the week's most viewed videos and
+"Popular" the year's.
+
+Set `BACKTUBE_FRONTPAGE_SCRAPE=True` to see the real youtube.com front page instead, as the
+Wayback Machine archived it on the same date and hour. These pages take several seconds to
+load the first time, and the searches fill in when no capture is usable. The
+`BACKTUBE_FRONTPAGE_*` variables [configure this](configuration.md).
 
 ## Video statistics
 

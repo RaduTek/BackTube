@@ -9,8 +9,8 @@
 ### Five layouts, from 2009 to 2013
 
 Every version is rendered with the templates and assets of its era: home page, search,
-watch page, comments, channels and playlists. Even the home page's videos come from
-YouTube's archived front pages of that year. Switch at any time at `/backtube`; each
+watch page, comments, channels and playlists. Even the home page's videos are
+from the same week of that year. Switch at any time at `/backtube`; each
 visitor has their own choice. [More about the layouts](docs/layouts.md)
 
 ### Fast streaming, in browsers old and new

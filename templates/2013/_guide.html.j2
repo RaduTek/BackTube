@@ -8,11 +8,14 @@
     </a>
 </li>
 {% endmacro %}
-{# YouTube's own pictures for these feeds, where it had one. #}
+{# YouTube's own icons for these feeds, where it had one. The others are drawn after the
+   icons of 2012, in the same style. #}
 {% set icons = {
     'youtube': 'tnHdj3df7iM',
     'music': 'p-Rdqh3z4Uc',
+    'sports': '7Dr1BKwqctY',
     'gadgets': 'hfZhJdhTqX8',
+    'news': 'PvDBPPFfuaM',
 } %}
 <div id="guide-container"{% if guide_collapsed %} class="collapsible-guide"{% endif %}>
     <div id="guide-main" class="guide-module {{ 'collapsed' if guide_collapsed else '' }} spf-nolink">
@@ -32,7 +35,7 @@
                             <div class="guide-channels-content yt-scrollbar">
                                 <ul id="guide-channels" class="guide-channels-list guide-item-container yt-uix-scroller filter-has-matches">
                                     {% for feed in guide_feeds() %}
-                                    {{ item(feed.url, feed.display_name, feed.feed_id, '//i1.ytimg.com/li/' ~ icons[feed.feed_id] ~ '/default.jpg' if feed.feed_id in icons else feed.thumbnail_url) }}
+                                    {{ item(feed.url, feed.display_name, feed.feed_id, '//i1.ytimg.com/li/' ~ icons[feed.feed_id] ~ '/default.jpg' if feed.feed_id in icons else '/site_assets/2013/guide/' ~ feed.feed_id ~ '.png') }}
                                     {% endfor %}
                                 </ul>
                             </div>
