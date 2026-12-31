@@ -3,7 +3,7 @@
    beside every layout's own scripts and styles. */
 (function () {
     var EDGE = 50;          // px from the left edge within which the cursor shows the tab
-    var HIDE_MS = 600;      // how long the tab stays after the cursor has left
+    var HIDE_MS = 2000;     // how long the tab stays after the cursor has left
     var OPEN_MS = 250;      // has to match the transitions in the styles
     var SLIDE_MS = 400;
     var WHEEL_MS = 150;     // at most one step per this time, as touchpads send many events
