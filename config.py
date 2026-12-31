@@ -53,6 +53,9 @@ class Config:
     # Seconds a request waits for a first-time fetch before serving the
     # fallback; the fetch keeps going in the background and is stored.
     frontpage_timeout: float = float(os.getenv('BACKTUBE_FRONTPAGE_TIMEOUT', '8'))
+    # Whether to remember what each visitor watches, to recommend videos on the home page.
+    # Visitors can turn it off for themselves on the settings page.
+    recommendations: bool = is_boolean_string(os.getenv('BACKTUBE_RECOMMENDATIONS', 'True'))
     # Cache cleanup (helpers/cleanup.py). Downloaded media expires this many days
     # after its last view (or its download, if never viewed) unless its media doc
     # has ``keep: true``; proxied responses expire this many days after they were

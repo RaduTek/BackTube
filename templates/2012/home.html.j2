@@ -59,6 +59,11 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-guide-vfl13boML.css">
+{# YouTube's own icons don't have one for this. #}
+<style>
+    .guide-item .system-icon.recommended { background: url(/site_assets/2012/guide/recommended.png) no-repeat 0 0; }
+    .feed-header .feed-header-icon.recommended { background: url(/site_assets/2012/guide/recommended-header.png) no-repeat 0 0; }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -85,8 +90,21 @@
 
         <div class="guide">
             <div class="guide-section yt-uix-expander  first ">
+                {% if has_recommended %}
                 <h3 class="guide-item-container selected-child">
-                    <a class="guide-item selected" data-feed-name="youtube" data-feed-type="system">
+                    <a class="guide-item selected" data-feed-name="recommended" data-feed-type="system">
+                        <span class="thumb">
+                            <img src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""
+                                class="system-icon recommended">
+                        </span>
+                        <span class="display-name">
+                            Recommended
+                        </span>
+                    </a>
+                </h3>
+                {% endif %}
+                <h3 class="guide-item-container{{ '' if has_recommended else ' selected-child' }}">
+                    <a class="guide-item{{ '' if has_recommended else ' selected' }}" data-feed-name="youtube" data-feed-type="system">
                         <span class="thumb">
                             <img src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""
                                 class="system-icon category">
@@ -129,7 +147,7 @@
     </div>
 
     <div id="feed">
-        <div id="feed-system-youtube" class="individual-feed" data-loaded="true" data-feed-name="youtube" data-feed-type="system">
+        <div id="feed-system-{{ feed_name }}" class="individual-feed" data-loaded="true" data-feed-name="{{ feed_name }}" data-feed-type="system">
             {% include "2012/home_feed.html.j2" %}
         </div>
 

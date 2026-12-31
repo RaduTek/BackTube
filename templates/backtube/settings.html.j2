@@ -68,6 +68,9 @@
     .bt-versions-js .bt-versions-next { right: 5px; background-position: -22px -22px; }
     .bt-versions-js .bt-versions-arrow.disabled { cursor: default; opacity: 0.2; filter: alpha(opacity=20); }
 
+    #bt-recommendations { width: 970px; margin: 0 auto 15px; text-align: left; }
+    #bt-recommendations h2 { margin: 0; padding: 5px 0; font: bold 13px arial, sans-serif; }
+
     /* "Advanced settings": collapsed by script, so it stays open without JavaScript. */
     #bt-advanced { width: 970px; margin: 0 auto 15px; text-align: left; }
     #bt-advanced .yt-uix-expander-head { margin: 0; padding: 5px 0; border: 0; background: transparent; font: bold 13px arial, sans-serif; text-align: left; }
@@ -106,6 +109,29 @@
     <button type="submit" class="bt-versions-submit yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Save</span></button>
     <p class="bt-versions-note">The version of the YouTube website to show. Saved in this browser only.</p>
 </form>
+
+{%- if has_recommendations %}
+<form action="/backtube" method="post" id="bt-recommendations">
+    <input type="hidden" name="form" value="recommendations">
+    <h2>Recommendations</h2>
+    <!--[if lt IE 9]><div id="ie"><![endif]-->
+    <div class="bt-setting">
+        <label class="yt-uix-form-input-checkbox-container{% if recommendations %} checked{% endif %}">
+            <input type="checkbox" name="recommendations" value="true"{% if recommendations %} checked{% endif %}>
+            <span class="yt-uix-form-input-checkbox-element"></span>
+            <span class="yt-uix-form-input-label">Recommend videos based on what I watch</span>
+        </label>
+        <p class="bt-muted">Shows recommended videos on the home page once you have watched a few. This server remembers what this browser watched for 30 days. While this is off, nothing new is remembered.</p>
+        <p><input type="submit" name="clear_history" value="Clear watch history" class="yt-uix-button yt-uix-button-default"></p>
+    </div>
+    <!--[if lt IE 9]></div><![endif]-->
+    <div class="bt-settings-save">
+        <button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Save</span></button>
+        <input type="submit" name="reset" value="Reset to defaults" class="yt-uix-button yt-uix-button-default">
+        <span class="bt-settings-note bt-muted">{% if recommendations_note %}<strong>{{ recommendations_note }}</strong>{% else %}Saved in this browser only.{% endif %}</span>
+    </div>
+</form>
+{%- endif %}
 
 <form action="/backtube" method="post" id="bt-advanced" class="yt-uix-expander">
     {%- if not saved %}
@@ -158,7 +184,7 @@
     jQuery(function ($) {
         var $advanced = $('#bt-advanced');
         var $head = $advanced.children('.yt-uix-expander-head');
-        var $inputs = $advanced.find('input[type=radio], input[type=checkbox]');
+        var $inputs = $('#bt-recommendations, #bt-advanced').find('input[type=radio], input[type=checkbox]');
 
         function updateHead() {
             $head.attr('aria-expanded', String(!$advanced.hasClass('yt-uix-expander-collapsed')));

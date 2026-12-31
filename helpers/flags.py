@@ -15,6 +15,7 @@ class Flags(TypedDict):
     preferred_version: str
     preferred_player: str
     preferred_flash_version: str
+    recommendations: str
 
 
 # Layouts the user can choose from, by preferred_version value.
@@ -43,6 +44,8 @@ DEFAULT_FLAGS = Flags(
     preferred_player='auto',
     # "default", or a version from flash.SWF_URLS
     preferred_flash_version='default',
+    # Whether to remember what the user watches and recommend videos
+    recommendations='true',
 )
 
 def get_flags() -> Flags:

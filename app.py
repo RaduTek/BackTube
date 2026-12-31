@@ -6,7 +6,7 @@ from werkzeug.exceptions import HTTPException
 from config import config
 from pages import accounts, api, browse, home, search, watch, channel, embed, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
-from helpers import cleanup, flv, player, share, video_token, viewcount, visitor
+from helpers import cleanup, flv, player, recommendations, share, video_token, viewcount, visitor
 from helpers.flags import LAYOUTS, get_layout, has_unknown_layout, use_layout
 from helpers.formats import get_all_formatters
 from helpers.gdata.params import requested_delivery
@@ -201,9 +201,11 @@ def media(filename):
     if response.status_code in (200, 206):
         request_info = (request.method, filename, request.headers.get('Range'))
         if video_token.enabled():
-            viewcount.count_signed_view(*request_info, params['pt'])
+            counted = viewcount.count_signed_view(*request_info, params['pt'])
         else:
-            viewcount.count_view(*request_info, visitor.client_address())
+            counted = viewcount.count_view(*request_info, visitor.client_address())
+        if counted:
+            recommendations.record_view(viewcount.video_id_for(filename))
     return response
 
 

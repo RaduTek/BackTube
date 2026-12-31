@@ -62,6 +62,21 @@ and dislikes on YouTube, and its **BackTube views**: how often it was played on 
 in any layout or embedded player. In 2010 it is the box with the view count, and in 2009
 the "Statistics & Data" section.
 
+## Recommendations
+
+Once a visitor has watched a few videos, the home page recommends others: those related to
+several of the videos they watched lately, or to the latest ones. In 2009, 2010 and 2011
+it starts with "Recommended for You". In 2012 and 2013 the guide gets a "Recommended" item,
+which the home page then opens with; the usual videos are under "From YouTube" and
+"Popular on YouTube". Recommendations come from the suggestions that the watch pages have stored already, so
+they need no requests to YouTube, and the selection changes every hour.
+
+For this, BackTube remembers what each visitor watched for 30 days, by the random ID in
+their `backtube_visitor` cookie. Under "Recommendations" on the settings page
+(`/backtube`), visitors can turn this off or clear their watch history.
+`BACKTUBE_RECOMMENDATIONS=False` turns it off for everyone. API clients have no such ID,
+so nothing is remembered about them.
+
 ## Dashboard
 
 Besides the version switcher, `/backtube` has local view counts, the popularity of each

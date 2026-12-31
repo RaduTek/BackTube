@@ -6,11 +6,12 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from helpers import cleanup, flash
+from helpers import cleanup, flash, visitor
 from helpers.commit import COMMIT
-from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, get_layout, set_flag
+from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, get_flag_bool, get_layout, set_flag
 from helpers.pager import create_pager_props
 from helpers.player import QUALITY_TAGS, AUDIO_QUALITY_ORDER, _media_abs_path
+from helpers.store import history as history_store
 from helpers.store import layouts as layouts_store
 from helpers.store import views as views_store
 from helpers.useragent import browser_name, os_name
@@ -28,6 +29,14 @@ FLASH_VERSIONS = {'default': 'Default', **{version: version for version in flash
 ADVANCED_SETTINGS = {
     'player': ('preferred_player', PLAYERS),
     'flash_version': ('preferred_flash_version', FLASH_VERSIONS),
+}
+
+# What the settings page's "Recommendations" form did, by its URL's ``recommendations`` value.
+RECOMMENDATIONS_NOTES = {
+    'saved': 'Settings saved.',
+    'reset': 'Settings reset to defaults.',
+    'cleared': 'Watch history cleared.',
+    'failed': "The watch history couldn't be cleared. Try again later.",
 }
 
 PERIOD_LABELS = {
@@ -215,16 +224,41 @@ def settings_page():
         flash_versions=FLASH_VERSIONS,
         flash_version=_current_flash_version(),
         saved=request.args.get('saved'),
+        has_recommendations=config.recommendations,
+        recommendations=get_flag_bool('recommendations'),
+        recommendations_note=RECOMMENDATIONS_NOTES.get(request.args.get('recommendations', '')),
     )
+
+
+def _save_recommendations():
+    """Store the "Recommendations" form's setting, or clear the watch history."""
+
+    def back(result: str):
+        return redirect(f'/backtube?recommendations={result}#bt-recommendations', code=303)
+
+    if 'clear_history' in request.form:
+        return back('cleared' if history_store.clear(visitor.visitor_id()) else 'failed')
+    if 'reset' in request.form:
+        response = back('reset')
+        response.delete_cookie(COOKIE_PREFIX + 'recommendations', path='/', samesite='Lax')
+        return response
+
+    response = back('saved')
+    # Browsers don't send unchecked checkboxes
+    set_flag(response, 'recommendations', 'true' if 'recommendations' in request.form else 'false')
+    return response
 
 
 @backtube_pages.post("/", strict_slashes=False)
 def save_settings():
     """Store the submitted form's settings in this browser's cookies.
 
-    A new version opens the page the user came from; the advanced settings return to their form.
-    Their reset button removes the cookies, so that the defaults apply again.
+    A new version opens the page the user came from; the other forms return to themselves.
+    Their reset buttons remove the cookies, so that the defaults apply again.
     """
+
+    if request.form.get('form') == 'recommendations':
+        return _save_recommendations()
 
     if 'layout' in request.form:
         fields = {'layout': ('preferred_version', LAYOUTS)}

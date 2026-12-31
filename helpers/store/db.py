@@ -29,6 +29,7 @@ MUSIC_PAGES_COLLECTION = 'music_pages'
 FRONTPAGE_COLLECTION = 'frontpage_snapshots'
 VIDEO_VIEWS_COLLECTION = 'video_views'
 VIEW_DEDUPE_COLLECTION = 'view_dedupe'
+VISITOR_HISTORY_COLLECTION = 'visitor_history'
 LAYOUT_STATS_COLLECTION = 'layout_stats'
 MAINTENANCE_COLLECTION = 'maintenance'
 
@@ -56,6 +57,10 @@ _INDEX_SPECS: dict[str, list[tuple[tuple, dict]]] = {
     # short-lived per-client markers that suppress repeat views; the TTL only
     # cleans up, the window itself is enforced on read (helpers/store/views.py)
     VIEW_DEDUPE_COLLECTION: [_TTL_INDEX],
+    VISITOR_HISTORY_COLLECTION: [
+        (([('visitor', ASCENDING), ('watched_at', DESCENDING)],), {}),
+        _TTL_INDEX,
+    ],
     LAYOUT_STATS_COLLECTION: [],  # durable: one small doc per layout per UTC day
     MAINTENANCE_COLLECTION: [],  # one small doc per background job (lease + last report)
     FEED_ENTRIES_COLLECTION: [

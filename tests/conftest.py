@@ -3,6 +3,7 @@ from unittest import mock
 import pytest
 
 from helpers import categoryfeeds, frontpage, movies, player, sources
+from helpers.store import history as history_store
 from helpers.store import layouts as layouts_store
 
 
@@ -13,6 +14,15 @@ def layout_stats():
     collection = mock.Mock()
     collection.aggregate.return_value = []
     with mock.patch.object(layouts_store, 'get_collection', return_value=collection):
+        yield collection
+
+
+@pytest.fixture(autouse=True)
+def visitor_history():
+    """The same for what visitors watched: nothing, unless a test says otherwise."""
+
+    collection = mock.MagicMock()
+    with mock.patch.object(history_store, 'get_collection', return_value=collection):
         yield collection
 
 

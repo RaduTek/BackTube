@@ -5,6 +5,7 @@ from helpers.categoryfeeds import get_category_videos
 from helpers.flags import LAYOUTS, chosen_layout, get_layout, set_flag
 from helpers.frontpage import get_frontpage, template_year
 from helpers.homepage import get_homepage_categories, get_homepage_videos
+from helpers.recommendations import get_recommendations
 
 
 def _current_frontpage():
@@ -21,6 +22,26 @@ def _category_videos(feed_name: str, limit: int = 20) -> list[dict]:
         # The searches failed: use the built-in list.
         or get_homepage_videos(feed_name, limit)
     )
+
+
+RECOMMENDED_TITLE = 'Recommended for You'
+# The guides' name for the same, in 2012 and 2013
+RECOMMENDED_FEED = 'recommended'
+RECOMMENDED_FEED_TITLE = 'Recommended'
+RECOMMENDED_COUNT_2012 = 20
+
+
+def _with_recommended(modules: list[dict], **fields) -> list[dict]:
+    """Put the visitor's recommendations first, if there are any."""
+
+    recommended = get_recommendations()
+    if not recommended:
+        return modules
+    return [
+        {'title': RECOMMENDED_TITLE, 'videos': recommended, **fields},
+        # An archived page can have such a module of its own
+        *(module for module in modules if module['title'] != RECOMMENDED_TITLE),
+    ]
 
 
 def _home_2012():
@@ -44,13 +65,15 @@ def _home_2012():
     } for category in get_homepage_categories())
 
     frontpage = _current_frontpage()
+    recommended = get_recommendations(RECOMMENDED_COUNT_2012)
     return render_template(
         get_preferred_template('home'), 
         homepage=True,
         feeds=system_feeds,
-        feed_name='youtube',
-        feed_display_name='From YouTube',
-        videos=frontpage['videos'],
+        has_recommended=bool(recommended),
+        feed_name=RECOMMENDED_FEED if recommended else 'youtube',
+        feed_display_name=RECOMMENDED_FEED_TITLE if recommended else 'From YouTube',
+        videos=recommended or frontpage['videos'],
         spotlight=frontpage['spotlight'],
         featured=frontpage['featured'],
     )
@@ -99,7 +122,7 @@ def _home_2011():
     return render_template(
         get_preferred_template('home'),
         homepage=True,
-        module_rows=_module_rows(modules),
+        module_rows=_module_rows(_with_recommended(modules)),
         spotlight=frontpage['spotlight'],
         side_modules=_group_by_section(frontpage['featured'], 'Featured'),
     )
@@ -134,7 +157,7 @@ def _home_2009():
     return render_template(
         get_preferred_template('home'),
         homepage=True,
-        modules=modules,
+        modules=_with_recommended(modules, view='grid'),
         spotlight=frontpage['spotlight'],
         side_modules=_group_by_section(frontpage['featured'], 'Featured Videos'),
     )
@@ -185,7 +208,23 @@ def _feed_context_2013(videos: list[dict], title: str) -> dict:
 
 
 def _home_2013():
-    """Render the 2013 version of the home page"""
+    """Render the 2013 version of the home page: the guide's first item"""
+
+    if recommended := get_recommendations(FEED_SIZE):
+        context = _category_context_2013(recommended, RECOMMENDED_TITLE)
+        for module in context['side_modules']:
+            module['title'] = 'More for You'
+        return render_template(
+            get_preferred_template('home'),
+            homepage=True,
+            guide_selected=RECOMMENDED_FEED,
+            **context,
+        )
+    return _popular_2013()
+
+
+def _popular_2013():
+    """Render "Popular on YouTube", the videos of the 2013 home page"""
 
     videos = _current_frontpage()['videos']
     if not any(video.get('section') for video in videos):
@@ -229,10 +268,12 @@ def _category_context_2013(videos: list[dict], title: str) -> dict:
 
 
 def feed_page(feed_name: str):
-    """A category's page, which the 2013 guide links to."""
+    """The page of a category, or of "Popular on YouTube", which the 2013 guide links to."""
 
     if get_layout() != '2013':
         return redirect('/')
+    if feed_name == 'youtube':
+        return _popular_2013()
     category = next((c for c in get_homepage_categories() if c['feed_id'] == feed_name), None)
     if category is None:
         abort(404)
@@ -244,10 +285,18 @@ def feed_page(feed_name: str):
 
 
 def guide_feeds() -> list[dict]:
-    """The items of the 2013 guide, for its template."""
+    """The items of the 2013 guide, for its template. The first one is the home page."""
 
+    recommended = [
+        {'feed_id': RECOMMENDED_FEED, 'display_name': RECOMMENDED_FEED_TITLE, 'url': '/'},
+    ] if get_recommendations(FEED_SIZE) else []
     return [
-        {'feed_id': 'youtube', 'display_name': 'Popular on YouTube', 'url': '/'},
+        *recommended,
+        {
+            'feed_id': 'youtube',
+            'display_name': 'Popular on YouTube',
+            'url': '/feed/youtube' if recommended else '/',
+        },
         *({**category, 'url': f"/feed/{category['feed_id']}"} for category in get_homepage_categories()),
     ]
 
@@ -290,6 +339,7 @@ def guide_ajax():
         'youtube': 'From YouTube',
         'trending': 'Trending',
         'popular': 'Popular',
+        RECOMMENDED_FEED: RECOMMENDED_FEED_TITLE,
     }
     display_names.update({
         category['feed_id']: category['display_name']
@@ -299,11 +349,12 @@ def guide_ajax():
         feed_name,
         feed_name.replace('-', ' ').title(),
     )
-    videos = (
-        _current_frontpage()['videos']
-        if feed_name == 'youtube'
-        else _category_videos(feed_name)
-    )
+    if feed_name == 'youtube':
+        videos = _current_frontpage()['videos']
+    elif feed_name == RECOMMENDED_FEED:
+        videos = get_recommendations(RECOMMENDED_COUNT_2012)
+    else:
+        videos = _category_videos(feed_name)
     context = (
         _feed_context_2013(videos, display_name)
         if get_layout() == '2013'

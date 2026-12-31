@@ -21,7 +21,7 @@ This module is intentionally decoupled from the InnerTube layer: callers pass a
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Iterable, Mapping
 
 from pymongo import ASCENDING, UpdateOne
 
@@ -94,6 +94,19 @@ def get_entries(feed_id: str, start: int, count: int) -> list[dict]:
         return list(cursor)
     except Exception:
         logger.exception('feed_store.get_entries failed for %s', feed_id)
+        return []
+
+
+def get_first_entries(feed_ids: Iterable[str], count: int) -> list[dict]:
+    """Return the first ``count`` stored entries of each of several feeds, in no order."""
+
+    try:
+        return list(get_collection(FEED_ENTRIES_COLLECTION).find(
+            {'feed_id': {'$in': list(feed_ids)}, 'position': {'$lt': count}},
+            {'feed_id': 1, 'position': 1, 'id': 1, 'type': 1},
+        ))
+    except Exception:
+        logger.exception('feed_store.get_first_entries failed')
         return []
 
 
