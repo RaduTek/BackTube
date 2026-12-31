@@ -4,9 +4,9 @@ from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from pages import accounts, api, browse, home, search, watch, channel, embed, playlist, music_api, share as share_pages, get_preferred_template
+from pages import accounts, api, browse, home, search, watch, channel, embed, login, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
-from helpers import cleanup, flv, player, recommendations, share, video_token, viewcount, visitor
+from helpers import accounts as user_accounts, cleanup, flv, player, recommendations, share, video_token, viewcount, visitor
 from helpers.flags import LAYOUTS, get_layout, has_unknown_layout, use_layout
 from helpers.formats import get_all_formatters
 from helpers.gdata.params import requested_delivery
@@ -32,6 +32,11 @@ app.add_template_global(share.watch_url, 'share_watch_url')
 app.add_template_global(share.embed_url, 'share_embed_url')
 app.jinja_env.globals['embed_versions'] = LAYOUTS
 app.add_template_global(get_layout)
+app.add_template_global(user_accounts.current_user)
+app.add_template_global(user_accounts.display_name)
+app.add_template_global(user_accounts.account_menu)
+app.add_template_global(user_accounts.sign_out_url)
+app.add_template_global(user_accounts.csrf_token)
 
 # one worker per cycle deletes expired / unknown cache files (helpers/cleanup.py)
 cleanup.start_scheduler()
@@ -46,7 +51,11 @@ app.register_blueprint(channel.bp)
 def identify_visitor():
     """Only on pages: API clients, players and fragments don't start a visit."""
 
-    if request.endpoint in LAYOUT_ENDPOINTS or request.blueprint == backtube_pages.name:
+    if (
+        request.endpoint in LAYOUT_ENDPOINTS
+        or request.endpoint == 'login_route'
+        or request.blueprint == backtube_pages.name
+    ):
         visitor.identify()
 
 
@@ -90,6 +99,14 @@ def formatters():
 @app.get("/")
 def home_route():
     return home.home_page()
+
+@app.route("/login", methods=['GET', 'POST'])
+def login_route():
+    return login.login_page()
+
+@app.get("/logout")
+def logout_route():
+    return login.logout()
 
 @app.get("/feed/<feed_name>")
 def feed_route(feed_name):

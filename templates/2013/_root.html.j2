@@ -26,7 +26,9 @@
         {% block masthead_container -%}
         <div id="yt-masthead">
             <a id="logo-container" href="/" title="YouTube home"><img id="logo" src="{{ root_macros.pixel }}" alt="YouTube home"></a>
-            <div id="yt-masthead-signin"><button href="#" onclick=";return false;" type="button" class="yt-uix-button yt-uix-button-primary" role="button"><span class="yt-uix-button-content">Sign in</span></button></div>
+            <div id="yt-masthead-signin">{% if current_user() %}<button type="button" class="yt-uix-button yt-uix-button-default" onclick="return false;" role="button"><span class="yt-uix-button-content">{{ display_name(current_user()) | truncate(24, true) }}</span> <img class="yt-uix-button-arrow" src="{{ root_macros.pixel }}" alt=""><ul class="yt-uix-button-menu yt-uix-button-menu-text hid">
+                    {%- for url, label in account_menu() %}<li><a class="yt-uix-button-menu-item" href="{{ url }}">{{ label }}</a></li>{% endfor -%}
+                </ul></button> <a class="yt-uix-button yt-uix-button-default" href="{{ sign_out_url() }}"><span class="yt-uix-button-content">Sign out</span></a>{% else %}<a href="/login" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Sign in</span></a>{% endif %}</div>
             <div id="yt-masthead-content">
                 <span id="masthead-upload-button-group"><a href="#" class="yt-uix-button yt-uix-sessionlink yt-uix-button-default"><span class="yt-uix-button-content">Upload</span></a></span>
                 <form id="masthead-search" class="search-form consolidated-form" action="/results" onsubmit="if (document.getElementById('masthead-search-term').value == '') return false;">
@@ -104,7 +106,7 @@
 </div>
 
 {% block page_overlays -%}
-<div id="shared-addto-watch-later-login" class="hid"><a href="#" class="sign-in-link">Sign in</a> to add this to Watch Later</div>
+<div id="shared-addto-watch-later-login" class="hid"><a href="/login" class="sign-in-link">Sign in</a> to add this to Watch Later</div>
 <div id="shared-addto-menu" style="display: none;" class="hid sign-in"></div>
 {%- endblock %}
 

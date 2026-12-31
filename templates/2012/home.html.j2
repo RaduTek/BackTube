@@ -71,13 +71,14 @@
 <div class="guide-layout-container enable-fancy-subscribe-button">
 
     <div class="guide-container">
+        {% if not current_user() %}
         <div id="guide-builder-promo">
             <h2>
                 Sign in to add channels to your homepage
             </h2>
             <div id="guide-builder-promo-buttons" class="signed-out">
                 <button
-                    href="#"
+                    href="/login"
                     type="button" class=" yt-uix-button yt-uix-button-dark"
                     onclick=";window.location.href=this.getAttribute('href');return false;"
                     role="button"><span class="yt-uix-button-content">Sign In </span></button>
@@ -87,6 +88,7 @@
                     role="button"><span class="yt-uix-button-content">Create Account </span></button>
             </div>
         </div>
+        {% endif %}
 
         <div class="guide">
             <div class="guide-section yt-uix-expander  first ">

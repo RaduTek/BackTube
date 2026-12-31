@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timezone
+from typing import Callable
 from urllib.parse import unquote, urlencode, urlsplit
 
 from flask import Blueprint, abort, current_app, redirect, render_template, request
@@ -187,6 +188,16 @@ def _remember_return_url(response):
 def _layout_url(url: str | None) -> str | None:
     """The path and query of a URL on this site that uses the chosen layout, or else ``None``."""
 
+    return _site_url(url, lambda endpoint: endpoint in LAYOUT_ENDPOINTS)
+
+
+def local_url(url: str | None) -> str | None:
+    """The same for the BackTube pages too: anywhere a user can return to after signing in."""
+
+    return _site_url(url, lambda endpoint: endpoint in LAYOUT_ENDPOINTS or endpoint.startswith(f'{backtube_pages.name}.'))
+
+
+def _site_url(url: str | None, is_allowed: Callable[[str], bool]) -> str | None:
     if not url:
         return None
 
@@ -197,7 +208,7 @@ def _layout_url(url: str | None) -> str | None:
         endpoint, _args = current_app.url_map.bind('').match(unquote(parts.path), method='GET')
     except (ValueError, HTTPException):
         return None
-    if endpoint not in LAYOUT_ENDPOINTS:
+    if not is_allowed(endpoint):
         return None
     return f'{parts.path}?{parts.query}' if parts.query else parts.path
 

@@ -99,9 +99,17 @@
                 <div id="masthead-user-bar">
                     <div id="masthead-user">
                         <div id="masthead-user-display">
+                            {%- if current_user() %}
+                            <button type="button" class="yt-uix-button yt-uix-button-text" onclick="return false;" role="button"><span class="yt-uix-button-content">{{ display_name(current_user()) | truncate(24, true) }}</span> <img class="yt-uix-button-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""><ul class="yt-uix-button-menu yt-uix-button-menu-text hid">
+                    {%- for url, label in account_menu() %}<li><a class="yt-uix-button-menu-item" href="{{ url }}">{{ label }}</a></li>{% endfor -%}
+                </ul></button>
+                            <span class="masthead-link-separator">|</span>
+                            <a class="end" href="{{ sign_out_url() }}">Sign Out</a>
+                            {%- else %}
                             <a class="start" href="#">Create Account</a>
                             <span class="masthead-link-separator">|</span>
-                            <a class="end" href="#">Sign In</a>
+                            <a class="end" href="/login">Sign In</a>
+                            {%- endif %}
                         </div>
                     </div>
                 </div>

@@ -1,10 +1,16 @@
 from unittest import mock
 
+import mongomock
 import pytest
 
 from helpers import categoryfeeds, frontpage, movies, player, sources
+from helpers.store import db as store_db
 from helpers.store import history as history_store
 from helpers.store import layouts as layouts_store
+from helpers.store import users as users_store
+
+# The stores that the ``database`` fixture gives an in-memory database
+ACCOUNT_STORES = [users_store]
 
 
 @pytest.fixture(autouse=True)
@@ -60,3 +66,21 @@ def film_trailers():
     with mock.patch.object(movies, 'genre_trailers', return_value=[]) as by_genre, \
          mock.patch.object(movies, 'new_trailers', return_value=[]) as new:
         yield by_genre, new
+
+
+@pytest.fixture(autouse=True)
+def database(monkeypatch):
+    """An empty database in memory, for the accounts and everything that belongs to them."""
+
+    memory = mongomock.MongoClient(tz_aware=False)['backtube']
+
+    def get_collection(name):
+        collection = memory[name]
+        for args, kwargs in store_db._INDEX_SPECS.get(name, []):
+            if 'expireAfterSeconds' not in kwargs:
+                collection.create_index(*args, **kwargs)
+        return collection
+
+    for store in ACCOUNT_STORES:
+        monkeypatch.setattr(store, 'get_collection', get_collection)
+    return memory

@@ -5,7 +5,7 @@
 ## Tests
 
 ```sh
-pip install pytest
+pip install pytest mongomock
 pytest
 ```
 

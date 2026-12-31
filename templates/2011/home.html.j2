@@ -36,16 +36,18 @@
 
 {% block content %}
 <div id="homepage-main-content" class="ytg-4col homepage-non-interactive">
+    {% if not current_user() %}
     <div id="iyt-login-suggest-box">
         <div class="yt-alert yt-alert-promo yt-rounded"><div class="yt-alert-content">
             <div id="signup-promo-message">Join the largest worldwide video-sharing community!</div>
             <div id="signup-promo-links">
                 <button type="button" class="yt-uix-button" onclick="return false;" role="button"><span class="yt-uix-button-content">Create Account ›</span></button>
                 <span id="signup-promo-have-account">Already have an account? </span>
-                <a href="#">Sign In</a>
+                <a href="/login">Sign In</a>
             </div>
         </div></div>
     </div>
+    {% endif %}
 
     <div class="h2-links-black" id="dragdrop" style="overflow: hidden; clear: both;">
         {% for row in module_rows %}

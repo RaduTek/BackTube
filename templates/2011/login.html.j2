@@ -1,0 +1,40 @@
+{% extends "2011/_root.html.j2" %}
+
+{% block title %}YouTube - Sign In{% endblock %}
+
+{% block extra_css %}
+<style>
+    #bt-login-page { padding: 15px 0 60px; overflow: hidden; zoom: 1; }
+    #bt-login-page ul { list-style: disc; padding-left: 20px; }
+    #bt-login th { text-align: right; font-weight: bold; padding: 5px 8px 5px 0; white-space: nowrap; vertical-align: middle; }
+    #bt-login td { padding: 5px 0; }
+    #bt-login input.bt-text { width: 170px; }
+    #bt-login-page h1 { font-size: 20px; font-weight: normal; margin: 0 0 14px; }
+    #bt-login-about { float: left; width: 520px; font-size: 13px; line-height: 1.6; color: #444; }
+    #bt-login-box { float: right; width: 360px; border: 1px solid #ccc; background: #f6f6f6; padding: 16px; font-size: 13px; }
+    #bt-login-box h2 { font-size: 16px; font-weight: normal; margin: 0 0 8px; }
+    #bt-login input.bt-text { border: 1px solid #ccc; padding: 4px; }
+</style>
+{% endblock %}
+
+{% block alerts %}{% if error %}{{ m.alert(error, 'error') }}{% endif %}{% endblock %}
+
+{% block content %}
+{% set input_class = 'bt-text' %}
+{% set submit %}<button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Sign In</span></button>{% endset %}
+<div id="bt-login-page">
+    <div id="bt-login-about">
+        <h1>Sign in to YouTube</h1>
+        <p>With an account on this BackTube server, you can:</p>
+        <ul>
+            <li>Rate, favorite and comment on videos</li>
+            <li>Subscribe to channels and make playlists</li>
+            <li>Find the videos you watched in your history</li>
+        </ul>
+    </div>
+    <div id="bt-login-box">
+        <h2>Sign In</h2>
+        {% include '_login_form.html.j2' %}
+    </div>
+</div>
+{% endblock %}
