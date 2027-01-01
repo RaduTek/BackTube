@@ -2,6 +2,22 @@
 
 {% block title %}Admin settings - Backtube{% endblock %}
 
+{% block extra_css %}
+{{- super() }}
+<style>
+    /* Every control is centered in a line of 32px, and so is the text beside it. */
+    .bt-form th, .bt-form td { padding: 6px 0; }
+    .bt-form th { padding-right: 15px; }
+    .bt-form th label { display: block; padding: 7px 0; line-height: 18px; cursor: pointer; }
+    .bt-control { min-height: 32px; line-height: 32px; font-size: 13px; }
+    .bt-form .bt-control input, .bt-form .bt-control select { vertical-align: middle; }
+    .bt-form .bt-control input[type=text] { height: 32px; }
+    .bt-control .yt-uix-form-input-checkbox-container { margin: 0 10px 0 -2px; line-height: 0; }
+    .bt-form td .bt-muted { margin-top: 3px; }
+    .bt-control .yt-uix-form-input-checkbox-element { vertical-align: top; }
+</style>
+{% endblock %}
+
 {% macro show(setting, value) -%}
 {%- if value is sameas true %}on{% elif value is sameas false %}off{% elif setting.choices %}{{ setting.choices.get(value, value) }}{% elif value == '' %}empty{% else %}{{ value if value is string else '%g' % value }}{% endif -%}
 {%- endmacro %}
@@ -12,6 +28,8 @@
 {% endif %}
 <p class="bt-muted">These apply to the whole server within a few seconds, and replace the values from the environment variables.</p>
 
+{#- IE up to 8 has no :checked; the stylesheet has #ie .checked rules for it instead. #}
+<!--[if lt IE 9]><div id="ie"><![endif]-->
 {%- for group in groups %}
 <form class="bt-form" id="bt-{{ group.key }}" action="/backtube/admin" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -24,9 +42,13 @@
         <tr>
             <th><label for="{{ id }}">{{ setting.label }}</label></th>
             <td>
+                <div class="bt-control">
                 {%- if setting.kind.__name__ == 'bool' %}
                 {%- set checked = entered[setting.name] == 'true' if setting.name in entered else current.value %}
-                <input type="checkbox" id="{{ id }}" name="{{ setting.name }}" value="true"{% if checked %} checked{% endif %}>
+                <label class="yt-uix-form-input-checkbox-container{% if checked %} checked{% endif %}">
+                    <input type="checkbox" id="{{ id }}" name="{{ setting.name }}" value="true"{% if checked %} checked{% endif %}>
+                    <span class="yt-uix-form-input-checkbox-element"></span>
+                </label>
                 {%- elif setting.choices %}
                 {%- set chosen = entered.get(setting.name, current.value) %}
                 <select id="{{ id }}" name="{{ setting.name }}" class="yt-uix-form-input-select">
@@ -42,6 +64,7 @@
                 {%- if current.is_saved %}
                 <input type="submit" name="reset:{{ setting.name }}" value="Reset" class="yt-uix-button yt-uix-button-default" title="Back to {{ show(setting, current.unsaved) }}">
                 {%- endif %}
+                </div>
                 {%- if errors[setting.name] %}<div class="bt-error">{{ errors[setting.name] }}</div>{% endif %}
                 <div class="bt-muted">{{ setting.help }}{% if current.is_saved %} Changed here. Without that: {{ show(setting, current.unsaved) }}.{% endif %}</div>
             </td>
@@ -51,4 +74,22 @@
     </table>
 </form>
 {%- endfor %}
+<!--[if lt IE 9]></div><![endif]-->
+{% endblock %}
+
+{% block body_js %}
+<script src="/static/site_assets/backtube/jquery-1.12.4.min.js"></script>
+<script>
+    // Keeps the "checked" classes current, for IE up to 8.
+    jQuery(function ($) {
+        var $inputs = $('.bt-form input[type=checkbox]');
+        function updateChecked() {
+            $inputs.each(function () {
+                $(this).parent().toggleClass('checked', this.checked);
+            });
+        }
+        $inputs.on('click change', updateChecked);
+        updateChecked();
+    });
+</script>
 {% endblock %}
