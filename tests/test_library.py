@@ -489,3 +489,18 @@ def test_comment_field_with_a_picture(ann, layout, has_picture):
     page = watch_page(ann, layout)
     assert 'name="comment"' in page and 'comments-remaining' in page
     assert ('comments-post-profile' in page and 'comments-textarea-tip' in page) == has_picture
+
+
+def test_backtube_header(ann):
+    page = app.test_client().get('/backtube/about').text
+    assert 'href="/login"' in page and 'bt-account-menu"' not in page
+    page = ann.get('/backtube/about').text
+    menu = re.search(r'<ul id="bt-account-menu".*?</ul>', page, re.S)[0]
+    assert 'href="/login"' not in page and 'My Channel' in page and 'bt-account-picture' in page
+    assert '/my_history' in menu and '/logout?token=' in menu.split('<li')[-1]
+
+
+def test_signing_out_on_the_dashboard():
+    boss = client_of('boss', is_admin=True)
+    url = '/logout?token=' + token(boss, 'logout')
+    assert boss.get(url, headers={'Referer': 'http://localhost/backtube/admin/users'}).headers['Location'] == '/backtube'

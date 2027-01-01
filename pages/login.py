@@ -45,7 +45,10 @@ def login_page():
 
 
 def logout():
-    response = redirect(_next_url())
+    next_url = _next_url()
+    if next_url.startswith('/backtube/admin'):  # doesn't exist for visitors
+        next_url = '/backtube'
+    response = redirect(next_url)
     # A link, for browsers without JavaScript. Its token keeps other sites from signing users out.
     if accounts.is_csrf_token(request.args.get('token', ''), 'logout'):
         accounts.sign_out(response)
