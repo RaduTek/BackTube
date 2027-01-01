@@ -1,0 +1,60 @@
+{# Creating an account on this server. The forms are those of the BackTube page. It doesn't
+   look like Google's sign-up page on purpose: it must be clear whose passwords these are. #}
+{% extends "2012/_root.html.j2" %}
+{% import "2012/_macros.html.j2" as macros with context %}
+
+{% block title %}Create an account - BackTube{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/site_assets/2012/creator.css">{% endblock %}
+{% block alerts %}{% if error %}{{ macros.alert(error, 'yt-alert-error') }}{% endif %}{% endblock %}
+
+{% macro field(label, name, type='text', value='', autocomplete='off') %}
+<label for="signup-{{ name }}">{{ label }}</label>
+<input type="{{ type }}" id="signup-{{ name }}" name="{{ name }}" value="{{ value }}" class="yt-uix-form-input-text" maxlength="200" autocomplete="{{ autocomplete }}" autocapitalize="off" spellcheck="false">
+{% endmacro %}
+{% macro next(label) %}<button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">{{ label }}</span></button>{% endmacro %}
+
+{% block content %}
+<div id="signup-page">
+    <h1>Create a new BackTube account</h1>
+    {% if mode == 'closed' %}
+    <p>This server doesn't take new accounts at the moment.</p>
+    {% else %}
+    <ol class="signup-steps">
+        <li{% if not channel %} class="selected"{% endif %}><i>1</i>{{ 'Invite and channel' if mode == 'invite' else 'Your channel' }}</li>
+        <li{% if channel %} class="selected"{% endif %}><i>2</i>Username and password</li>
+        <li><i>3</i>Add channels</li>
+    </ol>
+    <div id="signup-text">
+        <h2>An account on this server</h2>
+        <p>It lets you use this BackTube server as your YouTube channel: rate and comment on videos, subscribe to channels and make playlists.</p>
+        <h2>Nothing is sent to YouTube</h2>
+        <p>Your likes, playlists, comments and history stay on this server. It never asks for your Google password.</p>
+        <p>Already have an account? <a href="/login">Sign in</a></p>
+    </div>
+    <div id="signup-box">
+        {% if channel %}
+        <div class="as-channel"><img src="{{ profile_image_url(channel.thumbnail_url) or '//s.ytimg.com/yts/img/no_videos_140-vfl5AhOQY.png' }}" alt=""><strong>How you'll appear</strong><a href="/channel/{{ channel.id }}" dir="ltr">{{ channel.name }}</a>{% if channel.handle %}<br>@{{ channel.handle }}{% endif %}</div>
+        <p>{% if is_fixed %}Your invite is for this channel. Not yours? Ask the admin who invited you for another code.
+            {%- else %}Not yours? <a href="/backtube/register?code={{ code | urlencode }}">Choose another one</a>. An admin checks that it belongs to you. Until then, you appear under your username and can't comment.{% endif %}</p><br>
+        <form action="/backtube/register" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="code" value="{{ code }}">
+            <input type="hidden" name="channel" value="{{ channel.id }}">
+            {{ field('Choose a username', 'username', value=username or '', autocomplete='username') }}
+            {{ field('Create a password', 'password', 'password', autocomplete='new-password') }}
+            {{ field('Confirm your password', 'repeat', 'password', autocomplete='new-password') }}
+            {{ next('Create account') }}
+        </form>
+        {% else %}
+        <form action="/backtube/register" method="get">
+            {{ field('Invite code' if mode == 'invite' else 'Invite code, if any', 'code', value=code or '') }}
+            {{ field('Your YouTube channel', 'channel', value=channel_text or '') }}
+            <p class="as-note">Its URL, @handle or ID. Leave it empty if your invite is for a channel.</p>
+            {{ next('Next step') }}
+        </form>
+        {% endif %}
+    </div>
+    <div style="clear: both;"></div>
+    {% endif %}
+</div>
+{% endblock %}

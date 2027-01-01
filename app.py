@@ -4,7 +4,7 @@ from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from pages import account, accounts, admin, api, browse, home, search, watch, channel, embed, library, login, playlist, music_api, share as share_pages, get_preferred_template
+from pages import account, accounts, admin, api, browse, channels, home, search, watch, channel, embed, library, login, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
 from helpers import accounts as user_accounts, cleanup, flv, library as user_library, player, recommendations, share, video_token, viewcount, visitor
 from helpers.flags import LAYOUTS, get_layout, has_unknown_layout, use_layout
@@ -35,6 +35,7 @@ app.add_template_global(get_layout)
 app.add_template_global(user_accounts.current_user)
 app.add_template_global(user_accounts.display_name)
 app.add_template_global(user_accounts.account_menu)
+app.add_template_global(user_accounts.own_channel)
 app.add_template_global(user_accounts.sign_out_url)
 app.add_template_global(user_accounts.csrf_token)
 app.add_template_global(user_accounts.account_picture)
@@ -139,6 +140,8 @@ def backtube_test():
 def guide_ajax_route():
     if request.args.get('action_load_system_feed', '') == '1':
         return home.guide_ajax()
+    if request.args.get('action_load_user_feed', '') == '1':
+        return home.guide_user_ajax()
 
     return "Invalid request", 400
 
@@ -169,6 +172,34 @@ def subscriptions_route():
 @app.get("/my_playlists")
 def playlists_route():
     return library.playlists_page()
+
+@app.get("/my_videos")
+def uploads_route():
+    return library.uploads_page()
+
+@app.get("/channels")
+def channels_route():
+    return channels.channels_page()
+
+@app.get("/playlist_bar_ajax")
+def playlist_bar_ajax_route():
+    if request.args.get('action_get_playlists_masthead', '') == '1':
+        return library.masthead_lists_ajax()
+
+    return "Invalid request", 400
+
+# YouTube's addresses for what has others here
+for old, new in {
+    '/view_all_playlists': '/my_playlists',
+    '/my_watch_later_videos': '/playlist?list=WL',
+    '/my_favorites': '/playlist?list=FL',
+    '/my_liked_videos': '/playlist?list=LL',
+}.items():
+    app.add_url_rule(old, old.strip('/'), lambda new=new: redirect(new))
+
+app.add_url_rule('/account', 'account_route', account.layout_account_page, methods=['GET'])
+app.add_url_rule('/account', 'change_account_route', account.change_account, methods=['POST'])
+app.add_url_rule('/account_advanced', 'account_advanced_route', account.advanced_page, methods=['GET'])
 
 @app.post("/my_library")
 def edit_library_route():

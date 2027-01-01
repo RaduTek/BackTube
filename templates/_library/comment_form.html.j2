@@ -2,6 +2,24 @@
 {% set blocked = comment_block() %}
 {% if blocked %}
 <div class="bt-comment-blocked">{{ blocked }} <a href="/backtube/account">Go to your account</a></div>
+{% elif get_layout() == '2012' %}
+{# As YouTube had it: its stylesheets show the count and the button once the field has focus. #}
+<div class="comments-post-container clearfix">
+    <form class="comments-post" action="/comment_servlet" method="post">
+        <input type="hidden" name="session_token" value="{{ csrf_token('ajax') }}">
+        <input type="hidden" name="video_id" value="{{ video_id }}">
+        <input type="hidden" name="reply_parent_id" value="">
+        <div class="comments-post-message yt-alert yt-alert-error" style="display: none;"><div class="yt-alert-content"></div></div>
+        <a class="comments-post-profile" href="/channel/{{ own_channel().id }}"><img src="{{ profile_image_url(account_picture()) or '//s.ytimg.com/yts/img/no_videos_140-vfl5AhOQY.png' }}" alt="{{ display_name(current_user()) }}" width="46" height="46"></a>
+        <div class="comments-textarea-container">
+            <img class="comments-textarea-tip" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="">
+            <label for="bt-comment-text">Respond to this video...</label>
+            <textarea id="bt-comment-text" name="comment" class="yt-uix-form-textarea comments-textarea" onfocus="yt.www.comments.initForm(this, false);"></textarea>
+        </div>
+        <p class="comments-remaining"><span class="comments-remaining-count">500</span> characters remaining</p>
+        <p class="comments-post-buttons"><button type="submit" class="yt-uix-button yt-uix-button-default"><span class="yt-uix-button-content">Post</span></button></p>
+    </form>
+</div>
 {% else %}
 <div class="comments-post-container clearfix">
     <form class="comments-post bt-comment-form" action="/comment_servlet" method="post">

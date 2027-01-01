@@ -125,6 +125,20 @@ button is in there. `yt$dom$getFullScreenElement()` only knew the early names of
 +                    container.appendChild(mask);
 ```
 
+### Keep the port in absolute addresses
+
+**Where:** `yt$net$ajax$send()`.
+
+**Problem:** requests with `absoluteUrl`, such as those of the "Add to" menu and the 2012
+masthead's panel, left out the port, so they failed on servers that aren't on port 80 or 443.
+
+**Change:** use `document.location.host` instead of `hostname`.
+
+```diff
+-            url = document.location.protocol + "//" + document.location.hostname + url;
++            url = document.location.protocol + "//" + document.location.host + url;
+```
+
 ### Keep the script valid for IE8
 
 The IE8 patch above goes for any new code in this script: it must be valid ES3, so no reserved

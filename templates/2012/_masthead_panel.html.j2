@@ -1,0 +1,36 @@
+{# The panel that the signed-in user's name opens. YouTube's script loads its lists, from
+   /playlist_bar_ajax. #}
+<div id="masthead-expanded" class="hid">
+    <div id="masthead-expanded-container" class="with-sandbar">
+        <div id="masthead-expanded-menus-container">
+            <span id="masthead-expanded-menu-shade"></span>
+            <div id="masthead-expanded-google-menu">
+                <span class="masthead-expanded-menu-header">Account</span>
+                <div id="masthead-expanded-menu-google-container">
+                    {% if account_picture() %}<img id="masthead-expanded-menu-gaia-photo" src="{{ profile_image_url(account_picture()) }}" alt="">{% endif %}
+                    <div id="masthead-expanded-menu-account-info"><p dir="ltr">{{ display_name(current_user()) | truncate(24, true) }}</p><p id="masthead-expanded-menu-email">{{ current_user().username }}</p></div>
+                    <div style="clear: both;">
+                        {% set items = [('/account', 'Settings'), ('/backtube', 'BackTube Settings')] + ([('/backtube/admin', 'Admin Dashboard')] if current_user().is_admin else []) %}
+                        <ul>
+                            {% for url, label in items %}<li class="masthead-expanded-menu-item"><a href="{{ url }}">{{ label }}</a></li>{% endfor %}
+                            <li class="masthead-expanded-menu-item"><a class="end" href="{{ sign_out_url() }}">Sign Out</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div id="masthead-expanded-menu">
+                <span class="masthead-expanded-menu-header">YouTube</span>
+                <ul id="masthead-expanded-menu-list">
+                    {% if own_channel() %}<li class="masthead-expanded-menu-item"><a href="/channel/{{ own_channel().id }}">My channel</a></li>{% endif %}
+                    <li class="masthead-expanded-menu-item"><a href="/my_videos">Video Manager</a></li>
+                    <li class="masthead-expanded-menu-item"><a href="/my_subscriptions">Subscriptions</a></li>
+                    <li class="masthead-expanded-menu-item"><a href="/my_history">History</a></li>
+                    <li class="masthead-expanded-menu-item"><a href="/my_playlists">Playlists</a></li>
+                </ul>
+            </div>
+        </div>
+        <div id="masthead-expanded-lists-container"><div id="masthead-expanded-loading-message">Loading...</div></div>
+        <div class="clear" style="clear: both;"></div>
+    </div>
+    <div id="masthead-expanded-acct-sw-container" class="hid"></div>
+</div>

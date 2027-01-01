@@ -157,3 +157,13 @@ def test_changing_the_password_signs_out_other_browsers():
     assert post(client, '/backtube/account', current='password', **fields).status_code == 303
     assert client.get('/backtube/account').status_code == 200
     assert other.get('/backtube/account').status_code == 302
+
+
+def test_registering_in_2012():
+    client = app.test_client()
+    client.set_cookie('backtube_preferred_version', '2012')
+    code = invites_store.create('admin')
+    assert 'signup-steps' in client.get('/backtube/register').text
+    assert 'name="username"' in client.get(f'/backtube/register?code={code}&channel=UCcats').text
+    assert register(client, code=code).headers['Location'] == '/channels?note=registered'
+    assert 'You are now registered' in client.get('/channels?note=registered').text

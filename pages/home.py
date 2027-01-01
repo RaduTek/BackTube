@@ -1,11 +1,14 @@
 from flask import abort, redirect, render_template, request
 
 from . import get_preferred_template
+from helpers import accounts, library
 from helpers.categoryfeeds import get_category_videos
 from helpers.flags import LAYOUTS, chosen_layout, get_layout, set_flag
 from helpers.frontpage import get_frontpage, template_year
 from helpers.homepage import get_homepage_categories, get_homepage_videos
+from helpers.links import channel_url
 from helpers.recommendations import get_recommendations
+from helpers.suggestions import suggested_channels
 
 
 def _current_frontpage():
@@ -29,6 +32,12 @@ RECOMMENDED_TITLE = 'Recommended for You'
 RECOMMENDED_FEED = 'recommended'
 RECOMMENDED_FEED_TITLE = 'Recommended'
 RECOMMENDED_COUNT_2012 = 20
+# The 2012 guide's item with the latest videos of all the user's channels
+SUBSCRIPTIONS_FEED = 'subscriptions'
+# The channels in the 2012 guide before "show all"
+SHOWN_SUBSCRIPTIONS = 10
+# The channels to choose from while there are none
+SUGGESTED_CHANNELS = 8
 
 
 def _with_recommended(modules: list[dict], **fields) -> list[dict]:
@@ -42,6 +51,38 @@ def _with_recommended(modules: list[dict], **fields) -> list[dict]:
         # An archived page can have such a module of its own
         *(module for module in modules if module['title'] != RECOMMENDED_TITLE),
     ]
+
+
+def _guide_user_2012() -> dict:
+    """What the 2012 guide shows above its feeds for the signed-in user."""
+
+    user = accounts.current_user()
+    if not user:
+        return {}
+    if channel := accounts.channel_of(user):
+        url = channel_url(channel['id'])
+        first = [('My channel', url), ('Videos', f'{url}/videos')]
+    else:
+        first = [('My account', '/backtube/account'), ('Playlists', '/my_playlists')]
+    links = [
+        *first,
+        ('Likes', f'/playlist?list={library.LIKED}'),
+        ('History', '/my_history'),
+        ('Watch Later', '/playlist?list=WL'),
+    ]
+    return {
+        'personal_links': [{'label': label, 'url': url} for label, url in links],
+        'subscriptions': [
+            {
+                'feed_id': channel['id'],
+                'feed_type': 'user',
+                'display_name': channel['name'],
+                'thumbnail_url': channel.get('thumbnail_url', ''),
+            }
+            for channel in sorted(library.my_subscriptions(), key=lambda channel: channel['name'].casefold())
+        ],
+        'shown_subscriptions': SHOWN_SUBSCRIPTIONS,
+    }
 
 
 def _home_2012():
@@ -76,6 +117,7 @@ def _home_2012():
         videos=recommended or frontpage['videos'],
         spotlight=frontpage['spotlight'],
         featured=frontpage['featured'],
+        **_guide_user_2012(),
     )
 
 
@@ -340,6 +382,7 @@ def guide_ajax():
         'trending': 'Trending',
         'popular': 'Popular',
         RECOMMENDED_FEED: RECOMMENDED_FEED_TITLE,
+        SUBSCRIPTIONS_FEED: 'Subscriptions',
     }
     display_names.update({
         category['feed_id']: category['display_name']
@@ -353,6 +396,8 @@ def guide_ajax():
         videos = _current_frontpage()['videos']
     elif feed_name == RECOMMENDED_FEED:
         videos = get_recommendations(RECOMMENDED_COUNT_2012)
+    elif feed_name == SUBSCRIPTIONS_FEED:
+        videos = library.subscription_videos()
     else:
         videos = _category_videos(feed_name)
     context = (
@@ -365,9 +410,37 @@ def guide_ajax():
         feed_name=feed_name,
         feed_display_name=display_name,
         videos=videos,
+        suggested=(
+            suggested_channels(template_year(get_layout()), limit=SUGGESTED_CHANNELS)
+            if feed_name == SUBSCRIPTIONS_FEED and accounts.current_user() and not library.my_subscriptions() else []
+        ),
+        empty_message=(
+            'The latest videos of the channels you subscribe to appear here.'
+            if feed_name == SUBSCRIPTIONS_FEED else ''
+        ),
         **context,
     )
     return {
         'paging': None,
         'feed_html': feed_html,
+    }
+
+
+def guide_user_ajax():
+    """The feed of a channel in the 2012 guide, which has the user's subscriptions."""
+
+    found = library.channel_feed(request.args.get('user_id', ''))
+    if not found:
+        abort(404)
+    channel, videos = found
+    return {
+        'paging': None,
+        'feed_html': render_template(
+            '2012/home_feed.html.j2',
+            feed_name=channel['id'],
+            feed_display_name=channel['name'],
+            channel={**channel, 'url': channel_url(channel['id'])},
+            videos=videos,
+            empty_message='This channel has no videos.',
+        ),
     }

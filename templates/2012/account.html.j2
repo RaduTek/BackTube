@@ -1,0 +1,73 @@
+{# The account settings. The forms are those of the BackTube account page. #}
+{% extends "2012/_creator.html.j2" %}
+
+{% set title = 'Account settings' %}
+{% set creator_tab = 'settings' %}
+{% set creator_menu = [
+    ('overview', 'Overview', '/account'),
+    ('advanced', 'Advanced', '/account_advanced'),
+    ('backtube', 'BackTube', '/backtube'),
+] + ([('admin', 'Admin Dashboard', '/backtube/admin')] if user.is_admin else []) %}
+{% set no_picture = '//s.ytimg.com/yts/img/no_videos_140-vfl5AhOQY.png' %}
+
+{% macro hidden(form) %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="form" value="{{ form }}">{% endmacro %}
+{% macro channel_box(channel) %}
+<div class="as-channel"><img src="{{ profile_image_url(channel.thumbnail_url) or no_picture }}" alt=""><strong><a href="/channel/{{ channel.id }}" dir="ltr">{{ channel.name }}</a></strong>{% if channel.handle %}@{{ channel.handle }}{% endif %}</div>
+{% endmacro %}
+{% macro password_row(label, name, autocomplete) %}
+<tr><th><label for="as-{{ name }}">{{ label }}</label></th><td><input type="password" id="as-{{ name }}" name="{{ name }}" class="yt-uix-form-input-text" maxlength="200" autocomplete="{{ autocomplete }}"></td></tr>
+{% endmacro %}
+
+{% block creator_main %}
+<div class="as-main">
+{% if section == 'advanced' %}
+    <h1>Advanced</h1>
+    <h2>Channel settings</h2>
+    {% if user.channel %}
+    <p>Channel URL: <a href="/channel/{{ user.channel.id }}">{{ request.url_root }}channel/{{ user.channel.id }}</a></p>
+    {% else %}<p>You have no channel. <a href="/account">Choose one</a></p>{% endif %}
+    <h2>Account</h2>
+    <p>Username: {{ user.username }}</p>
+    <form action="/account" method="post">{{ hidden('sign_out') }}<button type="submit" class="as-link-button">Sign out of all sessions</button></form>
+    <p class="as-note">This signs you out in every browser, including this one.</p>
+{% else %}
+    <h1>Overview</h1>
+    <h2>Account Information</h2>
+    <table>
+        <tr><th>Name</th><td>
+            {% if found %}
+            {{ channel_box(found) }}
+            <form action="/account" method="post"><br>{{ hidden('channel') }}<input type="hidden" name="channel" value="{{ found.id }}"><button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">This is my channel</span></button> <a href="/account">Cancel</a></form>
+            {% elif user.channel %}{{ channel_box(user.channel) }}
+            {% else %}<div class="as-channel"><img src="{{ no_picture }}" alt=""><strong>{{ user.username }}</strong>You have no channel.</div>{% endif %}
+        </td></tr>
+        <tr><th>Username</th><td>{{ user.username }} &nbsp; <a href="/account_advanced">Advanced</a></td></tr>
+        {% if not found and (user.channel_status != 'approved' or user.is_admin) %}
+        <tr><th><label for="as-channel">{{ 'Another channel' if user.channel else 'Your channel' }}</label></th><td>
+            <form action="/account" method="get"><input type="text" id="as-channel" name="channel" value="{{ channel_text or '' }}" class="yt-uix-form-input-text" maxlength="200" autocomplete="off" spellcheck="false"> <button type="submit" class="yt-uix-button yt-uix-button-default"><span class="yt-uix-button-content">Find</span></button></form>
+            <p class="as-note">Its URL, @handle or ID.</p>
+        </td></tr>
+        {% endif %}
+    </table>
+    <h2>Account Status</h2>
+    <table>
+        <tr><th>Channel</th><td>
+            {%- if user.channel_status == 'approved' %}<span class="as-dot"></span>Approved. You appear as this channel on this server.
+            {%- elif user.channel %}<span class="as-dot as-dot-wait"></span>An admin still has to check that this channel is yours. Until then, you appear as {{ user.username }} and can't comment.
+            {%- elif user.channel_status == 'rejected' %}<span class="as-dot as-dot-none"></span>The admin didn't accept the channel you chose. You can choose another one.
+            {%- else %}<span class="as-dot as-dot-none"></span>Without a channel, you appear as {{ user.username }} and can't comment.{% endif -%}
+        </td></tr>
+    </table>
+    <h2>Change password</h2>
+    <form action="/account" method="post">
+        {{ hidden('password') }}
+        <table>
+            {{ password_row('Current password', 'current', 'current-password') }}
+            {{ password_row('New password', 'password', 'new-password') }}
+            {{ password_row('Repeat new password', 'repeat', 'new-password') }}
+            <tr><th></th><td><button type="submit" class="yt-uix-button yt-uix-button-primary"><span class="yt-uix-button-content">Change password</span></button></td></tr>
+        </table>
+    </form>
+{% endif %}
+</div>
+{% endblock %}

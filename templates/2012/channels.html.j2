@@ -1,0 +1,44 @@
+{% extends "2012/_root.html.j2" %}
+{% import "2012/_macros.html.j2" as macros with context %}
+
+{% block title %}Add Channels - YouTube{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="/site_assets/2012/creator.css">{% endblock %}
+{% block alerts %}{% if note %}{{ macros.alert(note, 'yt-alert-success') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div id="channels-page">
+    <div id="channels-side">
+        <div class="channels-home"><a class="yt-uix-button yt-uix-button-primary" href="/"><span class="yt-uix-button-content">Home</span></a></div>
+        <h2>Categories</h2>
+        <ul>
+            {% for category in categories %}
+            <li><a href="{{ category.url }}"{% if category.id == selected %} class="selected"{% endif %}>{{ category.title }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div id="channels-head">
+        <span>{% if subscription_count %}You're subscribed to {{ subscription_count }} channel{{ 's' if subscription_count != 1 }}{% else %}You're not subscribed to any channels{% endif %}</span>
+        <h1>Add Channels</h1>
+    </div>
+    <div id="channels-help">
+        <h3>Getting Started?</h3>
+        <ol>
+            <li><i>1</i><b>Browse categories</b>to find interesting channels.</li>
+            <li><i>2</i><b>Subscribe to channels</b>and add them to your homepage.</li>
+            <li><i>3</i><b>View your homepage</b>to see the activity from your subscriptions.</li>
+        </ol>
+    </div>
+    <div id="channels-list">
+        {% for channel in channels %}
+        <div class="channels-card">
+            {{ macros.channel_picture(channel) }}
+            <h3><a href="{{ channel.url }}" dir="ltr">{{ channel.name }}</a></h3>
+            <p dir="ltr">{{ channel.description | truncate(90) }}</p>
+            {{ macros.subscribe_button(channel.id) }}
+        </div>
+        {% else %}
+        <div class="vm-empty">No channels were found.<p>Try another category.</p></div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

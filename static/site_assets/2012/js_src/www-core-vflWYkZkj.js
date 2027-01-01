@@ -4141,7 +4141,7 @@
     var yt$net$ajax$send = function (url, options) {
         var format = options.format || "JSON";
         if (options.absoluteUrl) {
-            url = document.location.protocol + "//" + document.location.hostname + url;
+            url = document.location.protocol + "//" + document.location.host + url;
         }
         var params = options.urlParams;
         if (params) {

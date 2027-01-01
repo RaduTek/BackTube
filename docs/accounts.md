@@ -60,13 +60,20 @@ mixed with what BackTube stores of YouTube's pages.
   added. Turning off recommendations in that browser's settings also stops the history.
 - **Ratings:** likes are listed under "Liked videos". YouTube's counts don't change.
 - **Subscriptions** (`/my_subscriptions`) shows the latest videos of their channels. It is
-  loaded from YouTube at most once an hour per channel.
+  loaded from YouTube at most once an hour per channel. The guide on the 2012 home page
+  lists the channels too, and opens their videos there.
 - **Playlists** (`/my_playlists`): Watch Later, Favorites and their own. They play like
   YouTube's, but only their user can open them. Their IDs are `WL`, `FL`, `LL` (liked
   videos), or start with `BT`.
 - **Comments** appear above YouTube's for everyone on the server, with a "BackTube" mark.
   Users can delete theirs, and admins all of them. Votes on comments aren't saved, and a
   reply is a comment that starts with the other user's name.
+
+The 2012 layout has more pages of its own for this: Video Manager (`/my_videos` and the lists
+above), account settings (`/account`), "Add Channels" (`/channels`) and registration. YouTube's
+stylesheets for them are lost, so `static/site_assets/2012/creator.css` was written after
+screenshots. The channels to add are those of the videos on the home page and in its
+categories (`helpers/suggestions.py`).
 
 The old mobile apps' sign-in isn't connected to these accounts.
 

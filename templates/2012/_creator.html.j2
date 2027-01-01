@@ -1,0 +1,26 @@
+{# The frame of the signed-in pages: the dark bar with its tabs, a menu and the page. #}
+{% extends "2012/_root.html.j2" %}
+{% import "2012/_macros.html.j2" as macros with context %}
+
+{% block title %}{{ title }} - YouTube{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="/site_assets/2012/creator.css">{% endblock %}
+
+{% block alerts %}
+{%- if error %}{{ macros.alert(error, 'yt-alert-error') }}{% elif note %}{{ macros.alert(note, 'yt-alert-success') }}{% endif -%}
+{% endblock %}
+
+{% block content %}
+{{ macros.creator_bar(creator_tab) }}
+<div id="creator-page">
+    <div id="creator-side"{% if creator_tab == 'settings' %} class="creator-settings"{% endif %}>
+        {% if creator_tab == 'settings' %}<h2>Account settings</h2>{% endif %}
+        <ul>
+            {% for key, label, url in creator_menu %}
+            <li><a href="{{ url }}"{% if key == section %} class="selected"{% endif %}>{{ label }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div id="creator-main">{% block creator_main %}{% endblock %}</div>
+</div>
+{% endblock %}

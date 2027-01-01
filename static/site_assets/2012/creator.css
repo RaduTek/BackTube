@@ -1,0 +1,111 @@
+/* The signed-in pages of 2012: Video Manager, the account settings, "Add Channels" and
+   registration. Written after screenshots, as YouTube's own stylesheets for them are lost. */
+#creator-bar { height: 44px; margin: 0 0 10px; background: #444; background-image: -webkit-linear-gradient(top, #555 0, #333 100%); background-image: -moz-linear-gradient(top, #555 0, #333 100%); background-image: linear-gradient(to bottom, #555 0, #333 100%); }
+#creator-bar ul { margin: 0; padding: 0; }
+#creator-bar li { float: left; list-style: none; }
+#creator-bar li.creator-bar-right { float: right; }
+#creator-bar a { display: block; padding: 0 15px; line-height: 44px; color: #fff; font-size: 12px; font-weight: bold; text-decoration: none; text-shadow: 0 -1px 0 #222; }
+#creator-bar a:hover { background: #3a3a3a; }
+#creator-bar a.selected { background: #222; }
+#creator-bar.creator-bar-buttons { width: 970px; margin: 0 auto 20px; }
+#creator-bar.creator-bar-buttons a { margin: 8px 7px; padding: 0 10px; line-height: 27px; font-size: 11px; background: #222; border: 1px solid #111; border-radius: 3px; }
+#creator-bar.creator-bar-buttons a:hover { background: #000; }
+
+#creator-page { overflow: hidden; zoom: 1; font-size: 12px; color: #333; padding-bottom: 20px; }
+#creator-side { float: left; width: 205px; }
+#creator-side ul { margin: 0; padding: 0; }
+#creator-side li { list-style: none; border-top: 1px solid #f8f8f8; border-bottom: 1px solid #d5d5d5; }
+#creator-side li a { display: block; padding: 0 20px; line-height: 46px; color: #555; text-decoration: none; }
+#creator-side li a:hover { background: #f5f5f5; }
+#creator-side li a.selected { background: #fff; color: #333; font-weight: bold; }
+#creator-side h2 { margin: 12px 0 8px 20px; font-size: 12px; }
+#creator-side.creator-settings li { border: 0; }
+#creator-side.creator-settings li a { padding-left: 40px; line-height: 28px; }
+#creator-main { margin-left: 205px; }
+
+#vm-head { padding: 12px 20px; border-left: 1px solid #ccc; min-height: 24px; }
+#vm-head h1 { display: inline; margin: 0; font-size: 18px; font-weight: normal; vertical-align: middle; }
+.vm-count { display: inline-block; margin-left: 8px; padding: 1px 5px; background: #333; color: #fff; font-size: 11px; font-weight: bold; border-radius: 2px; vertical-align: middle; }
+.vm-toolbar { padding: 8px 20px; min-height: 26px; line-height: 26px; background: #f0f0f0; border: 1px solid #ccc; border-width: 1px 0 1px 1px; }
+.vm-toolbar form { display: inline; margin: 0 0 0 6px; }
+.vm-toolbar .vm-right { float: right; }
+.vm-toolbar input, .vm-toolbar select, .vm-toolbar .yt-uix-button { vertical-align: middle; }
+.vm-toolbar select { height: 26px; max-width: 170px; font-size: 11px; color: #555; }
+.vm-toolbar .yt-uix-form-input-text { padding: 4px 6px; width: 150px; }
+.vm-list { min-height: 330px; background: #fff; border: 1px solid #ccc; border-width: 0 1px 1px; margin: 0; padding: 0; }
+.vm-item { overflow: hidden; zoom: 1; padding: 12px 20px; border-bottom: 1px solid #e5e5e5; list-style: none; }
+.vm-item:hover { background: #fafafa; }
+.vm-item .vm-check { float: left; margin: 28px 14px 0 0; }
+.vm-thumb { float: left; position: relative; width: 120px; height: 68px; overflow: hidden; margin-right: 12px; background: #000; }
+.vm-thumb img { display: block; width: 120px; height: 90px; margin-top: -11px; border: 0; }
+.vm-thumb .video-time { position: absolute; right: 2px; bottom: 2px; left: auto; top: auto; }
+.vm-text { overflow: hidden; zoom: 1; }
+.vm-title { font-size: 13px; font-weight: bold; word-wrap: break-word; }
+.vm-text p { margin: 3px 0 0; color: #666; font-size: 11px; }
+.vm-item .vm-right { float: right; margin-left: 12px; }
+.vm-empty { padding: 110px 40px; text-align: center; font-size: 18px; font-weight: bold; color: #888; }
+.vm-empty p { margin: 8px 0 0; font-size: 12px; font-weight: normal; }
+.vm-pager { padding: 15px 20px; text-align: center; }
+.vm-avatar { float: left; width: 46px; height: 46px; margin-right: 12px; }
+
+.as-main { padding: 4px 20px 30px 30px; }
+.as-main h1 { margin: 0; padding: 8px 0 14px; font-size: 18px; font-weight: normal; border-bottom: 1px solid #ddd; }
+.as-main h2 { margin: 20px 0 6px; font-size: 13px; color: #333; }
+.as-main table { width: 100%; border-collapse: collapse; }
+.as-main th { width: 180px; padding: 10px 0; text-align: left; vertical-align: top; font-weight: normal; color: #555; }
+.as-main td { padding: 10px 0; vertical-align: top; }
+.as-main .yt-uix-form-input-text { width: 230px; }
+.as-main .as-note { color: #999; font-size: 11px; margin: 4px 0 0; }
+.as-main p { margin: 0 0 8px; line-height: 1.5; }
+.as-channel { overflow: hidden; zoom: 1; }
+.as-channel img { float: left; width: 76px; height: 76px; margin-right: 12px; }
+.as-channel strong { display: block; margin-bottom: 3px; }
+.as-dot { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 5px; background: #4b8b3b; }
+.as-dot-wait { background: #d9a520; }
+.as-dot-none { background: #aaa; }
+.as-link-button { border: 0; padding: 0; background: none; color: #1c62b9; cursor: pointer; font: inherit; }
+.as-link-button:hover { text-decoration: underline; }
+
+#channels-page { overflow: hidden; zoom: 1; border-radius: 5px 5px 0 0; background: #fff; }
+#channels-side { float: left; width: 200px; margin-bottom: -9999px; padding-bottom: 9999px; background: #272727; }
+#channels-side .channels-home { padding: 10px; }
+#channels-side .channels-home .yt-uix-button { display: block; text-align: center; height: 28px; line-height: 28px; padding: 0; }
+#channels-side h2 { margin: 12px 10px; font-size: 13px; color: #fff; }
+#channels-side ul { margin: 0; padding: 0; }
+#channels-side li { list-style: none; border-top: 1px solid #323232; border-bottom: 1px solid #1b1b1b; }
+#channels-side li a { display: block; padding: 0 10px; line-height: 34px; font-size: 11px; color: #999; text-decoration: none; border-right: 4px solid transparent; }
+#channels-side li a:hover { background: #1c1c1c; border-right-color: #666; }
+#channels-side li a.selected { background: #1c1c1c; color: #ededed; border-right-color: #c4302b; }
+#channels-head { margin-left: 200px; padding: 0 20px; line-height: 48px; color: #fff; background: #555; background-image: -webkit-linear-gradient(top, #6a6a6a 0, #4c4c4c 100%); background-image: -moz-linear-gradient(top, #6a6a6a 0, #4c4c4c 100%); background-image: linear-gradient(to bottom, #6a6a6a 0, #4c4c4c 100%); }
+#channels-head h1 { display: inline; margin: 0; font-size: 18px; font-weight: bold; }
+#channels-head span { float: right; font-size: 11px; }
+#channels-help { float: right; width: 190px; padding: 20px 15px; color: #888; font-size: 11px; background: #f0f0f0; margin-bottom: -9999px; padding-bottom: 9999px; }
+#channels-help h3 { margin: 0 0 12px; font-size: 15px; color: #555; }
+#channels-help ol { margin: 0; padding: 0; }
+#channels-help li { list-style: none; position: relative; padding-left: 34px; margin-bottom: 16px; line-height: 1.3; }
+#channels-help li b { display: block; font-size: 12px; color: #666; }
+#channels-help li i { position: absolute; left: 0; top: 0; width: 24px; height: 24px; line-height: 24px; text-align: center; font-style: normal; font-weight: bold; color: #fff; background: #bbb; border-radius: 12px; }
+#channels-list { margin: 0 220px 0 200px; padding: 15px 10px; overflow: hidden; zoom: 1; }
+.channels-card { float: left; width: 255px; height: 92px; margin: 0 0 18px 10px; overflow: hidden; }
+.channels-card .channels-picture { float: left; width: 88px; height: 88px; margin-right: 8px; overflow: hidden; background: #ddd; }
+.channels-picture img { display: block; width: 100%; height: 100%; border: 0; }
+.channels-picture.channels-video img { width: 178%; height: 133%; margin: -17% 0 0 -39%; }
+.channels-card h3 { margin: 0; font-size: 12px; height: 16px; line-height: 16px; overflow: hidden; }
+.channels-card h3 a { color: #333; }
+.channels-card p { margin: 0 0 4px; height: 39px; line-height: 13px; overflow: hidden; font-size: 11px; color: #777; }
+
+#signup-page { padding: 10px 0 40px; }
+#signup-page > h1 { margin: 0 0 14px; font-size: 20px; font-weight: normal; color: #b31217; }
+.signup-steps { position: relative; height: 24px; margin: 0 0 30px; padding: 0; border: 0; text-align: center; }
+.signup-steps li { float: left; width: 33.3%; list-style: none; color: #999; }
+.signup-steps i { display: inline-block; width: 22px; height: 22px; margin-right: 6px; line-height: 22px; font-style: normal; font-weight: bold; text-align: center; border-radius: 11px; background: #ddd; color: #666; }
+.signup-steps .selected { color: #333; font-weight: bold; }
+.signup-steps .selected i { background: #b31217; color: #fff; }
+#signup-text { float: left; width: 500px; font-size: 13px; line-height: 1.5; color: #555; }
+#signup-text h2 { margin: 0 0 4px; font-size: 16px; font-weight: normal; color: #333; }
+#signup-text p { margin: 0 0 20px; }
+#signup-box { float: right; width: 340px; padding: 20px 25px; background: #f6f6f6; border: 1px solid #ccc; }
+#signup-box label { display: block; margin: 0 0 4px; font-weight: bold; }
+#signup-box .yt-uix-form-input-text { width: 316px; margin-bottom: 14px; }
+#signup-box .as-note { color: #888; font-size: 11px; margin: -8px 0 14px; }
+#signup-box .as-channel { margin-bottom: 16px; }

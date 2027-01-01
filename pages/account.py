@@ -3,6 +3,7 @@
 from flask import Blueprint, redirect, render_template, request
 
 from helpers import accounts, registration
+from helpers.flags import chosen_layout, get_layout
 from helpers.store import users as users_store
 from logger import logger
 
@@ -12,7 +13,8 @@ bp = Blueprint('account', __name__)
 # --- registering ----------------------------------------------------------------------
 
 def _register_page(error: str = '', status: int = 200, **context):
-    return render_template('backtube/register.html.j2', error=error, mode=registration.mode(), **context), status
+    template = '2012/register.html.j2' if chosen_layout() == '2012' else 'backtube/register.html.j2'
+    return render_template(template, error=error, mode=registration.mode(), **context), status
 
 
 @bp.get('/register')
@@ -62,7 +64,9 @@ def register():
             str(error), 400, code=code, channel=channel, username=username,
             is_fixed=bool(invite and invite.get('channel')),
         )
-    response = redirect('/backtube/account?note=welcome', code=303)
+    # The last step in 2012 is to choose channels
+    welcome = '/channels?note=registered' if chosen_layout() == '2012' else '/backtube/account?note=welcome'
+    response = redirect(welcome, code=303)
     accounts.sign_in(response, user)
     return response
 
@@ -76,9 +80,16 @@ NOTES = {
 }
 
 
+def _base() -> str:
+    """This page's address: 2012 has its own account settings, with the same forms."""
+
+    return '/backtube/account' if request.path.startswith('/backtube/') else '/account'
+
+
 def _account_page(error: str = '', status: int = 200, **context):
     return render_template(
-        'backtube/account.html.j2', user=accounts.current_user(), error=error,
+        'backtube/account.html.j2' if _base() != '/account' else '2012/account.html.j2',
+        user=accounts.current_user(), error=error, section=context.pop('section', 'overview'),
         note=NOTES.get(request.args.get('note', '')), **context,
     ), status
 
@@ -86,7 +97,7 @@ def _account_page(error: str = '', status: int = 200, **context):
 @bp.get('/account')
 def account_page():
     if not accounts.current_user():
-        return redirect('/login?next=/backtube/account')
+        return redirect(f'/login?next={_base()}')
     channel_text = request.args.get('channel', '').strip()
     if channel_text and _can_choose_channel():
         channel = registration.find_channel(channel_text)
@@ -105,7 +116,7 @@ def _can_choose_channel() -> bool:
 def change_account():
     user = accounts.current_user()
     if not user:
-        return redirect('/login?next=/backtube/account', code=303)
+        return redirect(f'/login?next={_base()}', code=303)
     accounts.check_csrf()
     form = request.form
 
@@ -115,7 +126,12 @@ def change_account():
             return _account_page(registration.CHANNEL_NOT_FOUND, 400)
         if not registration.claim_channel(user, channel):
             return _account_page(registration.CHANNEL_TAKEN, 409)
-        return redirect('/backtube/account?note=channel', code=303)
+        return redirect(f'{_base()}?note=channel', code=303)
+    if form.get('form') == 'sign_out':
+        response = redirect('/', code=303)
+        accounts.sign_out(response)
+        accounts.sign_out_everywhere(user['_id'])
+        return response
 
     try:
         if not accounts.check_login(user['username'], form.get('current', '')):
@@ -128,4 +144,18 @@ def change_account():
     users_store.update(user['_id'], {'password_hash': accounts.hash_password(password)})
     accounts.sign_out_everywhere(user['_id'], keep_this_session=True)
     logger.info('accounts: %s changed their password', user['_id'])
-    return redirect('/backtube/account?note=password', code=303)
+    return redirect(f'{_base()}?note=password', code=303)
+
+
+def layout_account_page():
+    """The same in the style of 2012."""
+
+    return account_page() if get_layout() == '2012' else redirect('/backtube/account')
+
+
+def advanced_page():
+    if get_layout() != '2012':
+        return redirect('/backtube/account')
+    if not accounts.current_user():
+        return redirect('/login?next=/account_advanced')
+    return _account_page(section='advanced')

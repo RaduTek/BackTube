@@ -3,14 +3,17 @@ them: likes, "Add to", subscriptions and comments. See ``helpers/library.py``.""
 
 import math
 from functools import wraps
-from urllib.parse import quote
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from flask import Response, abort, redirect, render_template, request
 from markupsafe import escape
 
 from helpers import accounts, library
+from helpers.flags import get_layout
+from helpers.innertube.channel import CHANNEL_VIDEOS_PAGE_SIZE, get_channel_videos_page
 from helpers.pager import create_pager_props
-from helpers.parsers import parse_int
+from helpers.parsers import parse_count, parse_int
+from helpers.store import channel as channel_store
 from helpers.store import history as history_store
 from helpers.store import library as library_store
 from logger import logger
@@ -137,6 +140,20 @@ def playlist_ajax(user):
 
 
 @_action(_json_error)
+def masthead_lists_ajax(user):
+    """The lists in the panel of the 2012 masthead."""
+
+    lists = []
+    for list_id, title in (('FL', 'Favorites'), ('WL', 'Watch Later'), ('LL', 'Likes')):
+        found = library.get_list(user, list_id, 1, 1)
+        lists.append({
+            'id': list_id, 'title': title, 'count': found['count'],
+            'video_id': found['videos'][0]['video_id'] if found['videos'] else '',
+        })
+    return {'html': render_template('2012/masthead_lists.html.j2', lists=lists)}
+
+
+@_action(_json_error)
 def subscription_ajax(user):
     if request.method != 'POST':
         raise library.LibraryError('Unknown action.')
@@ -192,8 +209,25 @@ def _page(view):
     return wrapped
 
 
+# What a form did, by the ``note`` in the address it leads back to
+NOTES = {'added': 'The videos were added.'}
+
+
+def _with_note(url: str, note: str = '') -> str:
+    """A page's address with this note instead of any other."""
+
+    parts = urlsplit(url)
+    query = [(name, value) for name, value in parse_qsl(parts.query) if name != 'note']
+    query += [('note', note)] if note else []
+    return parts.path + (f'?{urlencode(query)}' if query else '')
+
+
 def _render(section: str, title: str, **context) -> str:
-    return render_template(get_preferred_template('library'), section=section, title=title, **context)
+    context.setdefault('count', context['list']['count'] if 'list' in context else None)
+    return render_template(
+        get_preferred_template('library'), section=section, title=title,
+        note=NOTES.get(request.args.get('note', '')), **context,
+    )
 
 
 @_page
@@ -233,9 +267,12 @@ def history_page():
 
 @_page
 def subscriptions_page(user):
+    channels = library.my_subscriptions()
+    if get_layout() == '2012' and request.args.get('view') == 'channels':
+        return _render('channels', 'Your channels', channels=channels, count=len(channels))
     return _render(
         'subscriptions', 'Subscriptions',
-        videos=library.subscription_videos(), channels=library.my_subscriptions(),
+        videos=library.subscription_videos(), channels=channels,
     )
 
 
@@ -249,7 +286,28 @@ def playlists_page(user):
         {'id': playlist['_id'], 'title': playlist['title'], 'count': playlist['count']}
         for playlist in library_store.playlists(user['_id'])
     ]
-    return _render('playlists', 'Playlists', playlists=built_in + own)
+    return _render('playlists', 'Playlists', playlists=built_in + own, count=len(own))
+
+
+@_page
+def uploads_page(user):
+    """The videos that the user's channel has on YouTube. Only 2012 has a page for them."""
+
+    channel = accounts.channel_of(user)
+    if get_layout() != '2012':
+        return redirect(f"/channel/{channel['id']}/videos" if channel else '/my_playlists')
+    page = parse_int(request.args.get('page'), 1, minimum=1)
+    videos, count, total = [], 0, 1
+    if channel:
+        found = get_channel_videos_page(channel['id'], page_number=page, ttl_minutes=library.FEED_TTL_MINUTES)
+        videos = [item for item in found['entries'] if item.get('type') == 'video']
+        record = channel_store.get(channel['id'])
+        count = parse_count(record.video_count if record else None) or None
+        total = math.ceil(count / CHANNEL_VIDEOS_PAGE_SIZE) if count else page + bool(found['continuation_token'])
+    return _render(
+        'uploads', 'Uploads', videos=videos, has_channel=bool(channel), count=count,
+        pager=create_pager_props(page, max(total, 1), lambda number: f'/my_videos?page={number}' if number > 1 else '/my_videos'),
+    )
 
 
 @_page
@@ -260,10 +318,14 @@ def edit_library(user):
     form = request.form
     list_id = form.get('list', '')
     back = local_url(form.get('back')) or '/my_playlists'
+    ids, note = ','.join(form.getlist('video_id')), ''
     try:
         match form.get('action'):
             case 'remove':
-                library.remove_videos(user, list_id, library.video_ids(form.get('video_id', '')))
+                library.remove_videos(user, list_id, library.video_ids(ids))
+            case 'add':
+                library.add_videos(user, form.get('to', ''), library.video_ids(ids))
+                note = 'added'
             case 'clear_history':
                 history_store.clear(history_store.user_viewer(user['_id']))
             case 'create':
@@ -279,4 +341,4 @@ def edit_library(user):
                 abort(400)
     except library.LibraryError as error:
         abort(400, str(error))
-    return redirect(back, code=303)
+    return redirect(_with_note(back, note), code=303)

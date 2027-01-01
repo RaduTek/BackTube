@@ -164,6 +164,12 @@ def account_picture() -> str:
     return (channel_of(current_user()) or {}).get('thumbnail_url') or ''
 
 
+def own_channel() -> dict | None:
+    """The signed-in user's approved channel."""
+
+    return channel_of(current_user())
+
+
 def account_menu() -> list[tuple[str, str]]:
     """The links of the signed-in user's menu, in the mastheads of all layouts."""
 

@@ -536,3 +536,24 @@ yt.setConfig({{ player.config_vars | tojson }});
         </div>
         {% endif %}
 {% endmacro %}
+
+
+{# The dark bar of the signed-in pages. #}
+{% macro creator_bar(selected) %}
+<div id="creator-bar">
+    <ul>
+        <li><a href="/my_videos"{% if selected == 'videos' %} class="selected"{% endif %}>Video Manager</a></li>
+        <li><a href="/my_subscriptions"{% if selected == 'subscriptions' %} class="selected"{% endif %}>Subscriptions</a></li>
+        <li class="creator-bar-right"><a href="/account"{% if selected == 'settings' %} class="selected"{% endif %}>Settings</a></li>
+    </ul>
+</div>
+{% endmacro %}
+
+{% macro subscribe_button(channel_id) %}
+<span class="enable-fancy-subscribe-button"><button type="button" class="yt-subscription-button yt-subscription-button-js-default yt-uix-button yt-uix-button-default{{ ' subscribed' if is_subscribed(channel_id) }}" {{ subscription_attributes(channel_id) }} role="button"><img class="yt-uix-button-icon yt-uix-button-icon-subscribe" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""><span class="yt-uix-button-content"> <span class="subscribe-label">Subscribe</span> <span class="subscribed-label">Subscribed</span> <span class="unsubscribe-label">Unsubscribe</span></span></button></span>
+{% endmacro %}
+
+{# A suggested channel's picture, or the middle of one of its videos'. #}
+{% macro channel_picture(channel) %}
+<a class="channels-picture{{ ' channels-video' if not channel.thumbnail_url }}" href="{{ channel.url }}" title="{{ channel.name }}"><img src="{{ profile_image_url(channel.thumbnail_url) or channel.video_thumbnail_url }}" alt="{{ channel.name }}"></a>
+{% endmacro %}

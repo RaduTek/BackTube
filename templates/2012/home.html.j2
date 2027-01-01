@@ -31,14 +31,14 @@
 </ul>
 {% endmacro %}
 
-{% macro guide_item(data) %}
-<li class="guide-item-container ">
+{% macro guide_item(data, hideable=false) %}
+<li class="guide-item-container {{ 'hideable' if hideable else '' }}">
 {% if data.feed_type == 'user' %}
     <a class="guide-item" data-external-id="{{ data.feed_id }}" data-feed-name="{{ data.feed_id }}" data-feed-type="user">
         <span class="thumb"> <span
                 class="video-thumb ux-thumb yt-thumb-square-28 "><span
                     class="yt-thumb-clip"><span class="yt-thumb-clip-inner"><img
-                            src="{{ data.thumbnail_url }}"
+                            src="{{ profile_image_url(data.thumbnail_url) or '//s.ytimg.com/yts/img/no_videos_140-vfl5AhOQY.png' }}"
                             alt="Thumbnail"
                             width="28"><span
                             class="vertical-align"></span></span></span></span>
@@ -63,6 +63,16 @@
 <style>
     .guide-item .system-icon.recommended { background: url(/site_assets/2012/guide/recommended.png) no-repeat 0 0; }
     .feed-header .feed-header-icon.recommended { background: url(/site_assets/2012/guide/recommended-header.png) no-repeat 0 0; }
+    {# The stylesheet has the rest of this block, for a smaller picture. #}
+    .suggested-channels { padding: 20px 10px; margin: 0; }
+    .suggested-channels h2 { font-size: 13px; font-weight: normal; margin: 0 0 15px; }
+    .suggested-channels .channels-picture { display: inline-block; width: 76px; height: 76px; margin: 4px; overflow: hidden; background: #ddd; }
+    .suggested-channels .channels-picture img { display: block; width: 100%; height: 100%; }
+    .suggested-channels .channels-video img { width: 178%; height: 133%; margin: -17% 0 0 -39%; }
+    #channel-thumb img { display: block; width: 88px; height: 88px; background: #444; }
+    #personal-feeds { margin-left: 94px; }
+    .guide-item .yt-thumb-square-28 img { height: 28px; background: #444; }
+    .guide .show-more, .guide .show-less { cursor: pointer; }
 </style>
 {% endblock %}
 
@@ -71,7 +81,22 @@
 <div class="guide-layout-container enable-fancy-subscribe-button">
 
     <div class="guide-container">
-        {% if not current_user() %}
+        {% if current_user() %}
+        <div id="guide-builder-promo">
+            <div id="guide-builder-promo-buttons">
+                <button href="/channels" type="button" class="yt-uix-button yt-uix-button-primary" onclick=";window.location.href=this.getAttribute('href');return false;" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-add" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""> <span class="yt-uix-button-content">Browse channels</span></button>
+            </div>
+        </div>
+        <div id="channel">
+            <a id="channel-thumb" href="{{ personal_links[0].url }}"><img src="{{ profile_image_url(account_picture()) or '//s.ytimg.com/yts/img/no_videos_140-vfl5AhOQY.png' }}" alt="{{ display_name(current_user()) }}"></a>
+            {# guide-item-action: the guide's script leaves these links alone #}
+            <ul id="personal-feeds">
+                {% for link in personal_links %}
+                <li><a class="guide-item guide-item-action" href="{{ link.url }}">{{ link.label }}{% if loop.first %}<img src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" class="see-more-arrow" alt="">{% endif %}</a></li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% else %}
         <div id="guide-builder-promo">
             <h2>
                 Sign in to add channels to your homepage
@@ -91,8 +116,8 @@
         {% endif %}
 
         <div class="guide">
-            <div class="guide-section yt-uix-expander  first ">
-                {% if has_recommended %}
+            {% if has_recommended %}
+            <div class="guide-section first">
                 <h3 class="guide-item-container selected-child">
                     <a class="guide-item selected" data-feed-name="recommended" data-feed-type="system">
                         <span class="thumb">
@@ -104,7 +129,37 @@
                         </span>
                     </a>
                 </h3>
+            </div>
+            {% endif %}
+            {% if current_user() %}
+            <div class="guide-section yt-uix-expander yt-uix-expander-collapsed first">
+                <h3 class="guide-item-container">
+                    <a class="guide-item" data-feed-name="subscriptions" data-feed-type="system">
+                        <span class="thumb">
+                            <img src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""
+                                class="system-icon category">
+                        </span>
+                        <span class="display-name">
+                            Subscriptions
+                        </span>
+                    </a>
+                </h3>
+                <ul>
+                    {% for channel in subscriptions %}
+                    {{- guide_item(channel, hideable=loop.index > shown_subscriptions) -}}
+                    {% endfor %}
+                </ul>
+                {% if subscriptions | length > shown_subscriptions %}
+                <div class="guide-item-container">
+                    <span class="guide-item guide-item-action guide-item-fake yt-uix-expander-head">
+                        <span class="show-more">show all {{ subscriptions | length }}</span>
+                        <span class="show-less">show fewer</span>
+                    </span>
+                </div>
                 {% endif %}
+            </div>
+            {% endif %}
+            <div class="guide-section yt-uix-expander  first ">
                 <h3 class="guide-item-container{{ '' if has_recommended else ' selected-child' }}">
                     <a class="guide-item{{ '' if has_recommended else ' selected' }}" data-feed-name="youtube" data-feed-type="system">
                         <span class="thumb">

@@ -70,6 +70,16 @@
         .player-container {
             height: 100%;
         }
+        #masthead-user-display .bt-account-picture {
+            width: 27px;
+            height: 27px;
+            margin: -6px 6px -6px -7px;
+        }
+        #masthead-user .yt-uix-button { padding: 0 10px; color: #555; }
+        #masthead-expanded-lists-container { min-height: 125px; }
+        #masthead-expanded .my-library-item .video-thumb { display: block; position: relative; width: 106px; height: 60px; overflow: hidden; }
+        #masthead-expanded .my-library-item .clip { display: block; position: static; width: 106px; height: 60px; }
+        #masthead-expanded .my-library-item .clip img { display: block; position: static; width: 106px; height: 80px; margin-top: -10px; }
     </style>
     {%- endblock %}
 
@@ -101,11 +111,7 @@
                     <div id="masthead-user">
                         <div id="masthead-user-display">
                             {%- if current_user() %}
-                            <button type="button" class="yt-uix-button yt-uix-button-text" onclick="return false;" role="button"><span class="yt-uix-button-content">{{ library.picture() }}{{ display_name(current_user()) | truncate(24, true) }}</span> <img class="yt-uix-button-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""><ul class="yt-uix-button-menu yt-uix-button-menu-text hid">
-                    {%- for url, label in account_menu() %}<li><a class="yt-uix-button-menu-item" href="{{ url }}">{{ label }}</a></li>{% endfor -%}
-                </ul></button>
-                            <span class="masthead-link-separator">|</span>
-                            <a class="end" href="{{ sign_out_url() }}">Sign Out</a>
+                            <a class="yt-uix-button yt-uix-button-text" href="/account" onclick="yt.www.masthead.toggleExpandedMasthead(); return false;" role="button"><span class="yt-uix-button-content">{{ library.picture() }}{{ display_name(current_user()) | truncate(24, true) }}</span> <img class="yt-uix-button-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""></a>
                             {%- else %}
                             <a class="start" href="/backtube/register">Create Account</a>
                             <span class="masthead-link-separator">|</span>
@@ -172,6 +178,8 @@
                 </div>
             </div>
         </div>
+
+        {% if current_user() %}{% include '2012/_masthead_panel.html.j2' %}{% endif %}
 
         <div id="alerts">{% block alerts %}{% endblock %}</div>
 

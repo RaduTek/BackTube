@@ -1,0 +1,10 @@
+{# The user's lists in the panel of the masthead #}
+<div id="masthead-expanded-lists-content">
+    {% for list in lists %}
+    <div class="playlist-bar-item my-library-item yt-tile-visible">
+        <a class="{{ 'playlist-thumb-section' if list.count else 'playlist-thumb-empty' }}" href="/playlist?list={{ list.id }}"><span class="video-thumb ux-thumb yt-thumb-default-106 {{ 'empty-list empty-' ~ list.id if not list.count }}"><span class="clip">{% if list.video_id %}<img src="{{ video_thumbnail_url(list.video_id) }}" alt="" width="106">{% endif %}</span></span></a>
+        <div class="list-title"><a href="/playlist?list={{ list.id }}">{{ list.title }}</a></div>
+        <div class="list-video-facets">{{ format_number(list.count) ~ ' video' ~ ('s' if list.count != 1 else '') if list.count else 'No videos' }}<a class="view-list" href="/playlist?list={{ list.id }}">View list</a></div>
+    </div>
+    {% endfor %}
+</div>

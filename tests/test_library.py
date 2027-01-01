@@ -169,7 +169,8 @@ def test_subscriptions(ann, monkeypatch):
         {'type': 'video', 'id': OTHER, 'title': 'Newer', 'url': '/b', 'published_text': '1 hour ago'},
     ]})
     page = ann.get('/my_subscriptions').text
-    assert page.index('Newer') < page.index('Older') and 'Unsubscribe' in page
+    assert page.index('Newer') < page.index('Older')
+    assert 'Unsubscribe' in ann.get('/my_subscriptions?view=channels').text
     ajax(ann, '/subscription_ajax?action_remove_subscriptions=1', s=CHANNEL)
     assert library_store.subscriptions('ann') == []
 
@@ -244,10 +245,9 @@ def test_comments_are_limited(ann, monkeypatch):
 
 
 def test_who_deletes_comments(ann):
-    ids = []
     for text in ('first', 'second'):
         ajax(ann, '/comment_servlet', video_id=VIDEO, comment=text)
-        ids.append(library_store.comments(VIDEO)[0]['_id'])
+    ids = [comment['_id'] for comment in library_store.comments(VIDEO)]
     url = '/comment_servlet?remove_comment=1'
     assert not ok(ajax(client_of('bob'), url, comment_id=ids[0]))
     assert len(library_store.comments(VIDEO)) == 2
@@ -284,6 +284,9 @@ def test_pages_in_every_layout(ann, layout):
         '/my_history': 'Videos you watch', '/my_subscriptions': 'Unsubscribe', '/my_playlists': 'Create playlist',
         '/playlist?list=WL': f'Title {VIDEO}', '/playlist?list=LL': 'no videos',
     }.items():
+        if layout == '2012':
+            text = {'/my_history': 'No videos were found', '/my_subscriptions': 'Your channels',
+                    '/my_playlists': 'New playlist', '/playlist?list=LL': 'No videos were found'}.get(url, text)
         response = ann.get(url)
         assert response.status_code == 200 and text in response.text
         assert response.headers['Cache-Control'] == 'no-store'
@@ -332,3 +335,157 @@ def test_watch_page(ann, layout):
     assert subscribed in changed and subscribed not in page
     liked = {'2009': 'bt-chosen', '2013': 'yt-uix-button-toggled yt-uix-button yt-uix-button-text yt-uix-tooltip" type'}
     assert re.search(liked.get(layout, r'yt-uix-button-group liked'), changed)
+
+
+# --- the 2012 home page ---------------------------------------------------------------
+
+def home_2012(client):
+    client.set_cookie('backtube_preferred_version', '2012')
+    return client.get('/').text
+
+
+def test_2012_panel_ends_with_sign_out(ann):
+    page = home_2012(ann)
+    panel = page[page.index('id="masthead-expanded"'):page.index('id="alerts"')]
+    assert page.count('/logout?token=') == 1 and 'href="/my_videos"' in panel
+    account = panel[panel.index('masthead-expanded-google-menu'):panel.index('id="masthead-expanded-menu"')]
+    assert '/logout?token=' in account.split('<li')[-1]
+    assert 'id="masthead-expanded"' not in home_2012(app.test_client())
+
+
+def test_2012_panel_lists(ann):
+    url = '/playlist_bar_ajax?action_get_playlists_masthead=1'
+    ajax(ann, '/addto_ajax?action_add_to_favorites=1', video_ids=VIDEO)
+    html = ann.get(url).json['html']
+    assert '1 video<' in html and f'/vi/{VIDEO}/' in html and html.count('No videos') == 2
+    assert app.test_client().get(url).status_code == 400
+
+
+def test_2012_guide_of_a_user(ann):
+    for number in range(12):
+        library_store.subscribe('ann', {'id': f'UC{number:022}', 'name': f'Channel {number:02}'})
+    page = home_2012(ann)
+    assert 'Sign in to add channels' not in page and 'Browse channels' in page
+    for url in (f"/channel/{MINE['id']}", f"/channel/{MINE['id']}/videos", '/playlist?list=LL', '/my_history'):
+        assert f'guide-item-action" href="{url}"' in page
+    names = re.findall(r'Channel \d\d', page)
+    assert names == sorted(names) and len(names) == 12
+    assert page.count('guide-item-container hideable') == 2 and 'show all 12' in page
+    assert page.index('Channel 00') < page.index('From YouTube')
+
+
+def test_2012_guide_without_a_channel_or_a_user():
+    page = home_2012(client_of('bob'))
+    assert 'My account' in page and 'My channel' not in page
+    page = home_2012(app.test_client())
+    assert 'guide-builder-promo' in page and 'id="personal-feeds"' not in page and 'data-feed-name="subscriptions"' not in page
+
+
+def test_2012_guide_order(ann, monkeypatch):
+    monkeypatch.setattr('pages.home.get_recommendations', lambda *args: [{'url': '/watch?v=x', 'title': 'For you'}])
+    page = home_2012(ann)
+    feeds = re.findall(r'data-feed-name="(recommended|subscriptions|youtube)" data-feed-type', page)
+    assert feeds[:3] == ['recommended', 'subscriptions', 'youtube']
+    assert 'id="feed-system-recommended"' in page
+
+
+def test_2012_guide_feeds(ann, monkeypatch):
+    ann.set_cookie('backtube_preferred_version', '2012')
+    url = f'/guide_ajax?action_load_user_feed=1&user_id={CHANNEL}'
+    assert ann.get(url).status_code == 404
+    library_store.subscribe('ann', {'id': CHANNEL, 'name': 'Them'})
+    video = {'type': 'video', 'id': VIDEO, 'url': f'/watch?v={VIDEO}', 'title': 'Newest', 'published_at': datetime(2026, 1, 1)}
+    monkeypatch.setattr(library, 'get_channel_videos_page', lambda *args, **kwargs: {'entries': [video]})
+    feed = ann.get(url).json['feed_html']
+    assert 'Newest' in feed and f'href="/channel/{CHANNEL}"' in feed
+    assert 'Newest' in ann.get('/guide_ajax?action_load_system_feed=1&feed_name=subscriptions').json['feed_html']
+    assert app.test_client().get(url).status_code == 404
+
+
+# --- the other signed-in pages of 2012 ------------------------------------------------
+
+def test_2012_video_manager_edits_several_videos(ann):
+    ann.set_cookie('backtube_preferred_version', '2012')
+    for video in (VIDEO, OTHER):
+        ajax(ann, '/addto_ajax?action_add_to_favorites=1', video_ids=video)
+    back = '/playlist?list=FL'
+    page = ann.get(back).text
+    assert page.count('name="video_id"') == 2 and 'creator-bar' in page
+    response = form(ann, action='add', list='FL', to='WL', video_id=[VIDEO, OTHER], back=back)
+    assert response.headers['Location'] == '/playlist?list=FL&note=added'
+    assert 'The videos were added' in ann.get(response.headers['Location']).text
+    assert ann.get('/playlist?list=WL').text.count('name="video_id"') == 2
+    response = form(ann, action='remove', list='FL', video_id=[VIDEO, OTHER], back=back + '&note=added')
+    assert response.headers['Location'] == back and 'No videos were found' in ann.get(back).text
+    assert form(ann, action='add', list='FL', to='WL', back=back).status_code == 400
+
+
+def test_2012_uploads(ann, monkeypatch):
+    ann.set_cookie('backtube_preferred_version', '2012')
+    video = {'type': 'video', 'id': VIDEO, 'url': '/watch?v=' + VIDEO, 'title': 'My upload'}
+    monkeypatch.setattr('pages.library.get_channel_videos_page', lambda channel_id, **kwargs: {
+        'entries': [video] if channel_id == MINE['id'] else [], 'continuation_token': ''})
+    page = ann.get('/my_videos').text
+    assert 'My upload' in page and 'id="vm-remove"' not in page
+    bob = client_of('bob')
+    bob.set_cookie('backtube_preferred_version', '2012')
+    assert 'once it is linked' in bob.get('/my_videos').text
+    ann.set_cookie('backtube_preferred_version', '2010')
+    assert ann.get('/my_videos').headers['Location'] == f"/channel/{MINE['id']}/videos"
+
+
+@pytest.mark.parametrize('old, new', [
+    ('/view_all_playlists', '/my_playlists'), ('/my_watch_later_videos', '/playlist?list=WL'),
+    ('/my_favorites', '/playlist?list=FL'), ('/my_liked_videos', '/playlist?list=LL'),
+])
+def test_old_addresses(old, new):
+    assert app.test_client().get(old).headers['Location'] == new
+
+
+def account_form(client, **data):
+    return client.post('/account', data={'csrf_token': token(client, 'form'), **data})
+
+
+def test_2012_account_settings(ann):
+    assert ann.get('/account').status_code == 200  # 2012 without a choice too
+    ann.set_cookie('backtube_preferred_version', '2011')
+    assert ann.get('/account').headers['Location'] == '/backtube/account'
+    ann.set_cookie('backtube_preferred_version', '2012')
+    assert 'Approved.' in ann.get('/account').text and MINE['id'] in ann.get('/account_advanced').text
+    assert app.test_client().get('/account').headers['Location'] == '/login?next=/account'
+    changed = {'form': 'password', 'password': 'new password', 'repeat': 'new password'}
+    assert account_form(ann, current='wrong', **changed).status_code == 400
+    assert account_form(ann, current='password', **changed).headers['Location'] == '/account?note=password'
+    assert ann.post('/account', data={'form': 'sign_out'}).status_code == 400
+    assert ann.get('/account').status_code == 200
+    account_form(ann, form='sign_out')
+    assert ann.get('/account').status_code == 302
+
+
+def test_2012_add_channels(ann, monkeypatch):
+    other = 'UC' + 'd' * 22
+    videos = [{'id': VIDEO, 'title': 'A', 'channel_id': CHANNEL, 'channel_name': 'Them'},
+              {'id': OTHER, 'title': 'B', 'channel_id': other, 'channel_name': 'Others'},
+              {'id': OTHER, 'title': 'C', 'channel_id': other, 'channel_name': 'Others'},
+              {'id': OTHER, 'title': 'D', 'channel_name': 'No ID'}]
+    monkeypatch.setattr('helpers.suggestions.get_category_videos', lambda *args: videos)
+    monkeypatch.setattr('helpers.suggestions.channel_store.get_many', lambda ids: {})
+    ann.set_cookie('backtube_preferred_version', '2012')
+    page = ann.get('/channels?c=music').text
+    assert page.count('class="channels-card"') == 2 and "not subscribed to any" in page
+    feed = '/guide_ajax?action_load_system_feed=1&feed_name=subscriptions'
+    assert "don't have any subscriptions yet" in ann.get(feed).json['feed_html']
+    library_store.subscribe('ann', {'id': CHANNEL, 'name': 'Them'})
+    page = ann.get('/channels').text
+    assert page.count('class="channels-card"') == 1 and 'subscribed to 1 channel<' in page
+    assert "don't have any subscriptions yet" not in ann.get(feed).json['feed_html']
+    assert ann.get('/channels?c=nonsense').status_code == 404
+    ann.set_cookie('backtube_preferred_version', '2011')
+    assert ann.get('/channels').status_code == 404
+
+
+@pytest.mark.parametrize('layout, has_picture', [('2011', False), ('2012', True), ('2013', False)])
+def test_comment_field_with_a_picture(ann, layout, has_picture):
+    page = watch_page(ann, layout)
+    assert 'name="comment"' in page and 'comments-remaining' in page
+    assert ('comments-post-profile' in page and 'comments-textarea-tip' in page) == has_picture

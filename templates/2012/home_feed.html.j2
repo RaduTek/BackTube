@@ -1,15 +1,28 @@
 {% import '2012/_macros.html.j2' as macros with context %}
 
-<div class="feed-header no-metadata">
+<div class="feed-header{{ '' if channel else ' no-metadata' }}">
     <div class="feed-header-thumb">
+        {% if channel %}
+        <img src="{{ profile_image_url(channel.thumbnail_url) or '//s.ytimg.com/yts/img/no_videos_140-vfl5AhOQY.png' }}" alt="" width="34" height="34">
+        {% else %}
         <img class="feed-header-icon {{ feed_name }}" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="">
+        {% endif %}
     </div>
     <div class="feed-header-details">
         <h2>{{ feed_display_name }}</h2>
+        {% if channel %}
+        <div class="metadata"><a href="{{ channel.url }}">View channel<img class="see-more-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""></a></div>
+        {% endif %}
     </div>
 </div>
 
-<div class="feed-container" data-paging="" data-filter-type="" data-view-type="">
+{% if suggested %}
+<div class="suggested-channels">
+    <h2>It looks like you don't have any subscriptions yet.<br><a href="/channels">Get started by adding channels<img class="see-more-arrow" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt=""></a></h2>
+    {% for channel in suggested %}{{ macros.channel_picture(channel) }}{% endfor %}
+</div>
+{% endif %}
+<div class="feed-container{{ ' hid' if suggested and not videos }}" data-paging="" data-filter-type="" data-view-type="">
     <div class="feed-page">
         <ul class="context-data-container">
             {% for video in videos %}
@@ -66,7 +79,7 @@
             </li>
             {% else %}
             <li>
-                <p class="feed-message">No videos are available in this category.</p>
+                <p class="feed-message">{{ empty_message or 'No videos are available in this category.' }}</p>
             </li>
             {% endfor %}
         </ul>

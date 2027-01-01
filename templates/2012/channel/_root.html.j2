@@ -4,6 +4,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-the-rest-vflNb6rAI.css" />
 <link rel="stylesheet" href="//s.ytimg.com/yt/cssbin/www-channels3-vflqAqth2.css" />
+<link rel="stylesheet" href="/site_assets/2012/creator.css">
 <style>
 #branded-page-body-container {
     background-color: #FFFFFF;
@@ -15,6 +16,14 @@
 {% block page_class -%} branded-page channel {%- endblock %}
 
 {% block content %}
+{% if own_channel() and own_channel().id == channel.channel_id %}
+<div id="creator-bar" class="creator-bar-buttons">
+    <ul>
+        <li><a href="/account">Settings</a></li>
+        <li class="creator-bar-right"><a href="/my_videos">Video Manager</a></li>
+    </ul>
+</div>
+{% endif %}
 
 <div id="branded-page-default-bg" class="ytg-base">
 <div id="branded-page-body-container" class="ytg-base">

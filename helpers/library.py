@@ -258,6 +258,14 @@ def _latest_videos(channel_id: str) -> list[dict]:
     return [item for item in page['entries'] if item.get('type') == 'video'][:FEED_VIDEOS_PER_CHANNEL]
 
 
+def channel_feed(channel_id: str) -> tuple[dict, list[dict]] | None:
+    """One of the signed-in user's channels and its latest videos. ``None`` if they aren't
+    subscribed to it."""
+
+    channel = next((channel for channel in my_subscriptions() if channel['id'] == channel_id), None)
+    return (channel, _latest_videos(channel_id)) if channel else None
+
+
 def subscription_videos(limit: int = 60) -> list[dict]:
     """The latest videos of the signed-in user's channels, the newest first."""
 
