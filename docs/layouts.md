@@ -73,7 +73,8 @@ they need no requests to YouTube, and the selection changes every hour.
 
 For this, BackTube remembers what each visitor watched for 30 days, by the random ID in
 their `backtube_visitor` cookie. Under "Recommendations" on the settings page
-(`/backtube`), visitors can turn this off or clear their watch history.
+(`/backtube`), visitors can turn this off or clear their watch history. Signed-in users get
+theirs from [their account's history](accounts.md#what-accounts-can-do) instead.
 `BACKTUBE_RECOMMENDATIONS=False` turns it off for everyone. API clients have no such ID,
 so nothing is remembered about them.
 

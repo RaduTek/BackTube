@@ -47,7 +47,7 @@ Then open <http://localhost:5000> and pick a version. To run it without Docker, 
 | Page | Contents |
 | --- | --- |
 | [Installation](docs/installation.md) | Running with Docker or standalone |
-| [Accounts](docs/accounts.md) | The first admin, invites, and the admin dashboard |
+| [Accounts](docs/accounts.md) | The first admin, invites, what users can do, and the admin dashboard |
 | [Configuration](docs/configuration.md) | Environment variables, signed video URLs, cache cleanup |
 | [Layouts](docs/layouts.md) | The versions, how to switch, the home page and the dashboard |
 | [Playback](docs/playback.md) | How videos are streamed, the HTML5 and Flash players |

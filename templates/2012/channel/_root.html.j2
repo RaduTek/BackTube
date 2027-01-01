@@ -36,12 +36,11 @@
             <h1>{{ channel.channel_name }}</h1>
             <div class="yt-subscription-button-hovercard yt-uix-hovercard">
                 <button
-                    href="#"
                     type="button"
-                    class="yt-subscription-button subscription-button-with-recommended-channels   yt-uix-button yt-uix-button-default"
-                    onclick=";window.location.href=this.getAttribute(&#39;href&#39;);return false;" data-enable-hovercard="true"
-                    data-subscription-value="{{ channel.channel_id }}" data-force-position="" data-position=""
-                    data-subscription-feature="channels3" data-subscription-type="" role="button"><img
+                    class="yt-subscription-button yt-subscription-button-js-default subscription-button-with-recommended-channels   yt-uix-button yt-uix-button-default"
+                    data-enable-hovercard="true"
+                    data-force-position="" data-position="" data-subscription-feature="channels3"
+                    {{ macros.subscription_attributes(channel.channel_id) }} role="button"><img
                         class="yt-uix-button-icon yt-uix-button-icon-subscribe" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif"
                         alt=""><span class="yt-uix-button-content"> <span class="subscribe-label">Subscribe</span>
                         <span class="subscribed-label">Subscribed</span>

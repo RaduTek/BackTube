@@ -16,7 +16,7 @@ from flask import render_template, request
 from werkzeug.exceptions import BadRequest, HTTPException, NotFound
 
 from config import config
-from helpers import flash, links, player
+from helpers import flash, library, links, player
 from helpers.flags import get_layout
 from helpers.innertube import FeedItem
 from helpers.innertube.channel import (
@@ -265,7 +265,7 @@ def _comments_panel(video_id: str) -> str:
         '_playnav/comments.html.j2',
         layout=get_layout(),
         video_id=video_id,
-        comments=get_watch_comments(video_id)['comments'],
+        comments=library.with_local_comments(video_id, get_watch_comments(video_id))['comments'],
     )
 
 

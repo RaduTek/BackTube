@@ -30,7 +30,7 @@
                 <span id="watch-video-count" class="watch-expander yt-uix-expander yt-uix-expander-collapsed" data-expander-action="yt.www.watch.watch5.handleToggleMoreFromUser" data-video-user-id="{{ video.channel_id }}" data-video-id="{{ video.video_id }}">
                     <span class="watch-expander-head yt-uix-expander-head yt-rounded"><button class="yt-uix-expander-arrow" onclick="return false;"></button> more videos</span>
                 </span>
-                {{ m.subscribe_button() }}
+                {{ m.subscribe_button(video.channel_id) }}
             </div>
             <div id="watch-more-from-user" class="collapsed">
                 <div id="watch-channel-discoverbox" class="yt-rounded"><span id="watch-channel-loading">Loading...</span></div>
@@ -53,8 +53,8 @@
                         <span class="watch-view-count"><strong>{{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}</strong></span>
                         <button type="button" id="watch-insight-button" class="yt-uix-tooltip yt-uix-tooltip-reverse yt-uix-button yt-uix-button-empty" onclick="return false;" title="Show video statistics" data-button-action="yt.www.watch.actions.stats" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-watch-insight" src="{{ pixel }}" alt=""></button>
                     </div>
-                    <span id="watch-like-unlike" class="yt-uix-button-group"><button type="button" id="watch-like" class="start yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip" onclick="return false;" title="I like this" data-button-action="yt.www.watch.actions.like" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-watch-like" src="{{ pixel }}" alt=""><span class="yt-uix-button-content">Like</span></button><button type="button" id="watch-unlike" class="end yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip yt-uix-button-empty" onclick="return false;" title="I dislike this" data-button-action="yt.www.watch.actions.unlike" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-watch-unlike" src="{{ pixel }}" alt=""></button></span>
-                    <span class="yt-uix-button-group addto-container watch show-label" dir="ltr"><button type="button" class="yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip" onclick="return false;" title="Sign in to add this to a playlist" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-addto" src="{{ pixel }}" alt=""><span class="yt-uix-button-content"><span class="addto-label">Add to</span></span></button></span>
+                    <span id="watch-like-unlike" class="yt-uix-button-group {{ {'like': 'liked', 'dislike': 'unliked'}.get(my_rating(video.video_id), '') }}"><button type="button" id="watch-like" class="start yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip" onclick="return false;" title="I like this" data-button-action="yt.www.watch.actions.like" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-watch-like" src="{{ pixel }}" alt=""><span class="yt-uix-button-content">Like</span></button><button type="button" id="watch-unlike" class="end yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip yt-uix-button-empty" onclick="return false;" title="I dislike this" data-button-action="yt.www.watch.actions.unlike" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-watch-unlike" src="{{ pixel }}" alt=""></button></span>
+                    <span class="yt-uix-button-group addto-container watch show-label" dir="ltr"><button type="button" class="yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip" onclick="return false;" title="{{ 'Add to a playlist' if current_user() else 'Sign in to add this to a playlist' }}" data-button-action="yt.www.watch.actions.{{ 'addto' if current_user() else 'showSigninOrCreateChannelWarning' }}" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-addto" src="{{ pixel }}" alt=""><span class="yt-uix-button-content"><span class="addto-label">Add to</span></span></button></span>
                     <button type="button" id="watch-share" class="yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip" onclick="return false;" title="Share or embed this video" data-button-action="yt.www.watch.actions.share" role="button"><span class="yt-uix-button-content">Share</span></button>
                     <button type="button" id="watch-flag" class="yt-uix-tooltip-reverse yt-uix-button yt-uix-tooltip yt-uix-button-empty" onclick="return false;" title="Flag as inappropriate" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-watch-flag" src="{{ pixel }}" alt=""></button>
                 </div>
@@ -68,6 +68,7 @@
                         <div id="watch-actions-error" class="watch-actions-panel hid">
                             <div class="yt-alert yt-alert-error yt-alert-small yt-alert-naked yt-rounded"><img src="{{ pixel }}" class="icon master-sprite" alt="Alert icon"><div id="watch-error-string" class="yt-alert-content"></div></div>
                         </div>
+                        <div id="watch-actions-addto" class="watch-actions-panel hid"></div>
                         <div id="watch-actions-share" class="watch-actions-panel hid">
                             <div id="watch-actions-share-loading">Loading...</div>
                             <div id="watch-actions-share-panel" class="hid"></div>

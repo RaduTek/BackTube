@@ -4,9 +4,9 @@ from jinja2 import select_autoescape
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from pages import account, accounts, admin, api, browse, home, search, watch, channel, embed, login, playlist, music_api, share as share_pages, get_preferred_template
+from pages import account, accounts, admin, api, browse, home, search, watch, channel, embed, library, login, playlist, music_api, share as share_pages, get_preferred_template
 from pages.backtube import LAYOUT_ENDPOINTS, backtube_pages
-from helpers import accounts as user_accounts, cleanup, flv, player, recommendations, share, video_token, viewcount, visitor
+from helpers import accounts as user_accounts, cleanup, flv, library as user_library, player, recommendations, share, video_token, viewcount, visitor
 from helpers.flags import LAYOUTS, get_layout, has_unknown_layout, use_layout
 from helpers.formats import get_all_formatters
 from helpers.gdata.params import requested_delivery
@@ -37,6 +37,11 @@ app.add_template_global(user_accounts.display_name)
 app.add_template_global(user_accounts.account_menu)
 app.add_template_global(user_accounts.sign_out_url)
 app.add_template_global(user_accounts.csrf_token)
+app.add_template_global(user_accounts.account_picture)
+app.add_template_global(user_library.is_subscribed)
+app.add_template_global(user_library.my_rating)
+app.add_template_global(user_library.playlist_choices)
+app.add_template_global(user_library.comment_block)
 
 # one worker per cycle deletes expired / unknown cache files (helpers/cleanup.py)
 cleanup.start_scheduler()
@@ -153,6 +158,29 @@ def embed_route(video_id):
 def playlist_route():
     return playlist.playlist_page()
 
+@app.get("/my_history")
+def history_route():
+    return library.history_page()
+
+@app.get("/my_subscriptions")
+def subscriptions_route():
+    return library.subscriptions_page()
+
+@app.get("/my_playlists")
+def playlists_route():
+    return library.playlists_page()
+
+@app.post("/my_library")
+def edit_library_route():
+    return library.edit_library()
+
+# What YouTube's page scripts call to change them
+app.add_url_rule('/watch_actions_ajax', view_func=library.watch_actions_ajax, methods=['POST'])
+app.add_url_rule('/addto_ajax', view_func=library.addto_ajax, methods=['POST'])
+app.add_url_rule('/playlist_ajax', view_func=library.playlist_ajax, methods=['GET', 'POST'])
+app.add_url_rule('/subscription_ajax', view_func=library.subscription_ajax, methods=['POST'])
+app.add_url_rule('/comment_servlet', view_func=library.comment_servlet, methods=['POST'])
+
 @app.get("/all_comments")
 def all_comments_route():
     return watch.all_comments_page()
@@ -170,6 +198,8 @@ def watch_ajax_route():
         return watch.channel_videos_ajax()
     if request.args.get('action_get_comments', '') == '1':
         return watch.comments_ajax()
+    if request.args.get('action_get_flag_video_component', '') == '1':
+        return library.xml_response(1, error_message="Videos can't be reported from BackTube.")
 
     return "Invalid request", 400
 
@@ -223,7 +253,9 @@ def media(filename):
             counted = viewcount.count_signed_view(*request_info, params['pt'])
         else:
             counted = viewcount.count_view(*request_info, visitor.client_address())
-        if counted:
+        # A user's history has what they played, even if the view didn't count because someone
+        # at the same address had just watched it.
+        if counted or viewcount.should_count(*request_info) and user_accounts.current_user():
             recommendations.record_view(viewcount.video_id_for(filename))
     return response
 

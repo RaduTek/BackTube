@@ -15,7 +15,7 @@ from typing import Iterable
 from flask import g
 
 from config import config
-from . import visitor
+from . import accounts, visitor
 from .flags import get_flag_bool
 from .innertube import FeedItem
 from .innertube.watch import _related_feed_id
@@ -49,11 +49,19 @@ def enabled() -> bool:
 def record_view(video_id: str) -> None:
     """Remember that this request's visitor watched a video.
 
-    Clients without an ID, such as API apps, have no history.
+    Clients without an ID, such as API apps, have no history. Users have one even if this
+    server has no recommendations, unless they turned it off themselves.
     """
 
-    if enabled():
-        history.record(visitor.visitor_id(), video_id)
+    if enabled() or accounts.current_user() and get_flag_bool('recommendations'):
+        history.record(viewer(), video_id)
+
+
+def viewer() -> str:
+    """Whose history this request belongs to: the signed-in user's, or the browser's."""
+
+    user = accounts.current_user()
+    return history.user_viewer(user['_id']) if user else visitor.visitor_id()
 
 
 def rank(watched: list[str], related: dict[str, Iterable[tuple[int, str]]], seed: str) -> list[str]:
@@ -86,15 +94,15 @@ def _related(watched: list[str]) -> dict[str, list[tuple[int, str]]]:
 def _candidates(now: datetime | None) -> list[FeedItem]:
     """Every video that could be recommended to this request's visitor, the best first."""
 
-    viewer = visitor.visitor_id()
-    if not viewer or not enabled():
+    viewer_id = viewer()
+    if not viewer_id or not enabled():
         return []
-    watched = history.watched(viewer)
+    watched = history.watched(viewer_id)
     if not watched:
         return []
 
     hour = (now or store_base.now()).strftime('%Y-%m-%dT%H')
-    ranked = rank(watched[:WATCHED_COUNT], _related(watched[:WATCHED_COUNT]), f'{viewer}|{hour}')
+    ranked = rank(watched[:WATCHED_COUNT], _related(watched[:WATCHED_COUNT]), f'{viewer_id}|{hour}')
     seen = set(watched)  # older ones too
     entries = [{'id': video_id, 'type': 'video'} for video_id in ranked if video_id not in seen]
 

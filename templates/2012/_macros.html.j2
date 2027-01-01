@@ -1,3 +1,4 @@
+{% import '_library/_macros.html.j2' as library with context %}
 {% macro alert(text, className) %}
     <div class="yt-alert yt-alert-default {{ className }}">
         <div class="yt-alert-icon"><img src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" class="icon master-sprite" alt="Alert icon" /></div>
@@ -60,8 +61,7 @@
                     <button onclick=";return false;" title="Watch Later"
                         type="button"
                         class="addto-button video-actions addto-watch-later-button-sign-in yt-uix-button yt-uix-button-default yt-uix-button-short yt-uix-tooltip"
-                        data-button-menu-id="shared-addto-watch-later-login"
-                        data-video-ids="{{ data.video_id }}" role="button"><span
+                        {{ watch_later_attributes(data.video_id) }} role="button"><span
                             class="yt-uix-button-content"> <span
                                 class="addto-label">
                                 Watch Later
@@ -135,14 +135,22 @@
     </div>
 {% endmacro %}
 
+{# The channel of a subscribe button, for the page script. Visitors go to the login page. #}
+{% macro subscription_attributes(channel_id) -%}
+href="/login" onclick="{{ ';return false;' if current_user() else ';window.location.href=this.getAttribute(\'href\');return false;' }}" data-subscription-value="{{ channel_id }}" data-subscription-type="user"{% if is_subscribed(channel_id) %} data-subscription-id="{{ channel_id }}"{% endif %}
+{%- endmacro %}
+
+{% macro watch_later_attributes(video_id) -%}
+{% if current_user() %}data-bt-action="watch-later"{% else %}data-button-menu-id="shared-addto-watch-later-login"{% endif %} data-video-ids="{{ video_id }}"
+{%- endmacro %}
+
 {% macro watch_later_button(data) %}
     <button
         onclick="return false;"
         title="Watch Later"
         type="button"
         class="addto-button video-actions addto-watch-later-button-sign-in yt-uix-button yt-uix-button-default yt-uix-button-short yt-uix-tooltip"
-        data-button-menu-id="shared-addto-watch-later-login"
-        data-video-ids="{{ data.id }}"
+        {{ watch_later_attributes(data.id) }}
         data-feature="thumbnail"
         role="button"
     >
@@ -222,7 +230,7 @@
 {%- endmacro %}
 
 {% macro watch_comment(data) %}
-    <li class="comment yt-tile-default" data-author-id="{{ data.author_channel_id }}" data-comment-id="{{ data.id }}">
+    <li class="comment yt-tile-default" data-author-id="{{ data.author_channel_id }}" data-comment-id="{{ data.id }}" data-id="{{ data.id }}" data-author="{{ data.author_name }}">
         <div class="comment-body">
             <div class="content-container">
                 <div class="content">
@@ -237,6 +245,7 @@
                         <span class="time">
                             {{- data.published_text -}}
                         </span>
+                        {{ library.comment_mark(data) }}
                         {% if data.like_count %}
                         <span class="comments-rating-positive" title="{{ data.like_count }} people liked this">
                             {{ data.like_count }}
@@ -291,10 +300,12 @@
                                         data-action="share"><span
                                             class="yt-uix-button-menu-item">Share</span>
                                     </li>
+                                    {% if data.can_delete %}
                                     <li class="comment-action-remove comment-action"
                                         data-action="remove"><span
                                             class="yt-uix-button-menu-item">Remove</span>
                                     </li>
+                                    {% endif %}
                                     <li class="comment-action"
                                         data-action="flag"><span
                                             class="yt-uix-button-menu-item">Flag
@@ -363,7 +374,7 @@ yt.setConfig({{ player.config_vars | tojson }});
             {%- if data.length_text %}<span class="video-time">{{ data.length_text }}</span>{% endif %}
             <button onclick=";return false;" title="Watch Later" type="button"
                 class="addto-button video-actions addto-watch-later-button-sign-in yt-uix-button yt-uix-button-default yt-uix-button-short yt-uix-tooltip"
-                data-button-menu-id="shared-addto-watch-later-login" data-video-ids="{{ data.id }}" role="button"><span
+                {{ watch_later_attributes(data.id) }} role="button"><span
                     class="yt-uix-button-content">
                     <span class="addto-label">Watch Later</span>
                     <span class="addto-label-error">Error</span>

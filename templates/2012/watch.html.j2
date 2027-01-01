@@ -88,14 +88,11 @@
                     </button><div class="yt-subscription-button-hovercard yt-uix-hovercard"
                         data-card-class="watch-subscription-card">
                         <button
-                            href="https://accounts.google.com/ServiceLogin?uilel=3&amp;service=youtube&amp;passive=true&amp;continue=http%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26nomobiletemp%3D1%26hl%3Den_US%26next%3D%252Fwatch%253Fv%253DHQEC_Y5v3Zw%2526feature%253Dtopics&amp;hl=en_US&amp;ltmpl=sso"
                             type="button"
                             class="yt-subscription-button yt-subscription-button-js-default end yt-uix-button yt-uix-button-default"
-                            onclick=";window.location.href=this.getAttribute(&#39;href&#39;);return false;"
-                            data-enable-hovercard="true"
-                            data-subscription-value="Sl4AzKp6VU2eWg7cfB-MDQ" data-force-position="true"
+                            data-enable-hovercard="true" data-force-position="true"
                             data-position="topright" data-subscription-feature="watch"
-                            data-subscription-type="" role="button">
+                            {{ macros.subscription_attributes(data.video.channel_id) }} role="button">
                             <img class="yt-uix-button-icon yt-uix-button-icon-subscribe"
                                 src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="" 
                             /><span class="yt-uix-button-content">
@@ -235,10 +232,11 @@
                                     class="yt-valign-trick"></span></span></button>
                     </div>
 
-                    <span id="watch-like-unlike" class="yt-uix-button-group "
+                    {% set rating = my_rating(data.video.video_id) %}
+                    <span id="watch-like-unlike" class="yt-uix-button-group {{ {'like': 'liked', 'dislike': 'unliked'}.get(rating, '') }}"
                         data-button-toggle-group="optional"><button onclick=";return false;"
                             title="I like this" type="button"
-                            class="start yt-uix-tooltip-reverse  yt-uix-button yt-uix-button-default yt-uix-tooltip"
+                            class="start{{ ' yt-uix-button-toggled' if rating == 'like' }} yt-uix-tooltip-reverse  yt-uix-button yt-uix-button-default yt-uix-tooltip"
                             id="watch-like" data-button-toggle="true"
                             data-button-action="yt.www.watch.actions.like" role="button"><span
                                 class="yt-uix-button-icon-wrapper"><img
@@ -248,7 +246,7 @@
                                 class="yt-uix-button-content">Like
                             </span></button><button onclick=";return false;" title="I dislike this"
                             type="button"
-                            class="end yt-uix-tooltip-reverse  yt-uix-button yt-uix-button-default yt-uix-tooltip yt-uix-button-empty"
+                            class="end{{ ' yt-uix-button-toggled' if rating == 'dislike' }} yt-uix-tooltip-reverse  yt-uix-button yt-uix-button-default yt-uix-tooltip yt-uix-button-empty"
                             id="watch-unlike" data-button-toggle="true"
                             data-button-action="yt.www.watch.actions.unlike" role="button"><span
                                 class="yt-uix-button-icon-wrapper"><img
@@ -257,6 +255,11 @@
                                     alt="I dislike this"><span
                                     class="yt-valign-trick"></span></span></button></span>
 
+
+                    <button onclick=";return false;" title="Add to a playlist" type="button"
+                        class="yt-uix-tooltip-reverse yt-uix-button yt-uix-button-default yt-uix-tooltip"
+                        id="watch-addto" data-button-action="yt.www.watch.actions.{{ 'addto' if current_user() else 'showSigninOrCreateChannelWarning' }}"
+                        role="button"><span class="yt-uix-button-content">Add to </span></button>
 
                     <button onclick=";return false;" title="Share or embed this video" type="button"
                         class="yt-uix-tooltip-reverse yt-uix-button yt-uix-button-default yt-uix-tooltip"
@@ -301,11 +304,7 @@
                                         class="yt-alert-vertical-trick"></span>
                                     <div class="yt-alert-message">
                                         <strong>
-                                            <a
-                                                href="https://accounts.google.com/ServiceLogin?uilel=3&amp;service=youtube&amp;passive=true&amp;continue=http%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26feature%3Dlike%26nomobiletemp%3D1%26hl%3Den_US%26next%3D%252Fwatch%253Fv%253D3E-1UMsb7wM&amp;hl=en_US&amp;ltmpl=sso">Sign
-                                                in</a> or <a
-                                                href="/signup?next=%2Fwatch%3Fv%3D3E-1UMsb7wM">sign
-                                                up</a> now!
+                                            <a href="/login">Sign in</a> or <a href="/backtube/register">sign up</a> now!
 
                                         </strong>
 
@@ -560,12 +559,14 @@
                                 </div>
                             </div>
 
+                            {% if current_user() %}{% include '_library/comment_form.html.j2' %}{% else %}
                             <div class="comments-post-container clearfix">
                                 <div class="comments-post-alert">
                                     <a href="/login">Sign In</a> or <a href="/backtube/register">Sign Up</a>
                                     <span class="comments-post-form-rollover-text"> now to post a comment!</span>
                                 </div>
                             </div>
+                            {% endif %}
 
                             <ul class="comment-list">
                                 {% for comment in comments.comments %}
@@ -575,7 +576,7 @@
                         </div>
 
                         <div class="comments-section">
-                            <div class="comments-pagination" data-ajax-enabled="true">
+                            <div class="comments-pagination">
                                 {{ macros.create_pager(comments_pager) }}
                             </div>
                         </div>

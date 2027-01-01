@@ -130,6 +130,18 @@ button is in there. `yt$dom$getFullScreenElement()` only knew the early names of
 The IE8 patch above goes for any new code in this script: it must be valid ES3, so no reserved
 words as property names, and no trailing commas in arrays or objects.
 
+### Take a rating back, and close the other panel
+
+**Where:** `yt$www$watch$actions$rate()`, `yt$www$watch$actions$like_()`, and the exported
+`yt.www.watch.actions.like`, `unlike` and `addto`.
+
+**Problem:** a rating could be changed but not removed: clicking "Like" again sent another
+like, or only closed the panel below it. And the "Add to" panel opened under the one that was
+already open.
+
+**Change:** clicking the chosen button again sends `action_indifferent_video`, as the 2013
+script does, and unmarks it. "Add to" closes the other panels first, like the other buttons.
+
 ## The 2013 scripts
 
 The 2013 layout loads YouTube's scripts of May 1, 2013. Most come from `s.ytimg.com`
@@ -164,3 +176,6 @@ grep -n 'backtube' static/site_assets/2013/js_src/*.js
   is then inside the player, which takes a click as play or pause, so the menu in
   `templates/2013/html5_player_template.html.j2` has the player's class for ignoring
   them, `html5-stop-propagation`.
+- **Guide items for lists** (both scripts): after adding a video, the script highlights
+  "Watch later" or "Playlists" in the guide. BackTube's guide doesn't have them, which
+  caused an error, so `Xr()` and `Yr()`, or `Mn()` and `Nn()`, stop if the item is missing.

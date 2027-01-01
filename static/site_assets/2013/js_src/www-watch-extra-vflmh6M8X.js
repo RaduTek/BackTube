@@ -10615,11 +10615,19 @@
     }
     function Mn() {
         var a = K("watch-later-guide-item");
+        // backtube: the guide doesn't have this item.
+        if (!a) {
+            return;
+        }
         Jn(a, m);
         Kn(K("collapsed-guide-watch-later-notification"), a);
     }
     function Nn() {
         var a = K("playlists-guide-item");
+        // backtube: the guide doesn't have this item.
+        if (!a) {
+            return;
+        }
         Jn(a, m);
         Kn(K("collapsed-guide-playlist-notification"), a);
     }

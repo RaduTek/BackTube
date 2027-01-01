@@ -1,0 +1,68 @@
+{# The pages of what a user keeps: history, subscriptions and playlists. Shared by all
+   layouts: each has the frame and style around it, and its pager as `pages`. Everything
+   works without JavaScript. #}
+{% set here = request.full_path.rstrip('?') %}
+{% macro fields(action) %}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ action }}"><input type="hidden" name="back" value="{{ here }}">
+{%- endmacro %}
+{% macro submit(label) %}<input type="submit" class="yt-uix-button yt-uix-button-default" value="{{ label }}">{% endmacro %}
+<div id="bt-library">
+    <ul id="bt-library-nav">
+        {% for key, label, url in [
+            ('subscriptions', 'Subscriptions', '/my_subscriptions'),
+            ('HL', 'History', '/my_history'),
+            ('WL', 'Watch Later', '/playlist?list=WL'),
+            ('FL', 'Favorites', '/playlist?list=FL'),
+            ('LL', 'Liked videos', '/playlist?list=LL'),
+            ('playlists', 'Playlists', '/my_playlists'),
+        ] %}
+        <li><a href="{{ url }}"{% if key == section %} class="bt-selected"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+    </ul>
+    <div id="bt-library-main">
+        <h1 dir="ltr">{{ title }}{% if list %} <span class="bt-count">({{ list.count }} video{{ 's' if list.count != 1 }})</span>{% endif %}</h1>
+        {% if play_url or can_clear or is_own %}
+        <div class="bt-library-actions">
+            {% if play_url %}<a class="yt-uix-button yt-uix-button-default" href="{{ play_url }}"><span class="yt-uix-button-content">Play all</span></a>{% endif %}
+            {% if can_clear %}<form action="/my_library" method="post" onsubmit="return confirm('Clear your whole watch history?');">{{ fields('clear_history') }}{{ submit('Clear watch history') }}</form>{% endif %}
+            {% if is_own %}
+            <form action="/my_library" method="post">{{ fields('rename') }}<input type="hidden" name="list" value="{{ list.id }}"><input type="text" name="title" value="{{ title }}" maxlength="150" title="Name"> {{ submit('Rename') }}</form>
+            <form action="/my_library" method="post" onsubmit="return confirm('Delete this playlist?');">{{ fields('delete') }}<input type="hidden" name="list" value="{{ list.id }}">{{ submit('Delete playlist') }}</form>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if playlists is defined %}
+        <table class="bt-playlists" cellspacing="0">
+            {% for playlist in playlists %}<tr><td dir="ltr"><a href="/playlist?list={{ playlist.id }}">{{ playlist.title }}</a></td><td class="bt-count">{{ playlist.count }} video{{ 's' if playlist.count != 1 }}</td></tr>{% endfor %}
+        </table>
+        <form action="/my_library" method="post">{{ fields('create') }}<input type="text" name="title" maxlength="150" title="Name of a new playlist"> {{ submit('Create playlist') }}</form>
+        {% else %}
+        {% for video in videos %}
+        <div class="bt-video">
+            <a class="bt-video-thumb" href="{{ video.url }}"><img src="{{ video_thumbnail_url(video.id) }}" alt="" width="120" height="90">{% if video.length_text %}<span class="video-time">{{ video.length_text }}</span>{% endif %}</a>
+            {% if list %}<form action="/my_library" method="post">{{ fields('remove') }}<input type="hidden" name="list" value="{{ list.id }}"><input type="hidden" name="video_id" value="{{ video.id }}">{{ submit('Remove') }}</form>{% endif %}
+            <div class="bt-video-text">
+                <a class="bt-video-title" href="{{ video.url }}" dir="ltr">{{ video.title }}</a>
+                <p>{% if video.channel_name %}by <a href="{{ video.channel_url }}" dir="ltr">{{ video.channel_name }}</a>{% endif %}</p>
+                <p>{% if video.view_count %}{{ format_number(video.view_count) }} views{% else %}{{ video.viewcount_text }}{% endif %}{% if video.published_text and section == 'subscriptions' %} | {{ video.published_text }}{% endif %}</p>
+            </div>
+        </div>
+        {% else %}
+        <p class="bt-empty">
+            {%- if section == 'subscriptions' %}{{ 'No new videos could be loaded. Try again later.' if channels else "You haven't subscribed to any channels yet." }}
+            {%- elif section == 'HL' %}Videos you watch while you are signed in are listed here.
+            {%- else %}There are no videos in this list yet.{% endif -%}
+        </p>
+        {% endfor %}
+        {% if pager and pager.total > 1 %}<div class="bt-pages">{{ pages }}</div>{% endif %}
+        {% if channels %}
+        <h2>Your channels</h2>
+        <table class="bt-playlists" cellspacing="0">
+            {% for channel in channels %}<tr><td dir="ltr">{% if channel.thumbnail_url %}<img src="{{ profile_image_url(channel.thumbnail_url) }}" alt="" width="24" height="24"> {% endif %}<a href="/channel/{{ channel.id }}">{{ channel.name }}</a></td><td><form action="/my_library" method="post">{{ fields('unsubscribe') }}<input type="hidden" name="channel_id" value="{{ channel.id }}">{{ submit('Unsubscribe') }}</form></td></tr>{% endfor %}
+        </table>
+        {% endif %}
+        {% endif %}
+    </div>
+    <div class="clear" style="clear: both;"></div>
+</div>

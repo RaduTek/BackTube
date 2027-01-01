@@ -50,6 +50,32 @@ BackTube can't tell who owns a channel, so an admin does:
 Users see their channel and change their password at `/backtube/account`. Admin accounts
 work without a channel, and don't need an approval for theirs.
 
+## What accounts can do
+
+Everything users do stays in BackTube's database. It is never sent to YouTube, and isn't
+mixed with what BackTube stores of YouTube's pages.
+
+- **History** (`/my_history`) has the videos they watched while signed in. It doesn't
+  expire, and recommendations use it. What the browser watched before signing in isn't
+  added. Turning off recommendations in that browser's settings also stops the history.
+- **Ratings:** likes are listed under "Liked videos". YouTube's counts don't change.
+- **Subscriptions** (`/my_subscriptions`) shows the latest videos of their channels. It is
+  loaded from YouTube at most once an hour per channel.
+- **Playlists** (`/my_playlists`): Watch Later, Favorites and their own. They play like
+  YouTube's, but only their user can open them. Their IDs are `WL`, `FL`, `LL` (liked
+  videos), or start with `BT`.
+- **Comments** appear above YouTube's for everyone on the server, with a "BackTube" mark.
+  Users can delete theirs, and admins all of them. Votes on comments aren't saved, and a
+  reply is a comment that starts with the other user's name.
+
+The old mobile apps' sign-in isn't connected to these accounts.
+
+`helpers/library.py` has the rules for all this, `helpers/store/library.py` the database, and
+`pages/library.py` the pages and the requests. Where YouTube's own scripts can do it, they
+do: 2010 to 2013 rate and add to playlists with them, 2012 and 2013 also subscribe, and every
+layout posts comments with them. `static/site_assets/backtube/library.js` does the rest.
+Every request needs the token from the page, which the scripts send as `session_token`.
+
 ## Admin dashboard
 
 Admins have an "Admin" link on the BackTube pages, and "Admin Dashboard" in the menu with

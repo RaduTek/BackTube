@@ -1,3 +1,4 @@
+{% import '_library/_macros.html.j2' as library with context %}
 {% set pixel = '//s.ytimg.com/yts/img/pixel-vfl3z5WfW.gif' %}
 
 {% macro alert(text, className) %}
@@ -33,7 +34,7 @@
 {%- endmacro %}
 
 {% macro watch_later_button(video_id) -%}
-<button class="addto-button video-actions spf-nolink addto-watch-later-button-sign-in yt-uix-button yt-uix-button-default yt-uix-button-short yt-uix-tooltip" title="Watch Later" type="button" onclick=";return false;" data-button-menu-id="shared-addto-watch-later-login" data-video-ids="{{ video_id }}" role="button"><span class="yt-uix-button-content"><img src="{{ pixel }}" alt="Watch Later"></span><img class="yt-uix-button-arrow" src="{{ pixel }}" alt="" title=""></button>
+<button class="addto-button video-actions spf-nolink {{ 'addto-watch-later-button' if current_user() else 'addto-watch-later-button-sign-in' }} yt-uix-button yt-uix-button-default yt-uix-button-short yt-uix-tooltip" title="Watch Later" type="button" onclick=";return false;"{% if not current_user() %} data-button-menu-id="shared-addto-watch-later-login"{% endif %} data-video-ids="{{ video_id }}" role="button"><span class="yt-uix-button-content"><img src="{{ pixel }}" alt="Watch Later"></span><img class="yt-uix-button-arrow" src="{{ pixel }}" alt="" title=""></button>
 {%- endmacro %}
 
 {# A video's thumbnail with its length and "Watch Later" button. #}
@@ -72,7 +73,7 @@
 
 {# "branded" is the red button, "unbranded" the small grey one. #}
 {% macro subscribe_button(channel_id, subscriber_count='', style='branded', className='') -%}
-<span class="{{ className }} yt-uix-button-subscription-container"><button class="yt-uix-subscription-button yt-uix-button yt-uix-button-subscribe-{{ style }}" onclick=";return false;" type="button" aria-live="polite" aria-busy="false" data-style-type="{{ style }}" data-channel-external-id="{{ channel_id }}" data-href="#" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-subscribe" src="{{ pixel }}" alt="" title=""><span class="yt-uix-button-valign"></span></span><span class="yt-uix-button-content"><span class="subscribe-label" aria-label="Subscribe">Subscribe</span><span class="subscribed-label" aria-label="Unsubscribe">Subscribed</span><span class="unsubscribe-label" aria-label="Unsubscribe">Unsubscribe</span></span></button>
+<span class="{{ className }} yt-uix-button-subscription-container"><button class="yt-uix-subscription-button yt-uix-button {{ 'yt-uix-button-subscribed-' if is_subscribed(channel_id) else 'yt-uix-button-subscribe-' }}{{ style }}" onclick=";return false;" type="button" aria-live="polite" aria-busy="false" data-style-type="{{ style }}" data-channel-external-id="{{ channel_id }}"{% if not current_user() %} data-href="/login"{% elif is_subscribed(channel_id) %} data-is-subscribed="true" data-subscription-id="{{ channel_id }}"{% endif %} role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-subscribe" src="{{ pixel }}" alt="" title=""><span class="yt-uix-button-valign"></span></span><span class="yt-uix-button-content"><span class="subscribe-label" aria-label="Subscribe">Subscribe</span><span class="subscribed-label" aria-label="Unsubscribe">Subscribed</span><span class="unsubscribe-label" aria-label="Unsubscribe">Unsubscribe</span></span></button>
 {%- if subscriber_count %}<span class="yt-subscription-button-subscriber-count-{{ style }}-horizontal">{{ subscriber_count }}</span>{% endif -%}
 <span class="yt-subscription-button-disabled-mask" title=""></span></span>
 {%- endmacro %}
@@ -120,16 +121,16 @@
 
 {# The page script sends the last comment's data-id to get the next ones, so it starts with the page number. #}
 {% macro watch_comment(data, page=1) %}
-    <li class="comment" data-author-id="{{ data.author_channel_id }}" data-id="{{ page }}.{{ data.id }}">
+    <li class="comment" data-author-id="{{ data.author_channel_id }}" data-id="{{ page }}.{{ data.id }}" data-author="{{ data.author_name }}">
         <a href="{{ data.author_channel_url }}" class="yt-user-photo">{{ thumb(profile_image_url(data.author_avatar_url), 48, data.author_name, square=true) }}</a>
         <div class="content">
             <p class="metadata">
                 <span class="author">{{ user_link(data.author_channel_url, data.author_name) }}</span>
-                <span class="time" dir="ltr">{{ data.published_text }}</span>
+                <span class="time" dir="ltr">{{ data.published_text }}</span>{{ library.comment_mark(data) }}
             </p>
             <div class="comment-text" dir="ltr"><p>{{ multiline(data.text) }}</p></div>
             <div class="comment-actions">
-                <button class="start comment-action yt-uix-button yt-uix-button-link" type="button" onclick=";return false;" role="button"><span class="yt-uix-button-content">Reply</span></button>
+                <button class="start comment-action yt-uix-button yt-uix-button-link" type="button" onclick=";return false;" data-action="reply" role="button"><span class="yt-uix-button-content">Reply</span></button>
                 <span class="separator">&middot;</span>
                 {% if data.like_count %}<span class="comments-rating-positive">{{ data.like_count }}</span>{% endif %}
                 <button class="start comment-action-vote-up comment-action yt-uix-button yt-uix-button-link yt-uix-button-empty" type="button" onclick=";return false;" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-watch-comment-vote-up" src="{{ pixel }}" alt=""><span class="yt-uix-button-valign"></span></span></button>

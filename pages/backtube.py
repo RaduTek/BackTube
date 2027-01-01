@@ -7,7 +7,7 @@ from flask import Blueprint, abort, current_app, redirect, render_template, requ
 from werkzeug.exceptions import HTTPException
 
 from config import config
-from helpers import accounts, cleanup, flash, visitor
+from helpers import accounts, cleanup, flash, recommendations
 from helpers.commit import COMMIT
 from helpers.flags import COOKIE_PREFIX, DEFAULT_FLAGS, LAYOUTS, PLAYERS, get_flag, get_flag_bool, get_layout, set_flag
 from helpers.store import history as history_store
@@ -62,6 +62,9 @@ LAYOUT_ENDPOINTS = {
     'watch_route',
     'playlist_route',
     'all_comments_route',
+    'history_route',
+    'subscriptions_route',
+    'playlists_route',
     'channel.channel_featured_page',
     'channel.channel_about_page',
     'channel.channel_feed_page',
@@ -217,7 +220,7 @@ def _save_recommendations():
         return redirect(f'/backtube?recommendations={result}#bt-recommendations', code=303)
 
     if 'clear_history' in request.form:
-        return back('cleared' if history_store.clear(visitor.visitor_id()) else 'failed')
+        return back('cleared' if history_store.clear(recommendations.viewer()) else 'failed')
     if 'reset' in request.form:
         response = back('reset')
         response.delete_cookie(COOKIE_PREFIX + 'recommendations', path='/', samesite='Lax')

@@ -121,7 +121,7 @@
             <span class="yt-uix-form-input-checkbox-element"></span>
             <span class="yt-uix-form-input-label">Recommend videos based on what I watch</span>
         </label>
-        <p class="bt-muted">Shows recommended videos on the home page once you have watched a few. This server remembers what this browser watched for 30 days. While this is off, nothing new is remembered.</p>
+        <p class="bt-muted">Shows recommended videos on the home page once you have watched a few. {% if current_user() %}What you watch is kept in your <a href="/my_history">history</a> until you remove it.{% else %}This server remembers what this browser watched for 30 days.{% endif %} While this is off, nothing new is remembered.</p>
         <p><input type="submit" name="clear_history" value="Clear watch history" class="yt-uix-button yt-uix-button-default"></p>
     </div>
     <!--[if lt IE 9]></div><![endif]-->

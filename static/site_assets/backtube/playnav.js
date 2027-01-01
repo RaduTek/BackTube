@@ -591,6 +591,9 @@ var playnav = (function () {
         selectView: selectView,
         playVideo: playVideo,
         selectPanel: selectPanel,
-        toggleDescription: toggleDescription
+        toggleDescription: toggleDescription,
+        currentVideo: function () {
+            return videoId;
+        }
     };
 })();

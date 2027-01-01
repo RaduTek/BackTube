@@ -1,3 +1,4 @@
+{% import '_library/_macros.html.j2' as library with context %}
 {% set pixel = '//s.ytimg.com/yt/img/pixel-vfl73.gif' %}
 
 {% macro alert(text, type='info') %}
@@ -85,7 +86,7 @@
     <div class="watch-comment-head">
         <div class="watch-comment-info">
             <a class="watch-comment-auth" href="{{ data.author_channel_url }}" rel="nofollow">{{ data.author_name }}</a>
-            <span class="watch-comment-time">({{ data.published_text }})</span>
+            <span class="watch-comment-time">({{ data.published_text }})</span>{{ library.comment_mark(data) }}
         </div>
         <div class="watch-comment-voting">
             {% set liked = data.like_count and data.like_count != '0' %}
@@ -110,8 +111,13 @@
 {% endmacro %}
 
 {# `classes` are the button styles of later years. #}
-{% macro subscribe_button(classes='') %}
-<a class="yt-button yt-button-urgent" href="#" onclick="return false;" title="Click to be notified of new videos from this channel"><span>Subscribe</span></a>
+{% macro subscribe_button(channel_id, classes='') %}
+{% if not channel_id %}
+{% elif current_user() %}
+<a class="yt-button yt-button-urgent" href="#" onclick="return false;" data-bt-action="subscribe" data-channel-id="{{ channel_id }}" data-subscribed="{{ 1 if is_subscribed(channel_id) else 0 }}"><span>{{ 'Unsubscribe' if is_subscribed(channel_id) else 'Subscribe' }}</span></a>
+{% else %}
+<a class="yt-button yt-button-urgent" href="/login" title="Sign in to be notified of new videos from this channel"><span>Subscribe</span></a>
+{% endif %}
 {% endmacro %}
 
 {# The player adds its stylesheet to the end of the page unless it finds it loaded

@@ -22,7 +22,7 @@
             <div class="link-as-border-color" style="float:left;padding:0 4px 4px 0"><div class="user-thumb-xlarge link-as-border-color"><div><a href="{{ base_url }}"><img src="{{ profile_image_url(channel.thumbnail_url) }}" alt="{{ channel.channel_name }}"></a></div></div></div>
             <div style="float:left;width:170px">
                 <div class="box-title title-text-color" style="float:none;padding-left:4px;margin-top:-2px;width:170px;overflow:hidden;font-size:111%" title="{{ channel.channel_name }}">{{ channel.channel_name }}</div>
-                {{ m.subscribe_button('yt-uix-button-urgent') }}
+                {{ m.subscribe_button(channel.channel_id, 'yt-uix-button-urgent') }}
                 <div style="padding:4px"><a href="{{ list_url(tab='uploads') }}">Uploads</a> | <a href="{{ list_url(tab='playlists') }}">Playlists</a></div>
             </div>
             <div class="cb"></div>

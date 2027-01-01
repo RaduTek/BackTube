@@ -37,6 +37,11 @@ USERS_COLLECTION = 'users'
 SESSIONS_COLLECTION = 'sessions'
 INVITES_COLLECTION = 'invites'
 LOGIN_ATTEMPTS_COLLECTION = 'login_attempts'
+RATINGS_COLLECTION = 'user_ratings'
+SUBSCRIPTIONS_COLLECTION = 'user_subscriptions'
+USER_PLAYLISTS_COLLECTION = 'user_playlists'
+USER_PLAYLIST_VIDEOS_COLLECTION = 'user_playlist_videos'
+LOCAL_COMMENTS_COLLECTION = 'local_comments'
 
 # Index specifications applied once per collection on first access. Each entry is
 # (args, kwargs) passed straight to ``Collection.create_index``. A TTL index on
@@ -76,6 +81,12 @@ _INDEX_SPECS: dict[str, list[tuple[tuple, dict]]] = {
     INVITES_COLLECTION: [],  # durable: used codes show who invited whom
     SESSIONS_COLLECTION: [(('user_id',), {}), _TTL_INDEX],
     LOGIN_ATTEMPTS_COLLECTION: [_TTL_INDEX],
+    # What users did on this server. All durable, and never mixed with YouTube's data.
+    RATINGS_COLLECTION: [(([('user', ASCENDING), ('rated_at', DESCENDING)],), {})],
+    SUBSCRIPTIONS_COLLECTION: [(([('user', ASCENDING), ('subscribed_at', DESCENDING)],), {})],
+    USER_PLAYLISTS_COLLECTION: [(([('user', ASCENDING), ('created_at', ASCENDING)],), {})],
+    USER_PLAYLIST_VIDEOS_COLLECTION: [(([('playlist', ASCENDING), ('added_at', ASCENDING)],), {})],
+    LOCAL_COMMENTS_COLLECTION: [(([('video_id', ASCENDING), ('posted_at', DESCENDING)],), {})],
     FEED_ENTRIES_COLLECTION: [
         (([('feed_id', ASCENDING), ('position', ASCENDING)],), {'unique': True}),
         _TTL_INDEX,

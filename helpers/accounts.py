@@ -158,10 +158,22 @@ def display_name(user: dict) -> str:
     return (channel_of(user) or {}).get('name') or user['username']
 
 
+def account_picture() -> str:
+    """The signed-in user's picture for the mastheads: their channel's, or '' without one."""
+
+    return (channel_of(current_user()) or {}).get('thumbnail_url') or ''
+
+
 def account_menu() -> list[tuple[str, str]]:
     """The links of the signed-in user's menu, in the mastheads of all layouts."""
 
-    links = [('/backtube/account', 'Account'), ('/backtube', 'BackTube Settings')]
+    links = [
+        ('/my_subscriptions', 'Subscriptions'),
+        ('/my_history', 'History'),
+        ('/my_playlists', 'Playlists'),
+        ('/backtube/account', 'Account'),
+        ('/backtube', 'BackTube Settings'),
+    ]
     if is_admin():
         links.append(('/backtube/admin', 'Admin Dashboard'))
     return links

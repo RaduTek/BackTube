@@ -1,0 +1,10 @@
+{# The mark and "Delete" link of a comment that was posted on this server. #}
+{% macro comment_mark(comment) -%}
+{% if comment.is_local %} <span class="bt-comment-mark" title="Posted on this BackTube server">BackTube</span>
+{%- if comment.can_delete %} <a href="#" class="bt-comment-delete" onclick="return false;" data-bt-action="delete-comment" data-comment-id="{{ comment.id }}">Delete</a>{% endif %}{% endif %}
+{%- endmacro %}
+
+{# The picture beside a signed-in user's name in the mastheads. #}
+{% macro picture() -%}
+{% if account_picture() %}<img class="bt-account-picture" src="{{ profile_image_url(account_picture()) }}" alt="" width="18" height="18"> {% endif %}
+{%- endmacro %}

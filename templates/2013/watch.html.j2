@@ -39,8 +39,8 @@
 </div>
 {% endmacro %}
 
-{% macro like_button(id, icon, tooltip, label='') %}
-<button onclick=";return false;" title="{{ tooltip }}" class="yt-uix-button yt-uix-button-text yt-uix-tooltip{{ '' if label else ' yt-uix-button-empty' }}" type="button" id="{{ id }}" data-button-toggle="true" data-orientation="vertical" data-position="bottomright" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-{{ icon }}" src="{{ macros.pixel }}" alt="{{ tooltip }}" title=""><span class="yt-uix-button-valign"></span></span>{% if label %}<span class="yt-uix-button-content">{{ label }} </span>{% endif %}</button>
+{% macro like_button(id, icon, tooltip, label='', on=false) %}
+<button onclick=";return false;" title="{{ tooltip }}" class="{{ 'yt-uix-button-toggled ' if on }}yt-uix-button yt-uix-button-text yt-uix-tooltip{{ '' if label else ' yt-uix-button-empty' }}" type="button" id="{{ id }}" data-button-toggle="true" data-orientation="vertical" data-position="bottomright" role="button"><span class="yt-uix-button-icon-wrapper"><img class="yt-uix-button-icon yt-uix-button-icon-{{ icon }}" src="{{ macros.pixel }}" alt="{{ tooltip }}" title=""><span class="yt-uix-button-valign"></span></span>{% if label %}<span class="yt-uix-button-content">{{ label }} </span>{% endif %}</button>
 {% endmacro %}
 
 {% macro playlist_button(id, icon, tooltip, toggled=false, toggle=true) %}
@@ -158,8 +158,8 @@
                     <div id="watch7-action-buttons" class="clearfix">
                         <div id="watch7-sentiment-actions">
                             <span id="watch-like-dislike-buttons" class="yt-uix-button-group" data-button-toggle-group="optional">
-                                {{- like_button('watch-like', 'watch-like', 'I like this', 'Like') }}
-                                {{- like_button('watch-dislike', 'watch-dislike', 'I dislike this') -}}
+                                {{- like_button('watch-like', 'watch-like', 'I like this', 'Like', on=my_rating(video.video_id) == 'like') }}
+                                {{- like_button('watch-dislike', 'watch-dislike', 'I dislike this', on=my_rating(video.video_id) == 'dislike') -}}
                             </span>
                         </div>
                         <div id="watch7-secondary-actions" class="yt-uix-button-group" data-button-toggle-group="required">
@@ -215,9 +215,9 @@
                         <div id="watch-actions-share-loading">{{ loading() }}</div>
                         <div id="watch-actions-share-panel"></div>
                     </div>
-                    <div id="action-panel-addto" class="action-panel-content hid" data-auth-required="true">{{ loading() }}</div>
+                    <div id="action-panel-addto" class="action-panel-content hid"{% if not current_user() %} data-auth-required="true"{% endif %}>{{ loading() }}</div>
                     <div id="action-panel-stats" class="action-panel-content hid">{{ loading() }}</div>
-                    <div id="action-panel-report" class="action-panel-content hid" data-auth-required="true">{{ loading() }}</div>
+                    <div id="action-panel-report" class="action-panel-content hid"{% if not current_user() %} data-auth-required="true"{% endif %}>{{ loading() }}</div>
                     <div id="action-panel-login" class="action-panel-content hid">
                         <div class="action-panel-login"><a href="/login" class="yt-uix-button yt-uix-sessionlink yt-uix-button-default"><span class="yt-uix-button-content">Sign in</span></a></div>
                     </div>
@@ -228,21 +228,22 @@
                 </div>
 
                 <div id="watch-discussion">
-                    {% if comments.comments %}
+                    {% if current_user() and (video.comments_enabled or comments.comments) %}{% include '_library/comment_form.html.j2' %}{% endif %}
                     <div id="comments-view" data-type="highlights">
+                        {% if comments.comments %}
                         <h4><strong>Top Comments</strong></h4>
-                        <ul class="comment-list">
+                        {% else %}
+                        <div class="comments-disabled-message">{{ 'No comments yet.' if video.comments_enabled else 'Comments are disabled for this video.' }}</div>
+                        {% endif %}
+                        <ul class="comment-list" id="all-comments">
                             {% for comment in comments.comments %}
                             {{ macros.watch_comment(comment, 1) }}
                             {% endfor %}
                         </ul>
-                        <h4><a class="comments-section-see-all" href="/all_comments?v={{ video.video_id }}">See all</a></h4>
+                        {% if comments.comments %}<h4><a class="comments-section-see-all" href="/all_comments?v={{ video.video_id }}">See all</a></h4>{% endif %}
                     </div>
-                    {% if comments_pager.next_link %}
+                    {% if comments.comments and comments_pager.next_link %}
                     <div class="comments-pagination" data-ajax-enabled="true"><button onclick=";return false;" type="button" class="yt-uix-pager-button yt-uix-pager-show-more yt-uix-button yt-uix-button-default" role="button"><span class="yt-uix-button-content">Show more </span></button></div>
-                    {% endif %}
-                    {% else %}
-                    <div id="comments-view"><div class="comments-disabled-message">{{ 'No comments yet.' if video.comments_enabled else 'Comments are disabled for this video.' }}</div></div>
                     {% endif %}
                     <div id="comments-loading" class="hid">Loading...</div>
                 </div>

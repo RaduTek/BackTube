@@ -2,7 +2,7 @@ from flask import Response, request, render_template
 from werkzeug.exceptions import HTTPException
 
 from . import get_preferred_template
-from helpers import flash
+from helpers import flash, library
 from helpers.flags import get_layout
 from helpers.pager import create_pager_props
 from helpers.parsers import parse_count, parse_duration_seconds, parse_start_time
@@ -59,7 +59,7 @@ def watch_page():
     prepare_page_playback(video_id)  # it takes a while, so start before the page's own requests
     data = get_watch_data(video_id, nocache=nocache)
     related = get_watch_related(video_id)
-    comments = get_watch_comments(video_id, page=1)
+    comments = library.with_local_comments(video_id, get_watch_comments(video_id, page=1))
     comments_pager = _get_pager_for_comments(data, page=1)
 
     playlist_hud = None
@@ -255,7 +255,7 @@ def all_comments_page():
     nocache = request.args.get('nocache', 'x') != 'x'
 
     data = get_watch_data(video_id, nocache=nocache)
-    comments = get_watch_comments(video_id, page)
+    comments = library.with_local_comments(video_id, get_watch_comments(video_id, page), page)
     pager = _get_pager_for_comments(data, page)
 
     return render_template(

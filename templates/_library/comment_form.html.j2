@@ -1,0 +1,24 @@
+{# Where signed-in users write comments. YouTube's own script runs it, in all layouts. #}
+{% set blocked = comment_block() %}
+{% if blocked %}
+<div class="bt-comment-blocked">{{ blocked }} <a href="/backtube/account">Go to your account</a></div>
+{% else %}
+<div class="comments-post-container clearfix">
+    <form class="comments-post bt-comment-form" action="/comment_servlet" method="post">
+        <input type="hidden" name="session_token" value="{{ csrf_token('ajax') }}">
+        <input type="hidden" name="video_id" value="{{ video_id }}">
+        <input type="hidden" name="reply_parent_id" value="">
+        <div class="comments-post-message yt-alert yt-alert-error" style="display: none;"><div class="yt-alert-content"></div></div>
+        <textarea name="comment" class="comments-textarea" rows="3" cols="60" title="Respond to this video..." onfocus="yt.www.comments.initForm(this, true);"></textarea>
+        <div class="bt-comment-buttons">
+            {% if get_layout() == '2013' %}
+            <span class="comments-remaining" data-max-count="500"></span>
+            <span class="comments-threshold-countdown hid"></span>
+            {% else %}
+            <span class="comments-remaining"><span class="comments-remaining-count">500</span> characters remaining</span>
+            {% endif %}
+            <button type="submit" class="yt-uix-button yt-uix-button-default"><span class="yt-uix-button-content">Post</span></button>
+        </div>
+    </form>
+</div>
+{% endif %}

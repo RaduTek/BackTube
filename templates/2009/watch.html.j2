@@ -25,7 +25,10 @@
 {% macro login_tab(name, action) %}
 <div id="watch-tab-{{ name }}-body" class="watch-tab-body"><div style="padding: 2px 8px 8px;">
     <div class="close"><a href="#" onclick="return selectWatchTab(null);">close</a></div>
-    {{ action }} <strong><a href="/login">Sign In</a> or <a href="/backtube/register">Sign Up</a> now!</strong>
+    {% if not current_user() %}{{ action }} <strong><a href="/login">Sign In</a> or <a href="/backtube/register">Sign Up</a> now!</strong>
+    {% elif name == 'flag' %}Videos can't be reported from BackTube.
+    {% elif name == 'favorite' %}{% include '_library/add_favorite.html.j2' %}
+    {% else %}{% include '_library/add_playlist.html.j2' %}{% endif %}
 </div></div>
 {% endmacro %}
 
@@ -45,7 +48,7 @@
             {% if video.channel_thumbnail_url %}
             <div id="watch-channel-icon" class="user-thumb-medium"><div><a href="{{ video.channel_url }}"><img src="{{ profile_image_url(video.channel_thumbnail_url) }}" alt="{{ video.channel_name }}"></a></div></div>
             {% endif %}
-            <div id="watch-channel-subscribe"><div id="subscribeDiv">{{ m.subscribe_button() }}</div></div>
+            <div id="watch-channel-subscribe"><div id="subscribeDiv">{{ m.subscribe_button(video.channel_id) }}</div></div>
             <div id="watch-channel-stats">
                 <a href="{{ video.channel_url }}" class="hLink contributor">{{ video.channel_name }}</a><br>
                 <span class="watch-video-added">{{ video.published_date }}</span><br>
@@ -123,6 +126,10 @@
             <div id="ratingStars" class="floatL">{{ m.stars(0, 'L') }}</div>
             <div id="ratingMessage"><span class="smallText">{{ video.like_count ~ ' ratings' if video.like_count else 'No ratings' }}</span></div>
             {% endif %}
+            {% if current_user() %}
+            {% set rating = my_rating(video.video_id) %}
+            <div class="smallText" style="clear: left;">{% for value, label in [('like', 'I like this'), ('dislike', 'I dislike this')] %}<a href="#" class="hLink{{ ' bt-chosen' if rating == value }}" onclick="return false;" data-bt-action="rate" data-rating="{{ value }}" data-video-id="{{ video.video_id }}"{% if rating == value %} style="font-weight: bold;"{% endif %}>{{ label }}</a>{{ ' | ' if not loop.last }}{% endfor %}</div>
+            {% endif %}
         </div></div>
         <div id="watch-views-div"><span id="watch-views"><strong id="watch-view-count">{{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}</strong> views</span></div>
         <div class="clear"></div>
@@ -160,21 +167,24 @@
     </div>
 
     <div id="watch-comment-panel" class="yt-uix-expander expander-small">
-        <div id="watch-comment-post-comment"><a href="/login" class="hLink smallText">Sign in to post a Comment</a></div>
+        {% if not current_user() %}<div id="watch-comment-post-comment"><a href="/login" class="hLink smallText">Sign in to post a Comment</a></div>{% endif %}
         <h4 class="yt-uix-expander-head"><button type="button" class="yt-uix-expander-arrow master-sprite"></button>Text Comments{% if video.comments_count_text %} <span class="expander-head-stat">({{ video.comments_count_text }})</span>{% endif %}</h4>
         <div class="clear"></div>
-        <div class="yt-uix-expander-body">
-            <div id="recent_comments" class="comments">
+        <div class="yt-uix-expander-body comments-section">
+            {% if current_user() %}{% include '_library/comment_form.html.j2' %}{% endif %}
+            <div id="recent_comments" class="comments comment-list">
                 {% for comment in comments.comments %}{{ m.comment(comment) }}{% endfor %}
             </div>
             <table id="watch-comments-footer-table"><tr>
                 <td class="watch-comments-footer-td"><strong>Showing {{ comments.comments | length }}{% if video.comments_count_text %} of {{ video.comments_count_text }}{% endif %} comments</strong></td>
                 <td class="watch-comments-footer-td" id="watch-comments-view-all-td"><a href="/all_comments?v={{ video.video_id }}" class="hLink">View All{% if video.comments_count_text %} {{ video.comments_count_text }}{% endif %} comments</a></td>
             </tr></table>
+            {% if not current_user() %}
             <div id="watch-comment-post">
                 <h2>Would you like to comment?</h2>
                 <div><a href="/backtube/register">Join YouTube</a> for a free account, or <a href="/login">sign in</a> if you are already a member.</div>
             </div>
+            {% endif %}
         </div>
     </div>
 </div>

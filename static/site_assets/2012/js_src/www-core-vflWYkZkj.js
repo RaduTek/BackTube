@@ -10241,7 +10241,10 @@
     var yt$www$watch$actions$rate = function (like, options) {
         var videoId = yt$getConfig("VIDEO_ID");
         var params = {};
-        if (like) {
+        // backtube: clicking the chosen one again takes the rating back, as in 2013.
+        if (options && options.undo) {
+            params.action_indifferent_video = 1;
+        } else if (like) {
             params.action_like_video = 1;
         } else {
             params.action_dislike_video = 1;
@@ -11029,7 +11032,13 @@
                     yt$www$watch$actions$hidePanels_();
                 } else {
                     yt$www$watch$actions$showLoading_();
+                    // backtube: see yt$www$watch$actions$rate.
+                    var undo = goog$dom$classes$has(
+                        goog$dom$getElement("watch-like-unlike"),
+                        like ? "liked" : "unliked"
+                    );
                     yt$www$watch$actions$rate(like, {
+                        undo: undo,
                         playbackId: yt$getConfig("PLAYBACK_ID"),
                         stationId: yt$getConfig("STATION_ID"),
                         onSuccess: function (xhr, response) {
@@ -11038,6 +11047,13 @@
                                 like ? "unliked" : "liked",
                                 like ? "liked" : "unliked"
                             );
+                            if (undo) {
+                                goog$dom$classes$remove(
+                                    goog$dom$getElement("watch-like-unlike"),
+                                    "liked",
+                                    "unliked"
+                                );
+                            }
                             yt$www$watch$actions$showAjaxContent_(response.html_content);
                             var plusOneEl = goog$dom$getElement("watch-like-share-plusone");
                             if (plusOneEl) {
@@ -14878,14 +14894,19 @@
         yt$www$watch$actions$hidePanels_();
     });
     goog$exportSymbol("yt.www.watch.actions.like", function (button) {
-        if (yt$www$watch$actions$activateButton_(button)) {
+        // backtube: also when its panel is still open, as this click takes the rating back.
+        var rated = goog$dom$classes$has(goog$dom$getElement("watch-like-unlike"), "liked");
+        if (yt$www$watch$actions$activateButton_(button) || rated) {
             yt$www$watch$actions$like_(true);
         }
     });
     goog$exportSymbol("yt.www.watch.actions.share", yt$www$watch$actions$share);
-    goog$exportSymbol("yt.www.watch.actions.addto", function () {
-        yt$www$watch$actions$showPanel_("watch-actions-addto");
-        new yt$www$watch$AddToPanel(goog$dom$getElement("watch-actions-addto"), yt$getConfig("VIDEO_ID"));
+    goog$exportSymbol("yt.www.watch.actions.addto", function (button) {
+        // backtube: close the other panels first, and close this one with a second click.
+        if (yt$www$watch$actions$activateButton_(button)) {
+            yt$www$watch$actions$showPanel_("watch-actions-addto");
+            new yt$www$watch$AddToPanel(goog$dom$getElement("watch-actions-addto"), yt$getConfig("VIDEO_ID"));
+        }
     });
     goog$exportSymbol("yt.www.watch.actions.showSigninOrCreateChannelWarning", function (button) {
         if (yt$www$watch$actions$activateButton_(button)) {
@@ -14910,7 +14931,9 @@
         }
     });
     goog$exportSymbol("yt.www.watch.actions.unlike", function (button) {
-        if (yt$www$watch$actions$activateButton_(button)) {
+        // backtube: also when its panel is still open, as this click takes the rating back.
+        var rated = goog$dom$classes$has(goog$dom$getElement("watch-like-unlike"), "unliked");
+        if (yt$www$watch$actions$activateButton_(button) || rated) {
             yt$www$watch$actions$like_(false);
         }
     });

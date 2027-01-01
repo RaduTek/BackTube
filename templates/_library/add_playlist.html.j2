@@ -1,0 +1,13 @@
+{# The same for the user's own playlists. #}
+<div class="bt-add-playlist">
+    {% set own = playlist_choices() | rejectattr('id', 'equalto', 'FL') | list %}
+    {% if own %}
+    <select title="Playlist">
+        {% for playlist in own %}<option value="{{ playlist.id }}">{{ playlist.title }}</option>{% endfor %}
+        <option value="">New playlist...</option>
+    </select>
+    {% endif %}
+    <input type="text" maxlength="150" title="Name of a new playlist" placeholder="New playlist">
+    <button type="button" class="yt-uix-button" data-bt-action="add" data-video-id="{{ video_id }}"><span class="yt-uix-button-content">Add</span></button>
+    <span class="bt-result"></span>
+</div>

@@ -1,0 +1,15 @@
+{% extends "2010/_root.html.j2" %}
+
+{% block title %}YouTube - {{ title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    #bt-library h1 { font-size: 1.5385em; }
+    #bt-library-nav { border: 1px solid #ccc; background: #f5f5f5; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set pages %}{% if pager %}{{ m.create_pager(pager) }}{% endif %}{% endset %}
+{% include '_library/page.html.j2' %}
+{% endblock %}

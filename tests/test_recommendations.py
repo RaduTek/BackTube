@@ -100,7 +100,7 @@ def test_history_store(visitor_history):
     assert update['$set']['watched_at'] == NOW
     assert update['$set']['expires_at'] > NOW
 
-    visitor_history.find.return_value.sort.return_value = [{'video_id': 'b'}, {'video_id': 'a'}]
+    visitor_history.find.return_value.sort.return_value.limit.return_value = [{'video_id': 'b'}, {'video_id': 'a'}]
     assert history.watched(VISITOR) == ['b', 'a']
 
 

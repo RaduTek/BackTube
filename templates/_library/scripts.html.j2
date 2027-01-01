@@ -1,0 +1,36 @@
+{# What the page scripts need to know about the signed-in user. Include it right after the
+   core script. The tokens are what YouTube's scripts send with every change. #}
+{% set user = current_user() %}
+{% set blocked = comment_block() %}
+<link rel="stylesheet" href="/site_assets/backtube/library.css">
+<script>
+yt.setConfig({
+    'LOGGED_IN': {{ (user is not none) | tojson }},
+    'ALLOW_RATINGS': true,
+    'YPC_CAN_RATE_VIDEO': true,
+    {% if blocked %}'COMMENTS_SIGNIN_URL': {{ ('/backtube/account' if user else '/login') | tojson }},{% endif %}
+    'COMMENTS_YPC_CAN_POST_OR_REACT_TO_COMMENT': true
+});
+yt.setMsg({
+    'COMMENT_ERROR': 'Your comment was not posted. Reload the page and try again.',
+    'COMMENT_BLOCKED': 'You are commenting too often. Try again in 15 minutes.',
+    'WATCH_ERROR_MESSAGE': 'This feature is not available right now. Try again later.',
+    'CHARACTERS_REMAINING': {'case1': '1 character remaining', 'other': '# characters remaining'},
+    'SECONDS_REMAINING': {'case1': '1 second remaining', 'other': '# seconds remaining'}
+});
+{% if user %}
+(function () {
+    var names = ['addto_ajax', 'comment_servlet', 'playlist_bar_ajax', 'subscription_ajax', 'watch_actions_ajax'];
+    for (var i = 0; i < names.length; i++) {
+        (yt.setAjaxToken || yt.net.ajax.setToken)(names[i], {{ csrf_token('ajax') | tojson }});
+    }
+})();
+{% endif %}
+{% if get_layout() == '2012' %}
+yt.pubsub.subscribe('init', function () {
+    yt.www.subscriptions.SubscriptionButton.init();
+    if (document.getElementById('comments-view')) yt.www.comments.init();
+});
+{% endif %}
+</script>
+{% if user %}<script id="bt-library-js" src="/site_assets/backtube/library.js" data-token="{{ csrf_token('ajax') }}"></script>{% endif %}

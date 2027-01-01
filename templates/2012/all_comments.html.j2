@@ -90,12 +90,14 @@
                 </div>
             </div>
 
+            {% if current_user() %}{% include '_library/comment_form.html.j2' %}{% else %}
             <div class="comments-post-container clearfix">
                 <div class="comments-post-alert">
                     <a href="/login">Sign In</a> or <a href="/backtube/register">Sign Up</a>
                     <span class="comments-post-form-rollover-text"> now to post a comment!</span>
                 </div>
             </div>
+            {% endif %}
 
             <ul class="comment-list">
                 {% for comment in comments.comments %}
@@ -105,7 +107,7 @@
         </div>
 
         <div class="comments-section">
-            <div class="comments-pagination" data-ajax-enabled="true">
+            <div class="comments-pagination">
                 {{ macros.create_pager(pager) }}
             </div>
         </div>

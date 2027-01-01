@@ -1,0 +1,16 @@
+{% import '2012/_macros.html.j2' as macros with context %}
+{% extends "2012/_root.html.j2" %}
+
+{% block title %}{{ title }} - YouTube{% endblock %}
+
+{% block extra_css %}
+<style>
+    #bt-library { background: #fff; border: 1px solid #ccc; padding: 20px; margin-top: 20px; }
+    #bt-library h1 { font-size: 20px; font-weight: normal; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set pages %}{% if pager %}{{ macros.create_pager(pager) }}{% endif %}{% endset %}
+{% include '_library/page.html.j2' %}
+{% endblock %}

@@ -166,7 +166,7 @@
                             <a href="{{ playlist.owner_url }}/videos?view=u">View all videos</a>
                         </div>
                         <div class="enable-fancy-subscribe-button">
-                            <button type="button" class="yt-subscription-button yt-subscription-button-js-default yt-uix-button yt-uix-button-default" onclick="return false;" role="button">
+                            <button type="button" class="yt-subscription-button yt-subscription-button-js-default yt-uix-button yt-uix-button-default" {{ macros.subscription_attributes(playlist.owner_channel_id) }} role="button">
                                 <img class="yt-uix-button-icon yt-uix-button-icon-subscribe" src="//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif" alt="">
                                 <span class="yt-uix-button-content">
                                     <span class="subscribe-label">Subscribe</span>

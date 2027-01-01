@@ -22,6 +22,7 @@
     </div>
     <div id="watch-response-content">
         <div id="watch-discussion">
+            {% if current_user() %}{% include '_library/comment_form.html.j2' %}{% endif %}
             <div id="comments-view" data-type="everything">
                 <h4><strong>All Comments</strong> ({{ video.comments_count_text }})</h4>
                 <ul id="all-comments">

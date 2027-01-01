@@ -6,7 +6,7 @@
 {% set first = data.entries | first %}
 <h2>Playlist</h2>
 <div id="playlist-info-box">
-    <div class="floatR">{{ m.subscribe_button() }}</div>
+    <div class="floatR">{{ m.subscribe_button(playlist.owner_channel_id) }}</div>
     <div class="playlist-info-thumb">
         {% if first %}<a href="{{ playlist.play_all_url }}"><img src="//i.ytimg.com/vi/{{ first.video_id }}/hqdefault.jpg" alt="{{ playlist.title }}"><span class="video-corner-text"><span>{{ format_number(playlist.video_count) }} videos</span></span></a>{% endif %}
     </div>

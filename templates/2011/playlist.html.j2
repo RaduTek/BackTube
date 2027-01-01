@@ -60,7 +60,7 @@
             <li><a href="{{ playlist.owner_url }}/videos?view=pl">Playlists</a></li>
         </ul>
         <div class="clear"></div>
-        {{ m.subscribe_button() }}
+        {{ m.subscribe_button(playlist.owner_channel_id) }}
         {% endif %}
         {% if playlist.description %}<p>{{ m.multiline(playlist.description) }}</p>{% endif %}
     </div>

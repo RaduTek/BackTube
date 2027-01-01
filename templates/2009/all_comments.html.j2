@@ -21,9 +21,10 @@
     <span class="grayText">Views:</span> {{ format_remove_suffix(video.view_count) if video.view_count.endswith('views') else video.view_count }}
     <div class="clear"></div>
 </div>
-<div id="all-comments">
+<div id="all-comments" class="comments-section">
     <h2>Text Comments{% if video.comments_count_text %} <span class="expander-head-stat">({{ video.comments_count_text }})</span>{% endif %}</h2>
-    <div class="comments">
+    {% if current_user() %}{% include '_library/comment_form.html.j2' %}{% endif %}
+    <div class="comments comment-list">
         {% for comment in comments.comments %}{{ m.comment(comment) }}{% endfor %}
     </div>
 </div>

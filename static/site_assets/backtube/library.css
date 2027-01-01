@@ -1,0 +1,50 @@
+/* What signed-in users see in every layout: their lists, the comment form, "Add to". */
+.bt-account-picture { vertical-align: middle; border: 0; }
+
+.bt-comment-mark { background: #b31217; color: #fff; font-size: 9px; line-height: 12px; font-weight: bold; padding: 1px 4px; margin-left: 4px; white-space: nowrap; }
+.bt-comment-delete { font-size: 11px; margin-left: 4px; }
+.bt-comment-blocked { background: #f5f5f5; border: 1px solid #ccc; padding: 8px 10px; margin: 0 0 10px; }
+form.bt-comment-form { display: block; margin: 0 0 12px; max-width: 600px; }
+form.bt-comment-form textarea.comments-textarea { display: block; width: 97%; height: 50px; padding: 4px; border: 1px solid #bbb; color: #000; font: 13px arial, sans-serif; resize: vertical; }
+form.bt-comment-form .comments-post-message { margin: 0 0 6px; padding: 5px 8px; background: #fbe3e4; border: 1px solid #d99; color: #900; }
+.bt-comment-buttons { text-align: right; padding: 5px 0; }
+.bt-comment-buttons .comments-remaining { color: #666; font-size: 11px; margin-right: 8px; }
+.bt-comment-buttons .too-many { color: #c00; font-weight: bold; }
+
+.bt-addto { padding: 8px 10px; }
+.bt-addto ul.playlist-items { list-style: none; margin: 0 0 8px; padding: 0; max-height: 160px; overflow: auto; }
+.bt-addto ul.playlist-items li { display: block; float: none; width: auto; height: auto; margin: 0; padding: 4px 6px; cursor: pointer; }
+.bt-addto ul.playlist-items li:hover { background: #e6eefc; }
+.bt-addto ul.playlist-items li.bt-has-video .playlist-title { font-weight: bold; }
+.bt-addto li.loading { opacity: .5; }
+.bt-addto-count { color: #888; font-size: 11px; }
+.bt-addto-message { margin-bottom: 6px; color: #360; }
+.bt-add-playlist input { width: 130px; }
+.bt-result { margin-left: 6px; color: #360; }
+.bt-result-error { color: #900; }
+.bt-rated { padding: 8px 10px; }
+
+#bt-library { padding: 10px 0 30px; font-size: 13px; text-align: left; }
+#bt-library h1 { margin: 0 0 10px; }
+#bt-library h2 { font-size: 14px; margin: 24px 0 8px; }
+#bt-library form { display: inline; margin: 0; }
+#bt-library-nav { float: left; width: 130px; list-style: none; margin: 0; padding: 6px 0; }
+#bt-library-nav li { list-style: none; margin: 0; }
+#bt-library-nav a { display: block; padding: 5px 12px; }
+#bt-library-nav a.bt-selected { font-weight: bold; color: #000; }
+#bt-library-main { margin-left: 150px; }
+.bt-count { color: #666; font-size: 12px; font-weight: normal; }
+.bt-library-actions { margin-bottom: 12px; }
+.bt-library-actions form { margin-left: 8px !important; }
+.bt-video { border-top: 1px solid #ddd; padding: 8px 0; overflow: hidden; zoom: 1; }
+.bt-video-thumb { float: left; position: relative; width: 120px; height: 90px; margin-right: 10px; }
+.bt-video-thumb img { border: 0; }
+.bt-video-thumb .video-time { position: absolute; right: 2px; bottom: 2px; left: auto; top: auto; background: #000; color: #fff; font-size: 11px; line-height: 14px; padding: 0 4px; }
+#bt-library .bt-video form { float: right; }
+.bt-video-text { margin-left: 130px; margin-right: 90px; }
+.bt-video-title { font-weight: bold; font-size: 14px; word-wrap: break-word; }
+.bt-video-text p { margin: 3px 0; color: #666; font-size: 12px; }
+.bt-playlists { width: 100%; margin-bottom: 14px; border-collapse: collapse; }
+.bt-playlists td { border-top: 1px solid #ddd; padding: 7px 4px; vertical-align: middle; }
+.bt-playlists img { vertical-align: middle; margin-right: 4px; }
+.bt-empty { color: #666; padding: 10px 0; }

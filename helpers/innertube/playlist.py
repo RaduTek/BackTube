@@ -460,6 +460,19 @@ def get_playlist_page(
     if page_number < 1:
         raise ValueError('Page number must be at least 1.')
 
+    from .. import library  # it reads YouTube too
+
+    if library.is_list_id(playlist_id):
+        meta, entries, has_more = library.playlist_page(playlist_id, page_number, PLAYLIST_PAGE_SIZE)
+        return PlaylistPageData(
+            playlist_id=playlist_id,
+            fetched_at=int(datetime.now().timestamp()),
+            page_number=page_number,
+            continuation_token='more' if has_more else '',
+            playlist=_meta_to_playlist(playlist_id, meta),
+            entries=entries,
+        )
+
     result = feed_store.get_page(
         playlist_id,
         'playlist',

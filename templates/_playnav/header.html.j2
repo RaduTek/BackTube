@@ -22,7 +22,7 @@
                 <div class="channel-title outer-box-color" id="channel_title" dir="ltr">{{ channel.channel_name }}</div>
                 <div class="channel-title outer-box-color" id="channel_base_title" style="font-size:11px">{{ channel.channel_handle or channel.channel_name }}'s Channel</div>
             </div>
-            <div id="subscribe-buttons">{{ m.subscribe_button('yt-uix-button-urgent') }}</div>
+            <div id="subscribe-buttons">{{ m.subscribe_button(channel.channel_id, 'yt-uix-button-urgent') }}</div>
         </div>
         <div id="playnav-chevron">&nbsp;</div>
     </div>

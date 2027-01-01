@@ -1,0 +1,2 @@
+{% import get_layout() ~ '/_macros.html.j2' as m with context %}
+{{ m.watch_comment(comment) if m.watch_comment else m.comment(comment) }}

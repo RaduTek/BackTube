@@ -1,0 +1,26 @@
+{# The "Add to" panel under the player from 2010 to 2013. The class names are those that the
+   page scripts look for. Only the script of 2013 updates the counts. #}
+{% set is_2013 = get_layout() == '2013' %}
+<div class="bt-addto">
+    <div class="added-to-message bt-addto-message"{% if not added %} style="display: none;"{% endif %}>Added to <strong class="added-to-message-title">{{ added }}</strong></div>
+    <div class="note-added-message" style="display: none;"><span class="note-added-message-title"></span></div>
+    <div class="added-to-error-message" style="display: none;"><div class="yt-alert-content"></div></div>
+    {% if is_2013 %}
+    <div style="display: none;"><input type="checkbox" id="playlist-addto-top-checkbox"></div>
+    <select class="sort-playlists" style="display: none;"><option value="" selected></option></select>
+    {% endif %}
+    <ul class="playlist-items">
+        {% for playlist in playlist_choices(video_id) %}
+        <li class="{{ 'playlist-item-favorite' if playlist.id == 'FL' else 'playlist-item' }}{{ ' bt-has-video' if playlist.has }}" data-playlist-id="{{ playlist.id }}" data-title="{{ playlist.title }}"><span class="playlist-title">{{ playlist.title }}</span>{% if is_2013 %} <span class="bt-addto-count">(<span class="playlist-video-count">{{ playlist.count }}</span>)</span>{% endif %}</li>
+        {% endfor %}
+    </ul>
+    {# Before 2013 the script doesn't connect a second form after the first one was sent. #}
+    {% if is_2013 or not added %}
+    <form class="create-playlist" action="/playlist_ajax" method="post">
+        <input type="hidden" name="session_token" value="{{ csrf_token('ajax') }}">
+        <input type="hidden" name="video_id" value="{{ video_id }}">
+        <input type="text" name="new_playlist_name" class="new-playlist-title yt-uix-form-input-text" maxlength="150" title="New playlist" placeholder="Enter new playlist name">
+        <button type="submit" class="create-new-playlist yt-uix-button yt-uix-button-default"><span class="yt-uix-button-content">Create playlist</span></button>
+    </form>
+    {% endif %}
+</div>

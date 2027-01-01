@@ -34,7 +34,7 @@
                 <span id="watch-video-count" class="watch-expander yt-uix-expander yt-uix-expander-collapsed" data-expander-action="yt.www.watch.watch5.handleToggleMoreFromUser" data-video-user-id="{{ video.channel_id }}" data-video-id="{{ video.video_id }}">
                     <span class="watch-expander-head yt-uix-expander-head yt-rounded"><button class="yt-uix-expander-arrow master-sprite" onclick="return false;"></button> more videos</span>
                 </span>
-                {{ m.subscribe_button() }}
+                {{ m.subscribe_button(video.channel_id) }}
             </div>
             <div id="watch-more-from-user" class="collapsed">
                 <div id="watch-channel-discoverbox" class="yt-rounded"><span id="watch-channel-loading">Loading...</span></div>
@@ -99,8 +99,10 @@
 
                 <div id="watch-actions">
                     <div id="watch-actions-left">
+                        <span id="watch-like-unlike" class="yt-uix-button-group {{ {'like': 'liked', 'dislike': 'unliked'}.get(my_rating(video.video_id), '') }}">
                         <button type="button" id="watch-like" class="master-sprite yt-uix-button yt-uix-tooltip" onclick="return false;" title="I like this" data-button-action="yt.www.watch.actions.like"><img class="yt-uix-button-icon-watch-like" src="{{ pixel }}" alt=""> <span class="yt-uix-button-content">Like</span></button>
                         <button type="button" id="watch-unlike" class="master-sprite yt-uix-button yt-uix-tooltip" onclick="return false;" title="I dislike this" data-button-action="yt.www.watch.actions.unlike"><img class="yt-uix-button-icon-watch-unlike" src="{{ pixel }}" alt=""></button>
+                        </span>
                         {% if ratings and not ratings.deleted and ratings.likes %}
                         {% set most = [ratings.likes, ratings.dislikes] | max %}
                         <div class="action-bar-ratings-stats yt-uix-tooltip" title="{{ format_number(ratings.likes) }} likes, {{ format_number(ratings.dislikes) }} dislikes">
@@ -114,7 +116,7 @@
                         <span class="watch-flagging"><button type="button" id="watch-flag" class="master-sprite yt-uix-button yt-uix-tooltip" onclick="return false;" title="Flag as inappropriate"><img class="yt-uix-button-icon-watch-flag" src="{{ pixel }}" alt=""></button></span>
                     </div>
                     <div id="watch-actions-center">
-                        <button type="button" id="watch-playlists-button" class="yt-uix-button yt-uix-tooltip" onclick="return false;" title="Sign in to add this to a playlist"><span class="yt-uix-button-content">Save to</span> <img class="yt-uix-button-arrow" src="{{ pixel }}" alt=""></button>
+                        <button type="button" id="watch-playlists-button" class="yt-uix-button yt-uix-tooltip" onclick="return false;" title="{{ 'Add to a playlist' if current_user() else 'Sign in to add this to a playlist' }}" data-button-action="yt.www.watch.actions.{{ 'addto' if current_user() else 'showSigninOrCreateChannelWarning' }}"><span class="yt-uix-button-content">Save to</span> <img class="yt-uix-button-arrow" src="{{ pixel }}" alt=""></button>
                         <button type="button" id="watch-share" class="master-sprite yt-uix-button yt-uix-tooltip" onclick="return false;" title="Share this video" data-button-action="yt.www.watch.actions.share"><img class="yt-uix-button-icon-watch-expand-share" src="{{ pixel }}" alt=""> <span class="yt-uix-button-content">Share</span></button>
                     </div>
                     <div class="clear"></div>
@@ -129,6 +131,7 @@
                         <div id="watch-actions-error" class="watch-actions-panel hid">
                             <div class="yt-alert yt-alert-error yt-alert-small yt-alert-naked yt-rounded"><img src="{{ pixel }}" class="icon master-sprite" alt="Alert icon"><div id="watch-error-string" class="yt-alert-content"></div></div>
                         </div>
+                        <div id="watch-actions-addto" class="watch-actions-panel hid"></div>
                         <div id="watch-actions-share" class="watch-actions-panel hid">
                             <div id="watch-actions-share-loading">Loading...</div>
                             <div id="watch-actions-share-panel" class="hid"></div>

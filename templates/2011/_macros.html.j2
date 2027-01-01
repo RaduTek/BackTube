@@ -1,3 +1,4 @@
+{% import '_library/_macros.html.j2' as library with context %}
 {% set pixel = '//s.ytimg.com/yt/img/pixel-vfl3z5WfW.gif' %}
 
 {% macro alert(text, type='info') %}
@@ -14,7 +15,7 @@
 {%- endmacro %}
 
 {% macro addto_button(video_id) -%}
-<span class="yt-uix-button-group addto-container short video-actions" dir="ltr" data-video-ids="{{ video_id }}" data-feature="thumbnail"><button type="button" class="start addto-button-plus-hide-arrow yt-uix-button yt-uix-button-short yt-uix-tooltip" onclick="return false;" title="Sign in to add this to a playlist" role="button"><img class="yt-uix-button-icon yt-uix-button-icon-addto" src="{{ pixel }}" alt=""><span class="yt-uix-button-content"><span class="addto-label">Add to</span></span></button></span>
+<span class="yt-uix-button-group addto-container short video-actions" dir="ltr" data-video-ids="{{ video_id }}" data-feature="thumbnail"><button type="button" class="start addto-button-plus-hide-arrow yt-uix-button yt-uix-button-short yt-uix-tooltip" {% if current_user() %}onclick="return false;" title="Watch Later" data-bt-action="watch-later" data-video-ids="{{ video_id }}"{% else %}onclick="window.location.href='/login'; return false;" title="Sign in to add this to Watch Later"{% endif %} role="button"><img class="yt-uix-button-icon yt-uix-button-icon-addto" src="{{ pixel }}" alt=""><span class="yt-uix-button-content"><span class="addto-label">Add to</span></span></button></span>
 {%- endmacro %}
 
 {# Contents of a thumbnail link: image, duration and "Add to" button. #}
@@ -73,7 +74,7 @@
         </div>
         <div class="metadata">
             <a class="author" href="{{ data.author_channel_url }}" title="{{ data.author_name }}">{{ data.author_name }}</a>
-            <span class="time">{{ data.published_text }}</span>
+            <span class="time">{{ data.published_text }}</span>{{ library.comment_mark(data) }}
             {% if data.like_count and data.like_count != '0' %}
             <span class="comments-rating-positive" title="{{ data.like_count }} up">{{ data.like_count }} <img class="comments-rating-thumbs-up" src="{{ pixel }}" alt=""></span>
             {% endif %}
@@ -83,9 +84,11 @@
 {% endmacro %}
 
 {% macro comments_post() %}
+{% if current_user() %}{% include '_library/comment_form.html.j2' %}{% else %}
 <div id="comments-post">
     <div id="comments-post-form-alert"><a href="/login">Sign In</a> or <a href="/backtube/register">Sign Up</a><span class="comments-post-form-rollover-text"> now to post a comment!</span></div>
 </div>
+{% endif %}
 {% endmacro %}
 
 {% macro create_pager(pager) %}
@@ -98,8 +101,8 @@
 </div>
 {% endmacro %}
 
-{% macro subscribe_button(classes='') %}
-<span class="subscription-container"><button type="button" class="subscribe-button yt-uix-button {{ classes }} yt-uix-tooltip" onclick="return false;" title="Click to be notified of new videos from this channel" role="button"><span class="yt-uix-button-content">Subscribe</span></button></span>
+{% macro subscribe_button(channel_id, classes='') %}
+{% if channel_id %}<span class="subscription-container"><button type="button" class="subscribe-button yt-uix-button {{ classes }} yt-uix-tooltip" {% if current_user() %}onclick="return false;" data-bt-action="subscribe" data-channel-id="{{ channel_id }}" data-subscribed="{{ 1 if is_subscribed(channel_id) else 0 }}"{% else %}onclick="window.location.href='/login'; return false;" title="Sign in to be notified of new videos from this channel"{% endif %} role="button"><span class="yt-uix-button-content">{{ 'Unsubscribe' if is_subscribed(channel_id) else 'Subscribe' }}</span></button></span>{% endif %}
 {% endmacro %}
 
 {# The player adds its stylesheet to the end of the page, where its 2012 button
